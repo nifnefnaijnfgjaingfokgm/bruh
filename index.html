@@ -10,16 +10,17 @@
 <meta name="theme-color" content="#2f6f5e">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<script>(function(){var t='auto';try{t=localStorage.getItem('hydride-seek-theme')||'auto'}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'fumehood':'notebook'):t;document.documentElement.dataset.theme=r;if(r==='fumehood'||r==='chalkboard')document.documentElement.classList.add('dark')})()</script>
+<script>(function(){var d=document.documentElement,t='auto',p={};try{t=localStorage.getItem('hydride-seek-theme')||'auto';p=JSON.parse(localStorage.getItem('hydride-seek-prefs'))||{}}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'fumehood':'notebook'):t;d.dataset.theme=r;if(/^(fumehood|chalkboard|blueprint)$/.test(r))d.classList.add('dark');if(p.size&&p.size!==100)d.style.fontSize=(p.size*.17)+'px';if(p.accent)d.style.setProperty('--acc',p.accent);if(p.density)d.dataset.density=p.density;if(p.header)d.dataset.header=p.header;if(p.motion==='reduce'||(p.motion!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('still')})()</script>
 </head>
 <body>
+<button class="skip" type="button" onclick="document.getElementById('app').focus()">Skip to content</button>
 <header class="top">
   <a class="brand" href="#/"><img src="icon.svg" alt="" width="28" height="28"><span>Hydride <b>&amp;</b> Seek</span></a>
   <nav>
     <a href="#/">Learn</a>
     <a href="#/review">Review <span id="due" class="pill" hidden></span></a>
     <a href="#/mech">Mechanisms</a>
-    <a href="#/rank">Rank</a>
+    <a href="#/rank">Rank</a><a href="#/rxn">Reactions</a>
     <a href="#/play">Play</a>
     <a href="#/draw">Draw</a>
     <a href="#/name">Naming</a>

@@ -4,6 +4,8 @@ import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech } from './mech.js';
+import { createPrefs } from './prefs.js';
+const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (home page)']] });
 
 const app = document.getElementById('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -29,12 +31,16 @@ const rich = s => linkMols(inline(s));
 
 // ---- themes ----
 const TKEY = 'hydride-seek-theme';
-const THEMES = [['auto', 'Match my device', '◐'], ['notebook', 'Lab notebook', '📓'], ['fumehood', 'Fume hood', '🌙'], ['litmus', 'Litmus', '🧪'], ['chalkboard', 'Chalkboard', '🖍️']];
+const THEMES = [['auto', 'Match my device', '◐', ['#f6f1e4', '#10171a', '#2f6f5e', '#5fd3b0']], ['notebook', 'Lab notebook', '📓', ['#f6f1e4', '#1d2b3a', '#2f6f5e', '#c98a17']],
+  ['fumehood', 'Fume hood', '🌙', ['#10171a', '#e3ece8', '#5fd3b0', '#ffb84d']], ['litmus', 'Litmus', '🧪', ['#fbf3fb', '#2b1f3a', '#7b3fbf', '#e0457b']],
+  ['chalkboard', 'Chalkboard', '🖍️', ['#1f3a2e', '#f1f0e6', '#f7e27a', '#ff9fb3']], ['blueprint', 'Blueprint', '📐', ['#0e2a47', '#e8f1fb', '#7cc4ff', '#ffd166']],
+  ['periodic', 'Periodic table', '⚛️', ['#fdf8f0', '#222222', '#c2410c', '#1971c2']], ['contrast', 'High contrast', '◑', ['#ffffff', '#000000', '#0038b8', '#9a3412']]];
+const DARK = new Set(['fumehood', 'chalkboard', 'blueprint']);
 function applyTheme(t) {
   try { localStorage.setItem(TKEY, t); } catch {}
   const r = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'fumehood' : 'notebook') : t;
   document.documentElement.dataset.theme = r;
-  document.documentElement.classList.toggle('dark', r === 'fumehood' || r === 'chalkboard');
+  document.documentElement.classList.toggle('dark', DARK.has(r));
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
 }
 const curTheme = () => { try { return localStorage.getItem(TKEY) || 'auto'; } catch { return 'auto'; } };
@@ -72,7 +78,9 @@ const dayPick = (list, salt = '') => { let h = 0; for (const c of salt + new Dat
 
 // ---- data ----
 let guide, cards, reagents, names, fun;
-const DECKS = { guide: 'Topic questions', reagent: 'Reagents', own: 'My cards' };
+const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', own: 'My cards' };
+// Interactive decks join your reviews once you have tried an item on its own page (or reviewed that deck on purpose).
+const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth']);
 function buildCards() {
   const list = [], have = new Set();
   const add = (front, back, ch, deck) => { if (have.has(front)) return; have.add(front); list.push({ id: cardId(front), front, back, ch, deck }); };
@@ -81,6 +89,11 @@ function buildCards() {
   for (const [ch, q, a] of guide.practice) add(q, a, ch, 'guide');
   for (const r of reagents) add(`What does this reagent do? ${r.r}`, r.does, r.ch, 'reagent');
   for (const o of S.own) add(o.front, o.back, o.ch || 0, 'own');
+  for (const m of MECHS || []) m.steps.forEach((st, i) => { if (!st.arrows.length) return;
+    list.push({ id: mechCardId(m.id, i), front: `${m.title}: ${st.note}`, back: st.after, ch: m.ch || 0, deck: 'mech', kind: 'mech', m, i }); });
+  for (const x of RXN?.predict || []) list.push({ id: rxnCardId(x.id), front: `Product of ${x.sname} with ${x.reagents}`, back: x.why, ch: x.ch, deck: 'rxn', kind: 'rxn', x });
+  for (const x of RXN?.synth || []) list.push({ id: rxnCardId(x.id), front: `Synthesis: ${x.sname} to ${x.tname}`, back: x.why, ch: x.ch, deck: 'synth', kind: 'synth', x });
+  for (const set of RANKS || []) list.push({ id: rankCardId(set.id), front: set.q, back: set.why, ch: 0, deck: 'rank', kind: 'rank', set });
   // Topic order: new cards arrive topic by topic, foundations first.
   cards = list.sort((a, b) => (a.ch || 99) - (b.ch || 99));
 }
@@ -90,9 +103,12 @@ const loadData = () => Promise.all([
   fetch('data/practice.json').then(r => r.json()),
   fetch('data/reagents.json').then(r => r.json()),
   fetch('data/names.json').then(r => r.json()),
-  fetch('data/fun.json').then(r => r.json())
-]).then(([g, tsv, practice, rg, nm, fn]) => {
-  fun = fn;
+  fetch('data/fun.json').then(r => r.json()),
+  fetch('data/mechanisms.json').then(r => r.json()),
+  fetch('data/rankings.json').then(r => r.json()),
+  fetch('data/reactions.json').then(r => r.json())
+]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn]) => {
+  fun = fn; MECHS = mx; RANKS = rx; RXN = rn;
   guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
   reagents = rg; names = nm; buildCards();
 });
@@ -137,7 +153,7 @@ pages.search = ([q]) => {
   const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   const hl = s => esc(s).replace(new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
   const topics = guide.chapters.filter(c => re.test(c.title + ' ' + c.objective + ' ' + c.takeaways.join(' ')));
-  const cs = cards.filter(c => re.test(c.front + ' ' + c.back)).slice(0, 40);
+  const cs = cards.filter(c => !c.kind && re.test(c.front + ' ' + c.back)).slice(0, 40);
   const rs = reagents.filter(r => re.test(r.r + ' ' + r.does));
   return `<h1>Search: ${esc(q)}</h1>
     ${topics.length ? `<h2>Topics</h2><ul>${topics.map(c => `<li><a href="#/ch/${c.number}">${c.number}. ${esc(c.title)}</a></li>`).join('')}</ul>` : ''}
@@ -192,7 +208,7 @@ function buildQueue(kind, arg) {
   const now = Date.now();
   const inScope = c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true;
   const due = cards.filter(c => inScope(c) && isDue(c.id, now)).sort((a, b) => S.cards[a.id].due - S.cards[b.id].due);
-  let fresh = cards.filter(c => inScope(c) && !S.cards[c.id]?.reps);
+  let fresh = cards.filter(c => inScope(c) && !S.cards[c.id]?.reps && (!ACTIVE.has(c.deck) || kind === 'deck'));
   if (S.newOrder === 'random') fresh = fresh.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const take = kind === 'ch' ? fresh.length : Math.max(0, S.newPerDay - newToday());
   return [...due, ...fresh.slice(0, take)];
@@ -220,10 +236,11 @@ pages.review = ([kind, arg]) => {
   }
   const isNew = !S.cards[c.id]?.reps;
   const p = preview(c.id);
+  if (c.kind) return interactiveCard(c, scope, isNew, p);
   return `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>
     <div class="card"><p class="q">${rich(c.front)}</p>
     <textarea id="try" placeholder="Your answer (optional): writing it first makes the check honest"></textarea>
-    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <span class="muted">(space)</span></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
+    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <kbd class="inkbd">${prefs.P.keys.reveal === " " ? "Space" : prefs.P.keys.reveal.toUpperCase()}</kbd></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
     <div id="pad" style="margin-top:.5rem"${S.padOpen ? '' : ' hidden'}></div>
     <div id="ans" class="ans" hidden><p>${rich(c.back)}</p>
       ${c.ch ? `<p class="tag">From <a href="#/ch/${c.ch}">topic ${c.ch}: ${esc(chapter(c.ch)?.title || '')}</a></p>` : ''}
@@ -235,8 +252,66 @@ pages.review = ([kind, arg]) => {
       </div>
       <div class="row" style="margin-top:.4rem">${flagButton('Card: ' + c.front)}</div>
     </div></div>
-    <p class="note">Keys: space shows the answer, 1–4 grade it, U undoes.</p>`;
+    <p class="note">${prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
+const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, k) => `<button class="${k === 0 ? 'again' : ''}${k + 1 === sugg ? ' pri' : ''}" data-g="${k + 1}">${n}<small>${p[k]}</small></button>`).join('')}</div>`;
+function interactiveCard(c, scope, isNew, p) {
+  const head = `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>`;
+  const foot = `<p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows the answer, /, 'Keys: once you have checked, ')}</p>`;
+  if (c.kind === 'rxn' || c.kind === 'synth') return `${head}<div class="card">${(c.kind === 'rxn' ? predictHTML : synthHTML)(c.x)}
+      <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem">${flagButton((c.kind === 'rxn' ? 'Predict ' : 'Synthesis ') + c.x.id)}</div></div></div>${foot}`;
+  if (c.kind === 'mech') {
+    const st = c.m.steps[c.i], n = c.m.steps.length;
+    return `${head}<div class="card mechcard"><p class="crumbs">${esc(c.m.title)} · step ${c.i + 1} of ${n}</p>
+      <p class="mnote">${esc(st.note)} <span class="tag">${st.arrows.length} arrow${st.arrows.length > 1 ? 's' : ''}</span></p>
+      <div id="mech"></div>
+      <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      <div id="mfb" aria-live="polite"></div>
+      <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div>
+        <div class="row" style="margin-top:.4rem"><a href="#/mech/${c.m.id}">Open the whole mechanism</a>${flagButton('Mechanism ' + c.m.id + ' step ' + (c.i + 1))}</div></div></div>${foot}`;
+  }
+  const set = c.set;
+  return `${head}<div class="card"><p class="crumbs">${esc(set.cat)}</p><p class="q">${esc(set.q)}</p>
+    <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
+    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder" id="rorder"></ol></div></div>
+    <div class="row"><button class="pri" id="rcheck" disabled>Check</button><button id="rreset">Reset</button><button id="rshow" class="ghost">I don't know</button></div>
+    <div id="ans" class="ans" hidden><div id="rfb"></div><p id="sugg" class="muted"></p><div id="grow"></div>
+      <div class="row" style="margin-top:.4rem">${flagButton('Ranking ' + set.id)}</div></div></div>${foot}`;
+}
+// Mounts the interactive part of a mechanism or ranking card; calls done(suggestedGrade, message) when the learner has answered.
+function mountInteractive(c, done) {
+  if (c.kind === 'rxn') return mountPredict(c.x, done);
+  if (c.kind === 'synth') return mountSynth(c.x, done);
+  if (c.kind === 'mech') {
+    const st = c.m.steps[c.i], fb = $('#mfb'); let help = false;
+    const sim = createMech($('#mech'), st, { onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`; done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
+    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; help = true;
+      fb.innerHTML = `<p class="no">${[r.right && `${r.right} right`, r.wrong && `${r.wrong} wrong (red)`, r.missing && `${r.missing} still missing`].filter(Boolean).join(', ')}.</p>`; };
+    $('#mhint').onclick = () => { const h = sim.hint(); help = true; fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
+    $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
+    $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
+    $('#mshow').onclick = () => { sim.reveal(); $('#mctl').hidden = true; fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p>`; done(1, 'You looked at the answer, so Again is suggested: it comes back soon.'); };
+    return;
+  }
+  const set = c.set, shown = shuffle(set.items.map((x, k) => ({ ...x, k }))); let order = [];
+  const draw = (checked) => {
+    $('#rpool').innerHTML = shown.map(it => order.includes(it.k) ? '' : `<button data-rk="${it.k}"${checked ? ' disabled' : ''}>${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>';
+    $('#rorder').innerHTML = order.map((k, pos) => `<li><button data-rb="${k}" class="${checked ? (k === pos ? 'right' : 'wrong') : ''}">${esc(set.items[k][0])}${checked && set.items[k][1] ? `<small>${esc(set.items[k][1])}</small>` : ''}</button></li>`).join('') + Array(set.items.length - order.length).fill('<li class="slot"></li>').join('');
+    $('#rcheck').disabled = checked || order.length < set.items.length;
+    if (checked) return;
+    app.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { order.push(Number(b.dataset.rk)); draw(); });
+    app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { order = order.filter(k => k !== Number(b.dataset.rb)); draw(); });
+  };
+  const finish = (ok, gave) => {
+    draw(true); $('#rreset').hidden = $('#rshow').hidden = $('#rcheck').hidden = true;
+    $('#rfb').innerHTML = rankFeedback(set, { order }, { buttons: false, gaveUp: gave });
+    done(ok ? 3 : 1, ok ? 'All in order, so Good is suggested.' : 'Not in order, so Again is suggested: it comes back soon.');
+  };
+  $('#rreset').onclick = () => { order = []; draw(); };
+  $('#rcheck').onclick = () => finish(order.every((k, pos) => k === pos));
+  $('#rshow').onclick = () => finish(false, true);
+  draw();
+}
 pages.review.after = () => {
   const u = $('#undo');
   const doUndo = () => {
@@ -247,7 +322,22 @@ pages.review.after = () => {
   };
   if (u) u.onclick = doUndo;
   const c = session?.queue[0];
-  if (!c) { keyHandler = e => { if (e.key === 'u') doUndo(); }; return; }
+  if (!c) { keyHandler = e => { if (prefs.is(e, 'undo')) doUndo(); }; return; }
+  if (c.kind) {
+    const doGrade = g => { grade(c.id, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
+    mountInteractive(c, (sugg, why) => {
+      $('#grow').innerHTML = gradeRow(preview(c.id), sugg); $('#sugg').textContent = why; $('#ans').hidden = false;
+      app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
+      app.querySelector(`[data-g="${sugg}"]`)?.focus({ preventScroll: true });
+    });
+    keyHandler = e => {
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (prefs.is(e, 'undo') && canUndo()) return doUndo();
+      if ($('#ans').hidden) return;
+      const g = prefs.gradeOf(e); if (g) { e.preventDefault(); doGrade(g); }
+    };
+    return;
+  }
   const reveal = () => { $('#ans').hidden = false; $('#reveal').hidden = true; };
   $('#reveal').onclick = reveal;
   if (S.padOpen) createPad($('#pad'));
@@ -258,11 +348,13 @@ pages.review.after = () => {
     requeue(); updateDue(); show();
   };
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
+  prefs.swipe(app.querySelector('main .card, #app > .card'), () => !$('#ans').hidden, doGrade);
   keyHandler = e => {
     if (e.target.tagName === 'TEXTAREA' && e.key !== 'Enter') return;
-    if (e.key === 'u' && canUndo()) return doUndo();
-    if ($('#ans').hidden) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reveal(); } }
-    else if (/^[1-4]$/.test(e.key)) doGrade(Number(e.key));
+    if (/INPUT|SELECT/.test(e.target.tagName)) return;
+    if (prefs.is(e, 'undo') && canUndo()) return doUndo();
+    if ($('#ans').hidden) { if (prefs.is(e, 'reveal')) { e.preventDefault(); reveal(); } }
+    else { const g = prefs.gradeOf(e); if (g) doGrade(g); }
   };
 };
 
@@ -415,8 +507,9 @@ pages.glossary = mdPage('glossary.md');
 pages.about = () => `<h1>About Hydride &amp; Seek</h1>
   <p>The name: in a reduction, NaBH₄ or LiAlH₄ delivers a hydride (H⁻) to a carbonyl carbon, so studying here is a game of hide and seek with electrons. The aim is a free site that gets you from “I recognize this” to “I can draw it without notes.”</p>
   <h2>Theme</h2>
-  <div class="themes">${THEMES.map(([k, name, ic]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} ${name}<span class="sw">${({ auto: ['#f6f1e4', '#10171a', '#2f6f5e', '#5fd3b0'], notebook: ['#f6f1e4', '#1d2b3a', '#2f6f5e', '#c98a17'], fumehood: ['#10171a', '#e3ece8', '#5fd3b0', '#ffb84d'], litmus: ['#fbf3fb', '#2b1f3a', '#7b3fbf', '#e0457b'], chalkboard: ['#1f3a2e', '#f1f0e6', '#f7e27a', '#ff9fb3'] })[k].map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
+  <div class="themes">${THEMES.map(([k, name, ic, sw]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} ${name}<span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
   <p class="note">The ◐ button at the top switches themes too.</p>
+  <h2>Customize</h2>${prefs.panel()}
   <h2>Settings</h2>
   <div class="card settings">
     <label>New cards per day <input type="number" id="npd" min="0" max="100" value="${S.newPerDay}"></label>
@@ -448,6 +541,7 @@ pages.about = () => `<h1>About Hydride &amp; Seek</h1>
   <li>3D models for structures PubChem doesn't have: <a href="https://cactus.nci.nih.gov/chemical/structure" target="_blank" rel="noopener">NCI/CADD Chemical Identifier Resolver</a>.</li>
   <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li></ul>`;
 pages.about.after = () => {
+  prefs.bindPanel(show, TKEY);
   app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   const num = (el, lo, hi, key) => el.onchange = e => { S[key] = Math.max(lo, Math.min(hi, Number(e.target.value) || lo)); save(); updateDue(); };
   num($('#npd'), 0, 100, 'newPerDay'); num($('#maxivl'), 7, 3650, 'maxIvl');
@@ -853,8 +947,17 @@ function memAfter() {
 }
 
 // ---- mechanisms: drag the electrons ----
-let MECHS = null, RANKS = null;
+let MECHS = null, RANKS = null, RXN = null;
 const getJSON = async (u, cache) => cache || (await fetch(u)).json();
+function deckDue(deck, wrap = true) {
+  const n = cards.filter(c => c.deck === deck && isDue(c.id)).length, seen = cards.filter(c => c.deck === deck && S.cards[c.id]?.reps).length;
+  const b = n ? `<a class="btn${wrap ? ' pri' : ''}" href="#/review/deck/${deck}">Review ${n} due</a>` : seen ? `<span class="muted">Nothing due · ${seen} in your reviews</span>` : '';
+  return wrap && b ? `<div class="row">${b}</div>` : b;
+}
+const mechCardId = (mid, i) => cardId(`mech:${mid}:${i}`), rankCardId = rid => cardId(`rank:${rid}`), rxnCardId = rid => cardId(`rxn:${rid}`);
+// First attempts on the Mechanisms and Rank pages also schedule the item, so it comes back for review.
+// Clean solve → Good, solved after a hint or a wrong check → Hard, answer shown or wrong order → Again.
+function scheduleFirst(id, g) { if (S.cards[id]?.reps) return; grade(id, g); updateDue(); }
 const mechDone = id => !!S.mech?.[id];
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
@@ -869,7 +972,8 @@ pages.mech = ([id]) => {
         <li>Press on a <b>lone pair</b> (the pairs of dots) or on the middle of a <b>bond</b>, and drag.</li>
         <li>Let go on an <b>atom</b> to make a new bond or put the pair on that atom, or on a <b>bond</b> to turn it into a double bond.</li>
         <li>Draw every arrow for the step, then press <b>Check</b>. Tap an arrow to delete it.</li></ol>
-        <p class="muted">${done} of ${MECHS.length} mechanisms finished.</p></div>
+        <p class="muted">${done} of ${MECHS.length} mechanisms finished. Every step you try comes back for review on a schedule.</p>
+        ${deckDue('mech')}</div>
       ${kinds.map(k => `<h2>${esc(k)}</h2><div class="grid">${MECHS.filter(m => m.kind === k).map(m => `<a class="tile${mechDone(m.id) ? ' done' : ''}" href="#/mech/${m.id}"><b>${mechDone(m.id) ? '✓ ' : ''}${esc(m.title)}</b><small>${m.steps.filter(s => s.arrows.length).length} step${m.steps.filter(s => s.arrows.length).length > 1 ? 's' : ''} · ${esc(m.summary)}</small></a>`).join('')}</div>`).join('')}`;
   }
   const m = MECHS.find(x => x.id === id);
@@ -892,8 +996,10 @@ pages.mech.after = async ([id]) => {
   if (!id || !mcur) return;
   const m = mcur.m, st = m.steps[mcur.i];
   const fb = $('#mfb');
+  const tally = { help: false };
   const sim = createMech($('#mech'), st, {
     onSolved: () => {
+      if (st.arrows.length) scheduleFirst(mechCardId(m.id, mcur.i), tally.help ? 2 : 3);
       fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
       $('#mnext').onclick = advance; $('#mnext').focus();
     }
@@ -907,6 +1013,7 @@ pages.mech.after = async ([id]) => {
   $('#mcheck').onclick = () => {
     const r = sim.check();
     if (!r.wrong && !r.missing) return;
+    tally.help = true;
     const bits = [];
     if (r.right) bits.push(`${r.right} right`);
     if (r.wrong) bits.push(`${r.wrong} wrong (red)`);
@@ -914,13 +1021,13 @@ pages.mech.after = async ([id]) => {
     fb.innerHTML = `<p class="no">${bits.join(', ')}. ${r.wrong ? 'Tap a red arrow to remove it.' : ''}</p>`;
   };
   $('#mhint').onclick = () => {
-    const h = sim.hint();
+    const h = sim.hint(); tally.help = true;
     fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}. Where do those electrons want to go?</p>` : '<p class="muted">Every arrow is there. Press Check.</p>';
   };
   $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
   $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
   $('#mshow').onclick = () => {
-    mcur.revealed = true; sim.reveal();
+    mcur.revealed = true; sim.reveal(); scheduleFirst(mechCardId(m.id, mcur.i), 1);
     fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
     $('#mnext').onclick = advance;
   };
@@ -935,7 +1042,8 @@ pages.rank = ([cat]) => {
     return `<h1>⇅ Rank it</h1>${hySays('Acidity, nucleophilicity, carbocation stability… these trends run all of organic chemistry. Put them in order!', 'happy', 64)}
       <div class="card"><p>Tap the compounds in order, from the one that has <b>the most</b> of the property to the one with the least. Tap a placed item to take it back.</p>
       <p class="muted">${Object.values(S.rank || {}).filter(Boolean).length} of ${RANKS.length} sets right on the first try.</p>
-      <a class="btn pri" href="#/rank/all">Mixed practice</a></div>
+      <div class="row"><a class="btn pri" href="#/rank/all">Mixed practice</a>${deckDue('rank', false)}</div>
+      <p class="note">Sets you have tried come back for review on a schedule.</p></div>
       <div class="grid">${rankCats().map(c => { const sets = RANKS.filter(x => x.cat === c), ok = sets.filter(x => S.rank?.[x.id]).length;
         return `<a class="tile" href="#/rank/${encodeURIComponent(c)}"><b>${esc(c)}</b><small>${ok} / ${sets.length} mastered</small><div class="bar"><i style="width:${(100 * ok / sets.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>`;
   }
@@ -961,12 +1069,12 @@ pages.rank = ([cat]) => {
     <div class="row"><button class="pri" id="rcheck" ${cur.order.length < set.items.length || cur.checked ? 'disabled' : ''}>Check</button>${cur.checked ? '' : '<button id="rreset">Reset</button>'}</div>
     <div id="rfb">${cur.checked ? rankFeedback(set, cur) : ''}</div>`;
 };
-function rankFeedback(set, cur) {
-  const ok = cur.order.every((k, pos) => k === pos);
-  return `<div class="card"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Exactly right.' : `Not quite: ${cur.order.filter((k, p) => k === p).length} of ${set.items.length} in the right place.`}</p>
+function rankFeedback(set, cur, { buttons = true, gaveUp = false } = {}) {
+  const ok = !gaveUp && cur.order.every((k, pos) => k === pos);
+  return `<div class="card"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Exactly right.' : gaveUp ? 'Here is the order, from most to least.' : `Not quite: ${cur.order.filter((k, p) => k === p).length} of ${set.items.length} in the right place.`}</p>
     ${ok ? '' : `<p><b>Correct order:</b></p><ol class="rcorrect">${set.items.map(it => `<li>${esc(it[0])}${it[1] ? ` <small class="muted">${esc(it[1])}</small>` : ''}</li>`).join('')}</ol>`}
     <p>${esc(set.why)}</p>
-    <div class="row">${ok ? '' : '<button id="rretry">Try again</button>'}<button class="pri" id="rnext">Next →</button></div></div>`;
+    ${buttons ? `<div class="row">${ok ? '' : '<button id="rretry">Try again</button>'}<button class="pri" id="rnext">Next →</button></div>` : ''}</div>`;
 }
 pages.rank.after = async ([cat]) => {
   if (!RANKS) { RANKS = await getJSON('data/rankings.json'); show(); return; }
@@ -980,11 +1088,112 @@ pages.rank.after = async ([cat]) => {
     cur.checked = true; cur.tries++;
     const ok = cur.order.every((k, pos) => k === pos);
     S.rank ||= {};
-    if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); }
+    if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); scheduleFirst(rankCardId(set.id), ok ? 3 : 1); }
     show();
   };
   const rt = $('#rretry'); if (rt) rt.onclick = () => { cur.checked = false; cur.order = []; show(); };
   const n = $('#rnext'); if (n) { n.onclick = () => { rk.i++; rk.cur = null; show(); }; n.focus(); }
+};
+
+// ---- reactions: predict the product, and multi-step synthesis ----
+const molImg = (smi, alt, size = 180) => `<img class="molimg" src="${pngFor(smi)}" alt="${esc(alt)}" width="${size}" height="${size}" loading="lazy">`;
+function predictHTML(x) {
+  return `<p class="crumbs">${esc(x.type)}${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p>
+    <div class="rxnrow"><figure>${molImg(x.start, x.sname)}<figcaption>${esc(x.sname)}</figcaption></figure>
+      <div class="rxnarrow"><span>${esc(x.reagents)}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
+      <figure class="qmark" id="pkprod"><span>?</span><figcaption>major product</figcaption></figure></div>
+    <p class="q">Draw the major organic product.</p><div id="pksk"></div>
+    <div class="row" id="pkctl"><button class="pri" id="pkcheck">Check drawing</button><button id="pkshow" class="ghost">Show answer</button></div>
+    <div id="pkfb" aria-live="polite"></div>`;
+}
+// done(suggestedGrade, why): first try right → Good, right after a miss → Hard, shown or three misses → Again.
+function mountPredict(x, done) {
+  const sk = createSketcher($('#pksk')), fb = $('#pkfb'); let misses = 0, over = false;
+  const finish = (ok, msg) => {
+    over = true; $('#pkctl').hidden = true;
+    $('#pkprod').outerHTML = `<figure>${molImg(x.product, 'Product')}<figcaption>product</figcaption></figure>`;
+    fb.innerHTML = `${msg}<p>${esc(x.why)}</p>${x.stereo ? `<p class="note">${esc(x.stereo)}</p>` : ''}`;
+    done(ok ? (misses ? 2 : 3) : 1, ok ? (misses ? 'Right after a miss, so Hard is suggested.' : 'Right on the first try, so Good is suggested.') : 'Not this time, so Again is suggested: it comes back soon.');
+  };
+  $('#pkshow').onclick = () => { if (!over) finish(false, '<p class="muted">Here is the major product.</p>'); };
+  $('#pkcheck').onclick = async () => {
+    if (over) return;
+    const smi = sk.toSmiles();
+    if (!smi) { fb.innerHTML = '<p class="no">Draw something first.</p>'; return; }
+    fb.innerHTML = '<p class="muted">Checking…</p>';
+    let k;
+    try { k = await smilesKey(smi); } catch { fb.innerHTML = '<p class="err">Couldn\'t reach PubChem or NCI to check. You can still press Show answer and compare.</p>'; return; }
+    if (!k) { fb.innerHTML = '<p class="no">That drawing isn\'t a valid structure. Check for atoms with too many bonds.</p>'; return; }
+    const hit = x.keys.findIndex(t => t.slice(0, 14) === k.slice(0, 14));
+    if (hit === 0) return finish(true, '<p class="ok">✓ That\'s the major product.</p>');
+    if (hit > 0) return finish(true, '<p class="ok">✓ That\'s one of the products. The page shows the other one.</p>');
+    misses++;
+    if (k.slice(0, 14) === x.startKey) fb.innerHTML = '<p class="no">That is the starting material. What do the reagents change?</p>';
+    else fb.innerHTML = `<p class="no">Not the major product${misses < 3 ? '. Try again' : ''}. <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`;
+    if (misses >= 3) finish(false, fb.innerHTML);
+  };
+}
+function synthHTML(x) {
+  return `<p class="crumbs">Synthesis${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p><h3 style="margin-top:0">${esc(x.title)}</h3>
+    <div class="rxnrow"><figure>${molImg(x.start, x.sname, 150)}<figcaption>${esc(x.sname)}</figcaption></figure>
+      <div class="rxnarrow"><span>${x.steps.length} step${x.steps.length > 1 ? 's' : ''}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
+      <figure>${molImg(x.target, x.tname, 150)}<figcaption>${esc(x.tname)}</figcaption></figure></div>
+    <ol class="synsteps" id="synsteps"></ol><div id="synfb" aria-live="polite"></div>`;
+}
+function mountSynth(x, done) {
+  let i = 0, misses = 0; const opts = x.steps.map(st => shuffle([st.r, ...st.wrong]));
+  const draw = () => {
+    $('#synsteps').innerHTML = x.steps.map((st, k) => k < i
+      ? `<li class="done"><span class="reag">${esc(st.r)}</span>${st.mid ? `<figure>${molImg(st.mid, st.mname, 110)}<figcaption>${esc(st.mname)}</figcaption></figure>` : `<p class="muted">→ ${esc(st.mname)}</p>`}</li>`
+      : k === i ? `<li class="now"><p>Step ${k + 1}: which reagent?</p><div class="choices col">${opts[k].map(o => `<button data-sy="${esc(o)}">${esc(o)}</button>`).join('')}</div></li>`
+      : `<li class="later">Step ${k + 1}</li>`).join('');
+    app.querySelectorAll('[data-sy]').forEach(b => b.onclick = () => {
+      if (b.dataset.sy === x.steps[i].r) { i++; draw(); if (i === x.steps.length) end(); }
+      else { misses++; b.classList.add('wrong'); b.disabled = true; $('#synfb').innerHTML = `<p class="no">That one won't work here. ${misses === 1 ? 'Think about what the next intermediate needs.' : ''}</p>`; }
+    });
+  };
+  const end = () => {
+    $('#synfb').innerHTML = `<p class="${misses ? 'muted' : 'ok'}">${misses ? `Done, with ${misses} wrong pick${misses > 1 ? 's' : ''}.` : '✓ Every step right on the first pick.'}</p><p>${esc(x.why)}</p>`;
+    done(misses === 0 ? 3 : misses === 1 ? 2 : 1, misses === 0 ? 'No wrong picks, so Good is suggested.' : misses === 1 ? 'One wrong pick, so Hard is suggested.' : 'Several wrong picks, so Again is suggested.');
+  };
+  draw();
+}
+let rxq = null; // { mode, list, i, score }
+pages.rxn = ([mode, id]) => {
+  if (!RXN) return `<h1>⚗ Reactions</h1><p class="muted">Loading…</p>`;
+  if (!mode) {
+    const pd = RXN.predict.filter(x => S.rxn?.[x.id]).length, sd = RXN.synth.filter(x => S.rxn?.[x.id]).length;
+    const topics = [...new Set(RXN.predict.map(x => x.ch))].sort((a, b) => a - b);
+    return `<h1>⚗ Reactions</h1>${hySays('Starting material, reagents… what comes out? Then put whole routes together, one step at a time.', 'happy', 64)}
+      <div class="grid"><a class="tile" href="#/rxn/predict"><b>🧪 Predict the product</b><small>${RXN.predict.length} problems. Draw the major product; it's checked by structure. ${pd} right on the first try.</small></a>
+        <a class="tile" href="#/rxn/synth"><b>🛠 Synthesis</b><small>${RXN.synth.length} routes, ${RXN.synth.reduce((n, x) => n + x.steps.length, 0)} steps. Pick the reagent for each step. ${sd} solved cleanly.</small></a></div>
+      <div class="row">${deckDue('rxn', false)} ${deckDue('synth', false)}</div>
+      <h2>Predict by topic</h2><div class="grid">${topics.map(t => { const xs = RXN.predict.filter(x => x.ch === t), ok = xs.filter(x => S.rxn?.[x.id]).length;
+        return `<a class="tile" href="#/rxn/predict/${t}"><b>${t}. ${esc(chapter(t)?.title || '')}</b><small>${ok} / ${xs.length}</small><div class="bar"><i style="width:${(100 * ok / xs.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>
+      <p class="note">Every problem you try comes back for review on a schedule. Checking a drawing sends only its SMILES string to PubChem (or NCI).</p>`;
+  }
+  const key = mode + ':' + (id || '');
+  if (!rxq || rxq.key !== key) {
+    const pool = mode === 'synth' ? RXN.synth : RXN.predict.filter(x => !id || x.ch === Number(id));
+    if (!pool.length) return notFound();
+    rxq = { key, mode, list: [...shuffle(pool.filter(x => !S.rxn?.[x.id])), ...shuffle(pool.filter(x => S.rxn?.[x.id]))], i: 0, score: 0 };
+  }
+  const label = mode === 'synth' ? 'Synthesis' : id ? `Predict · topic ${id}` : 'Predict the product';
+  if (rxq.i >= rxq.list.length) return `<h1>⚗ ${label}</h1>${hySays(`${rxq.score} of ${rxq.list.length} right on the first try.`, 'wow', 64)}<div class="row"><button class="pri" id="rxagain">Go again</button><a class="btn" href="#/rxn">All reactions</a></div>`;
+  const x = rxq.list[rxq.i];
+  return `<p class="crumbs"><a href="#/rxn">Reactions</a> · ${label} · ${rxq.i + 1} of ${rxq.list.length}</p>
+    <div class="card">${(mode === 'synth' ? synthHTML : predictHTML)(x)}<div id="rxnext" hidden class="row"><button class="pri" id="rxn">Next →</button>${flagButton((mode === 'synth' ? 'Synthesis ' : 'Predict ') + x.id)}</div></div>`;
+};
+pages.rxn.after = async ([mode]) => {
+  if (!RXN) { RXN = await getJSON('data/reactions.json'); buildCards(); show(); return; }
+  if (!mode) return;
+  const a = $('#rxagain'); if (a) { a.onclick = () => { rxq = null; show(); }; return; }
+  const x = rxq.list[rxq.i];
+  (mode === 'synth' ? mountSynth : mountPredict)(x, g => {
+    S.rxn ||= {}; if (!(x.id in S.rxn) || g === 3) S.rxn[x.id] = g === 3; if (g === 3) rxq.score++; save();
+    scheduleFirst(rxnCardId(x.id), g);
+    $('#rxnext').hidden = false; $('#rxn').onclick = () => { rxq.i++; show(); }; $('#rxn').focus({ preventScroll: true });
+  });
 };
 
 // ---- flags ----
@@ -1009,8 +1218,8 @@ async function show() {
   if (viewer) { try { viewer.clear(); } catch {} viewer = null; }
   const page = pages[name] || notFound;
   app.innerHTML = await page(args);
-  document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href').replace(/^#\/?/, '') === name));
-  const titles = { '': '', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+  prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
+  const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Hydride & Seek';
   if (page.after) await page.after(args);

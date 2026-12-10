@@ -1,0 +1,305 @@
+"""Builds data/reactions.json: predict-the-product problems and multi-step synthesis problems.
+
+Predict: the learner draws the major organic product; the page compares the InChIKey connectivity block
+of the drawing with the keys stored here (the product and any accepted alternatives).
+Synthesis: the learner picks the reagent for each step from four choices; each step shows the intermediate.
+
+Keys are fetched from PubChem once, when this script runs (python -I tools/build_rxn.py).
+All explanations are original writing.
+"""
+import json, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PC = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/property/InChIKey/JSON?smiles='
+
+# (id, topic, reaction type, start SMILES, start name, reagents, product SMILES, accepted alternatives, why, stereo note)
+P = [
+  # 7 substitution and elimination
+  ('sn2cn', 7, 'SN2', 'CCCCBr', '1-bromobutane', 'NaCN, DMSO', 'CCCCC#N', [],
+   'Cyanide is a strong nucleophile and the carbon bearing Br is primary, so SN2 replaces Br with CN and the chain grows by one carbon.', ''),
+  ('sn1h2o', 7, 'SN1', 'CC(C)(C)Br', '2-bromo-2-methylpropane', 'H₂O, warm', 'CC(C)(C)O', [],
+   'A tertiary halide in a polar protic solvent ionizes to a tertiary carbocation; water adds and loses a proton.', ''),
+  ('e2zaitsev', 7, 'E2', 'CCC(C)(C)Br', '2-bromo-2-methylbutane', 'NaOEt, EtOH, heat', 'CC=C(C)C', [],
+   'A small strong base removes a β-hydrogen from the inner CH₂, giving the more substituted (Zaitsev) alkene.', ''),
+  ('e2hofmann', 7, 'E2', 'CCC(C)(C)Br', '2-bromo-2-methylbutane', 't-BuOK, t-BuOH, heat', 'C=C(C)CC', [],
+   'The bulky base reaches the exposed methyl hydrogens more easily, so the less substituted (Hofmann) alkene wins.', ''),
+  ('sn2sme', 7, 'SN2', 'CCCBr', '1-bromopropane', 'NaSCH₃, acetone', 'CCCSC', [],
+   'Thiolates are excellent nucleophiles and weak bases, so a primary halide gives clean substitution: a sulfide.', ''),
+  ('sn2bn', 7, 'SN2', 'BrCc1ccccc1', 'benzyl bromide', 'NaOCH₃, CH₃OH', 'COCc1ccccc1', [],
+   'Benzylic halides are very reactive toward SN2 and there are no β-hydrogens to eliminate, so the ether forms.', ''),
+  # 8 alkenes
+  ('hbr', 8, 'Electrophilic addition', 'CC1=CCCCC1', '1-methylcyclohexene', 'HBr', 'CC1(Br)CCCCC1', [],
+   'H⁺ adds to the less substituted carbon to make the tertiary carbocation; bromide adds there (Markovnikov).', ''),
+  ('hbrroor', 8, 'Radical addition', 'CC1=CCCCC1', '1-methylcyclohexene', 'HBr, ROOR, heat', 'CC1CCCCC1Br', [],
+   'With peroxides, a bromine radical adds first, to the less substituted carbon, so Br ends up anti-Markovnikov.', 'Stereochemistry is not checked.'),
+  ('hydrobor', 8, 'Hydroboration–oxidation', 'CC1=CCCCC1', '1-methylcyclohexene', '1. BH₃·THF  2. H₂O₂, NaOH', 'CC1CCCCC1O', [],
+   'Boron adds to the less substituted carbon and H to the other, on the same face; oxidation swaps B for OH. Net: anti-Markovnikov, syn, giving trans-2-methylcyclohexanol.', 'Stereochemistry (trans) is not checked.'),
+  ('oxymerc', 8, 'Oxymercuration', 'CC1=CCCCC1', '1-methylcyclohexene', '1. Hg(OAc)₂, H₂O  2. NaBH₄', 'CC1(O)CCCCC1', [],
+   'Water attacks the more substituted carbon of the mercurinium ion, and NaBH₄ replaces mercury with H: Markovnikov alcohol with no rearrangement.', ''),
+  ('hydration', 8, 'Acid-catalyzed hydration', 'C=CC(C)(C)C', '3,3-dimethyl-1-butene', 'H₂O, H₂SO₄ (catalytic)', 'CC(C)C(C)(C)O', [],
+   'Protonation gives a secondary cation next to a quaternary carbon. A methyl shift makes it tertiary before water adds.', ''),
+  ('br2', 8, 'Halogenation', 'C1CCC=CC1', 'cyclohexene', 'Br₂, CH₂Cl₂', 'BrC1CCCCC1Br', [],
+   'Br₂ forms a bromonium ion; bromide opens it from the back face, so the two bromines end up anti (trans).', 'Stereochemistry (trans) is not checked.'),
+  ('halohyd', 8, 'Halohydrin formation', 'C1CCC=CC1', 'cyclohexene', 'Br₂, H₂O', 'OC1CCCCC1Br', [],
+   'Water, present in large excess, opens the bromonium ion instead of bromide, giving a trans bromo alcohol.', 'Stereochemistry (trans) is not checked.'),
+  ('oso4', 8, 'Dihydroxylation', 'C1CCC=CC1', 'cyclohexene', 'OsO₄ (catalytic), NMO', 'OC1CCCCC1O', [],
+   'Osmium tetroxide adds both oxygens to the same face through a cyclic osmate ester: a cis diol.', 'Stereochemistry (cis) is not checked.'),
+  ('ozonolysis', 8, 'Ozonolysis', 'CC1=CCCCC1', '1-methylcyclohexene', '1. O₃  2. (CH₃)₂S', 'CC(=O)CCCCC=O', [],
+   'Ozone cuts the C=C. Opening the ring puts a ketone on the carbon that had the methyl and an aldehyde on the other: 6-oxoheptanal.', ''),
+  ('epox', 8, 'Epoxidation', 'C1CCC=CC1', 'cyclohexene', 'mCPBA, CH₂Cl₂', 'C1CCC2OC2C1', [],
+   'A peroxy acid delivers one oxygen to both alkene carbons at once, making an epoxide.', ''),
+  ('h2pd', 8, 'Hydrogenation', 'CC=C(C)C', '2-methyl-2-butene', 'H₂, Pd/C', 'CCC(C)C', [],
+   'Two hydrogens add across the double bond on the metal surface, giving the alkane.', ''),
+  ('styrenehbr', 8, 'Electrophilic addition', 'C=Cc1ccccc1', 'styrene', 'HBr', 'CC(Br)c1ccccc1', [],
+   'Protonating the terminal carbon gives a benzylic cation, stabilized by the ring; bromide adds there.', ''),
+  # 9 alkynes
+  ('alkhg', 9, 'Alkyne hydration', 'C#CCCCC', '1-hexyne', 'H₂O, H₂SO₄, HgSO₄', 'CC(=O)CCCC', [],
+   'Markovnikov addition of water gives an enol that tautomerizes to the methyl ketone, 2-hexanone.', ''),
+  ('alkbbn', 9, 'Hydroboration of an alkyne', 'C#CCCCC', '1-hexyne', '1. 9-BBN  2. H₂O₂, NaOH', 'O=CCCCCC', [],
+   'Boron goes on the terminal carbon. Oxidation gives an enol on that carbon, which tautomerizes to the aldehyde, hexanal.', ''),
+  ('lindlar', 9, 'Partial reduction', 'CCC#CCC', '3-hexyne', "H₂, Lindlar's catalyst", 'CCC=CCC', [],
+   'The poisoned catalyst stops at the alkene and adds both hydrogens to the same face: cis-3-hexene.', 'Stereochemistry (cis) is not checked.'),
+  ('nanh3', 9, 'Dissolving-metal reduction', 'CCC#CCC', '3-hexyne', 'Na, NH₃ (l)', 'CCC=CCC', [],
+   'Electrons add one at a time through a radical anion that prefers the trans shape: trans-3-hexene.', 'Stereochemistry (trans) is not checked.'),
+  ('acetylide', 9, 'Alkylation of an acetylide', 'CCC#C', '1-butyne', '1. NaNH₂  2. CH₃CH₂Br', 'CCC#CCC', [],
+   'NaNH₂ removes the terminal alkyne H (pKa about 25); the acetylide does SN2 on the primary bromide.', ''),
+  ('alkhbr2', 9, 'Double addition', 'C#CCCCC', '1-hexyne', 'HBr (2 equivalents)', 'CCCCC(C)(Br)Br', [],
+   'Each HBr adds Markovnikov. The second Br goes on the carbon that already has one, because Br stabilizes that cation by resonance: a geminal dibromide.', ''),
+  # 10 radicals
+  ('nbsbenz', 10, 'Benzylic bromination', 'CCc1ccccc1', 'ethylbenzene', 'NBS, light', 'CC(Br)c1ccccc1', [],
+   'The benzylic C–H is the weakest, because its radical is delocalized into the ring, so bromine goes there.', ''),
+  ('br2hv', 10, 'Radical bromination', 'CC(C)C', '2-methylpropane', 'Br₂, light', 'CC(C)(C)Br', [],
+   'Bromination is highly selective for the C–H that gives the most stable radical: the tertiary one.', ''),
+  ('nbsallyl', 10, 'Allylic bromination', 'C1CCC=CC1', 'cyclohexene', 'NBS, light, CCl₄', 'BrC1CCCC=C1', [],
+   'NBS keeps Br₂ low, so the alkene is not attacked; instead the allylic C–H is replaced, giving 3-bromocyclohexene.', ''),
+  # 12 alcohols
+  ('pcc', 12, 'Oxidation', 'OCCCCCC', '1-hexanol', 'PCC, CH₂Cl₂', 'O=CCCCCC', [],
+   'PCC works without water, so a primary alcohol stops at the aldehyde.', ''),
+  ('jones1', 12, 'Oxidation', 'OCCCCCC', '1-hexanol', 'CrO₃, H₂SO₄, H₂O (Jones)', 'OC(=O)CCCCC', [],
+   'In water the aldehyde forms a hydrate, which oxidizes again: the primary alcohol goes all the way to the carboxylic acid.', ''),
+  ('jones2', 12, 'Oxidation', 'OC1CCCCC1', 'cyclohexanol', 'Na₂Cr₂O₇, H₂SO₄', 'O=C1CCCCC1', [],
+   'A secondary alcohol has only one C–H on the carbinol carbon, so it stops at the ketone.', ''),
+  ('dehyd', 12, 'Dehydration', 'CCC(C)(C)O', '2-methyl-2-butanol', 'conc. H₂SO₄, heat', 'CC=C(C)C', [],
+   'The OH is protonated and leaves as water (E1). The tertiary cation loses the proton that gives the most substituted alkene.', ''),
+  ('pbr3', 12, 'Substitution', 'OCCCC', '1-butanol', 'PBr₃', 'BrCCCC', [],
+   'PBr₃ turns OH into a good leaving group, and bromide displaces it by SN2.', ''),
+  ('socl2', 12, 'Substitution', 'OC1CCCC1', 'cyclopentanol', 'SOCl₂, pyridine', 'ClC1CCCC1', [],
+   'Thionyl chloride makes a chlorosulfite leaving group that chloride displaces; SO₂ and HCl leave as gases.', ''),
+  # 13 ethers and epoxides
+  ('epoxbase', 13, 'Epoxide opening (base)', 'CC1(C)CO1', '2,2-dimethyloxirane', 'NaOCH₃, CH₃OH', 'COCC(C)(C)O', [],
+   'A strong nucleophile opens the epoxide by SN2 at the less hindered carbon, the CH₂.', ''),
+  ('epoxacid', 13, 'Epoxide opening (acid)', 'CC1(C)CO1', '2,2-dimethyloxirane', 'CH₃OH, H₂SO₄ (catalytic)', 'COC(C)(C)CO', [],
+   'Protonation weakens the C–O bond at the tertiary carbon most, where positive charge builds up, so methanol attacks there.', ''),
+  ('williamson', 13, 'Williamson ether synthesis', 'OC1CCCCC1', 'cyclohexanol', '1. NaH  2. CH₃CH₂Br', 'CCOC1CCCCC1', [],
+   'NaH makes the alkoxide, which does SN2 on the primary bromide. (Swapping roles, with ethoxide and bromocyclohexane, would mostly eliminate.)', ''),
+  ('etherhbr', 13, 'Ether cleavage', 'COc1ccccc1', 'anisole', 'excess HBr, heat', 'Oc1ccccc1', ['CBr'],
+   'Bromide attacks the methyl carbon by SN2; it can never substitute at the aromatic carbon. The products are phenol and CH₃Br. Draw the aromatic one.', ''),
+  # 16 Diels–Alder
+  ('da1', 16, 'Diels–Alder', 'C=CC=C', '1,3-butadiene', 'CH₂=CHCO₂CH₃ (methyl acrylate), heat', 'COC(=O)C1CCC=CC1', [],
+   'The diene and the dienophile form two new σ bonds at once, making a cyclohexene. The ester ends up on the ring.', ''),
+  ('da2', 16, 'Diels–Alder', 'C=CC(C)=C', 'isoprene (2-methyl-1,3-butadiene)', 'CH₂=CHCO₂CH₃, heat', 'COC(=O)C1CCC(C)=CC1', [],
+   'A 2-substituted diene gives the "para" (1,4) product: the methyl and the ester end up across the ring from each other.', ''),
+  # 18 aromatic substitution
+  ('eabr', 18, 'Bromination', 'c1ccccc1', 'benzene', 'Br₂, FeBr₃', 'Brc1ccccc1', [],
+   'FeBr₃ makes Br₂ electrophilic enough to attack the ring; loss of H⁺ restores aromaticity.', ''),
+  ('fcacyl', 18, 'Friedel–Crafts acylation', 'Cc1ccccc1', 'toluene', 'CH₃COCl, AlCl₃', 'CC(=O)c1ccc(C)cc1', [],
+   'Methyl directs ortho and para. The bulky acylium ion goes mostly para.', ''),
+  ('anisbr', 18, 'Bromination', 'COc1ccccc1', 'anisole', 'Br₂, FeBr₃', 'COc1ccc(Br)cc1', ['COc1ccccc1Br'],
+   'The methoxy group donates electrons by resonance, so it activates and directs ortho/para. Para is the major product.', ''),
+  ('acetbr', 18, 'Bromination', 'CC(=O)c1ccccc1', 'acetophenone', 'Br₂, FeBr₃', 'CC(=O)c1cccc(Br)c1', [],
+   'The acyl group withdraws electrons and puts positive charge at ortho and para in the intermediates, so attack goes meta.', ''),
+  ('fcalk', 18, 'Friedel–Crafts alkylation', 'c1ccccc1', 'benzene', 'CH₃CH₂CH₂Cl, AlCl₃', 'CC(C)c1ccccc1', [],
+   'The primary carbocation-like species shifts a hydride to become secondary first, so isopropylbenzene (cumene) forms, not propylbenzene.', ''),
+  ('clem', 18, 'Clemmensen reduction', 'CC(=O)c1ccccc1', 'acetophenone', 'Zn(Hg), HCl', 'CCc1ccccc1', [],
+   'The aryl ketone C=O is reduced all the way to CH₂.', ''),
+  ('kmno4', 18, 'Side-chain oxidation', 'CCCc1ccccc1', 'propylbenzene', 'KMnO₄, heat, then H₃O⁺', 'OC(=O)c1ccccc1', [],
+   'Any side chain with a benzylic hydrogen is cut back to a carboxylic acid on the ring, however long it is.', ''),
+  # 19 aldehydes and ketones
+  ('grig', 19, 'Grignard addition', 'O=C1CCCCC1', 'cyclohexanone', '1. CH₃MgBr  2. H₃O⁺', 'CC1(O)CCCCC1', [],
+   'The methyl carbanion adds to the carbonyl carbon, and acid workup protonates the alkoxide: a tertiary alcohol.', ''),
+  ('wittig', 19, 'Wittig reaction', 'O=C1CCCCC1', 'cyclohexanone', 'Ph₃P=CH₂', 'C=C1CCCCC1', [],
+   'The ylide swaps the carbonyl O for CH₂, through an oxaphosphetane; Ph₃P=O is the by-product.', ''),
+  ('nabh4', 19, 'Reduction', 'CC(=O)c1ccccc1', 'acetophenone', 'NaBH₄, CH₃OH', 'CC(O)c1ccccc1', [],
+   'Hydride adds to the carbonyl carbon and the solvent protonates the oxygen: a secondary alcohol.', 'Stereochemistry is not checked (a racemic mixture forms).'),
+  ('acetal', 19, 'Acetal formation', 'O=C1CCCCC1', 'cyclohexanone', 'HOCH₂CH₂OH, TsOH, remove water', 'C1CCC2(CC1)OCCO2', [],
+   'Acid catalysis and water removal drive the carbonyl to a cyclic acetal, a common protecting group.', ''),
+  ('imine', 19, 'Imine formation', 'O=C1CCCCC1', 'cyclohexanone', 'CH₃NH₂, mild acid, remove water', 'CN=C1CCCCC1', [],
+   'The primary amine adds, then water is lost, giving a C=N bond (an imine).', ''),
+  ('redam', 19, 'Reductive amination', 'O=C1CCCCC1', 'cyclohexanone', 'CH₃NH₂, NaBH₃CN', 'CNC1CCCCC1', [],
+   'The imine (as its iminium ion) forms in place and NaBH₃CN reduces it faster than the ketone, giving an amine.', ''),
+  ('wk', 19, 'Wolff–Kishner reduction', 'CCC(=O)c1ccccc1', 'propiophenone', 'H₂NNH₂, KOH, heat', 'CCCc1ccccc1', [],
+   'The hydrazone loses N₂ under strong base and heat, turning C=O into CH₂.', ''),
+  ('cyanohyd', 19, 'Cyanohydrin formation', 'O=Cc1ccccc1', 'benzaldehyde', 'NaCN, HCN', 'N#CC(O)c1ccccc1', [],
+   'Cyanide adds to the carbonyl carbon and HCN protonates the oxygen: a cyanohydrin.', 'Stereochemistry is not checked.'),
+  # 20 carboxylic acid derivatives
+  ('lahester', 20, 'Ester reduction', 'CCOC(=O)c1ccccc1', 'ethyl benzoate', '1. LiAlH₄  2. H₃O⁺', 'OCc1ccccc1', ['CCO'],
+   'LiAlH₄ adds hydride twice: the ester goes to an aldehyde, then to a primary alcohol. Ethanol is released too.', ''),
+  ('grigester', 20, 'Grignard on an ester', 'CCOC(=O)c1ccccc1', 'ethyl benzoate', '1. CH₃MgBr (excess)  2. H₃O⁺', 'CC(C)(O)c1ccccc1', [],
+   'The first Grignard makes a ketone, which is more reactive than the ester, so a second one adds: a tertiary alcohol with two identical methyls.', ''),
+  ('amide', 20, 'Acyl substitution', 'O=C(Cl)c1ccccc1', 'benzoyl chloride', 'CH₃NH₂ (2 equivalents)', 'CNC(=O)c1ccccc1', [],
+   'The amine adds to the C=O and chloride leaves. The second equivalent of amine soaks up the HCl.', ''),
+  ('fischer', 20, 'Fischer esterification', 'OC(=O)c1ccccc1', 'benzoic acid', 'CH₃OH (excess), H₂SO₄', 'COC(=O)c1ccccc1', [],
+   'Acid activates the carbonyl; methanol adds and water leaves. Excess methanol pushes the equilibrium toward the ester.', ''),
+  ('dibal', 20, 'Partial reduction', 'CCCCCC(=O)OC', 'methyl hexanoate', '1. DIBAL-H, −78 °C  2. H₂O', 'CCCCCC=O', ['CO'],
+   'At −78 °C the tetrahedral intermediate is stable until workup, so one hydride is delivered and the aldehyde is released.', ''),
+  ('gilman', 20, 'Gilman reagent', 'O=C(Cl)c1ccccc1', 'benzoyl chloride', '(CH₃)₂CuLi', 'CC(=O)c1ccccc1', [],
+   'Cuprates react with acid chlorides but not with the ketone they make, so the reaction stops at the ketone.', ''),
+  ('hofmann', 20, 'Hofmann rearrangement', 'NC(=O)c1ccccc1', 'benzamide', 'Br₂, NaOH, H₂O', 'Nc1ccccc1', [],
+   'The N-bromoamide rearranges to an isocyanate, which loses CO₂: the amine has one carbon fewer than the amide.', ''),
+  # 21 enolates
+  ('lda', 21, 'Enolate alkylation', 'O=C1CCCCC1', 'cyclohexanone', '1. LDA, −78 °C  2. CH₃I', 'CC1CCCCC1=O', [],
+   'LDA makes the enolate completely and quickly; it attacks methyl iodide by SN2 at the α-carbon.', 'Stereochemistry is not checked.'),
+  ('kinetic', 21, 'Kinetic enolate', 'CC1CCCCC1=O', '2-methylcyclohexanone', '1. LDA, −78 °C  2. CH₃I', 'CC1CCCC(C)C1=O', [],
+   'The bulky base at low temperature removes the less hindered α-H (on the CH₂ side), so the new methyl goes there: 2,6-dimethylcyclohexanone.', 'Stereochemistry is not checked.'),
+  ('aldol', 21, 'Aldol condensation', 'CCC=O', 'propanal', 'NaOH, heat', 'CCC=C(C)C=O', [],
+   'The enolate of one propanal adds to another; heating dehydrates the β-hydroxy aldehyde to the conjugated enal.', 'Stereochemistry (E) is not checked.'),
+  ('malonic', 21, 'Malonic ester synthesis', 'CCOC(=O)CC(=O)OCC', 'diethyl malonate', '1. NaOEt  2. PhCH₂Br  3. H₃O⁺, heat', 'OC(=O)CCc1ccccc1', [],
+   'Alkylation adds the benzyl group; hydrolysis and decarboxylation remove one CO₂, leaving PhCH₂CH₂COOH.', ''),
+  ('acetoacetic', 21, 'Acetoacetic ester synthesis', 'CCOC(=O)CC(C)=O', 'ethyl acetoacetate', '1. NaOEt  2. CH₃CH₂Br  3. H₃O⁺, heat', 'CCCC(C)=O', [],
+   'The ethyl group goes on the acidic CH₂. Hydrolysis and decarboxylation leave a methyl ketone: 2-pentanone.', ''),
+  ('haloform', 21, 'Haloform reaction', 'CC(=O)c1ccccc1', 'acetophenone', '1. Br₂ (excess), NaOH  2. H₃O⁺', 'OC(=O)c1ccccc1', ['BrC(Br)Br'],
+   'The methyl group is brominated three times, then cut off as CHBr₃, leaving the carboxylate. Acid gives benzoic acid.', ''),
+  # 22 amines
+  ('gabriel', 22, 'Gabriel synthesis', 'BrCc1ccccc1', 'benzyl bromide', '1. potassium phthalimide  2. H₂NNH₂', 'NCc1ccccc1', [],
+   'Phthalimide is alkylated just once, and hydrazine releases the primary amine with no over-alkylation.', ''),
+  ('sandbr', 22, 'Sandmeyer reaction', 'Nc1ccccc1', 'aniline', '1. NaNO₂, HCl, 0 °C  2. CuBr', 'Brc1ccccc1', [],
+   'Diazotization makes ArN₂⁺, and copper(I) bromide swaps the N₂ group for Br.', ''),
+  ('sandcn', 22, 'Sandmeyer reaction', 'Nc1ccccc1', 'aniline', '1. NaNO₂, HCl, 0 °C  2. CuCN', 'N#Cc1ccccc1', [],
+   'The diazonium group is replaced by CN, giving benzonitrile: a way to add a carbon to the ring.', ''),
+  ('nitrored', 22, 'Nitro reduction', 'O=[N+]([O-])c1ccccc1', 'nitrobenzene', 'Fe, HCl, then NaOH', 'Nc1ccccc1', [],
+   'The metal and acid reduce NO₂ to NH₂ (as the ammonium salt); base frees the amine.', ''),
+  # 23 organometallics
+  ('grigco2', 23, 'Grignard carboxylation', 'Brc1ccccc1', 'bromobenzene', '1. Mg, ether  2. CO₂  3. H₃O⁺', 'OC(=O)c1ccccc1', [],
+   'Phenylmagnesium bromide attacks CO₂, giving a carboxylate; acid gives benzoic acid. The new carbon comes from CO₂.', ''),
+  ('suzuki', 23, 'Suzuki coupling', 'Brc1ccccc1', 'bromobenzene', '4-methylphenylboronic acid, Pd(PPh₃)₄, Na₂CO₃', 'Cc1ccc(-c2ccccc2)cc1', [],
+   'Palladium joins the two aryl carbons that carried Br and B(OH)₂, making a biaryl.', ''),
+]
+
+# Synthesis: (id, topic, title, start SMILES, start name, target SMILES, target name, steps, why)
+# step: (correct reagent, [three wrong choices], SMILES after the step or '', name after the step)
+S = [
+  ('s_pbracet', 18, 'Order matters: para', 'c1ccccc1', 'benzene', 'CC(=O)c1ccc(Br)cc1', '4-bromoacetophenone', [
+     ('Br₂, FeBr₃', ['CH₃COCl, AlCl₃', 'NBS, light', 'Br₂, H₂O'], 'Brc1ccccc1', 'bromobenzene'),
+     ('CH₃COCl, AlCl₃', ['CH₃CH₂Cl, AlCl₃', '(CH₃)₂CuLi', 'CH₃MgBr, then H₃O⁺'], 'CC(=O)c1ccc(Br)cc1', '4-bromoacetophenone')],
+   'Bromine directs ortho/para, so it must go on first. Acylating first would put the bromine meta.'),
+  ('s_mbracid', 18, 'Order matters: meta', 'Cc1ccccc1', 'toluene', 'OC(=O)c1cccc(Br)c1', '3-bromobenzoic acid', [
+     ('KMnO₄, heat, then H₃O⁺', ['Br₂, FeBr₃', 'PCC', 'NBS, light'], 'OC(=O)c1ccccc1', 'benzoic acid'),
+     ('Br₂, FeBr₃', ['NBS, light', 'Br₂, H₂O', 'HBr, ROOR'], 'OC(=O)c1cccc(Br)c1', '3-bromobenzoic acid')],
+   'Oxidize first so the COOH (a meta director) controls where Br goes. Brominating toluene first would give para.'),
+  ('s_pbracid', 18, 'Same pieces, para', 'Cc1ccccc1', 'toluene', 'OC(=O)c1ccc(Br)cc1', '4-bromobenzoic acid', [
+     ('Br₂, FeBr₃', ['KMnO₄, heat, then H₃O⁺', 'NBS, light', 'Br₂, light'], 'Cc1ccc(Br)cc1', '4-bromotoluene'),
+     ('KMnO₄, heat, then H₃O⁺', ['PCC', 'O₃, then (CH₃)₂S', 'NaBH₄'], 'OC(=O)c1ccc(Br)cc1', '4-bromobenzoic acid')],
+   'Here the methyl must direct (ortho/para) before it is oxidized. NBS or Br₂ with light would brominate the methyl instead of the ring.'),
+  ('s_propyl', 18, 'Avoiding a rearrangement', 'c1ccccc1', 'benzene', 'CCCc1ccccc1', 'propylbenzene', [
+     ('CH₃CH₂COCl, AlCl₃', ['CH₃CH₂CH₂Cl, AlCl₃', 'CH₃CH₂CH₂MgBr', 'CH₃CH₂CH₂Br, NaOH'], 'CCC(=O)c1ccccc1', 'propiophenone'),
+     ('Zn(Hg), HCl', ['NaBH₄', 'H₂, Lindlar', 'LiAlH₄, then H₃O⁺'], 'CCCc1ccccc1', 'propylbenzene')],
+   'Friedel–Crafts alkylation with 1-chloropropane rearranges to isopropyl. Acylation does not rearrange, and reducing the C=O gives the straight chain.'),
+  ('s_dibromo', 22, 'Getting two meta bromines', 'c1ccccc1', 'benzene', 'Brc1cccc(Br)c1', '1,3-dibromobenzene', [
+     ('HNO₃, H₂SO₄', ['Br₂, FeBr₃', 'SO₃, H₂SO₄', 'CH₃COCl, AlCl₃'], 'O=[N+]([O-])c1ccccc1', 'nitrobenzene'),
+     ('Br₂, FeBr₃', ['NBS, light', 'Fe, HCl', 'Br₂, H₂O'], 'O=[N+]([O-])c1cccc(Br)c1', '1-bromo-3-nitrobenzene'),
+     ('Fe, HCl, then NaOH', ['NaBH₄', 'H₂, Lindlar', 'NaNO₂, HCl'], 'Nc1cccc(Br)c1', '3-bromoaniline'),
+     ('NaNO₂, HCl, 0 °C, then CuBr', ['Br₂, FeBr₃', 'HBr, ROOR', 'PBr₃'], 'Brc1cccc(Br)c1', '1,3-dibromobenzene')],
+   'Bromine directs ortho/para, so two bromines will not end up meta on their own. A nitro group places the first Br meta, then becomes NH₂ and is swapped for Br by a Sandmeyer reaction.'),
+  ('s_aniline', 22, 'Making an aryl amine', 'c1ccccc1', 'benzene', 'Nc1ccccc1', 'aniline', [
+     ('HNO₃, H₂SO₄', ['NH₃, AlCl₃', 'NaNH₂', 'CH₃NH₂, heat'], 'O=[N+]([O-])c1ccccc1', 'nitrobenzene'),
+     ('Fe, HCl, then NaOH', ['NaBH₄', 'LiAlH₄ with DIBAL-H', 'O₃, then (CH₃)₂S'], 'Nc1ccccc1', 'aniline')],
+   'Nitrogen cannot be put on the ring directly as an amine. Nitration, then reduction, is the standard route.'),
+  ('s_cishex', 9, 'Building a cis alkene', 'CCC#C', '1-butyne', 'CCC=CCC', 'cis-3-hexene', [
+     ('NaNH₂, then CH₃CH₂Br', ['CH₃CH₂Br alone', 'NaOH, then CH₃CH₂Br', 'CH₃CH₂MgBr, then H₃O⁺'], 'CCC#CCC', '3-hexyne'),
+     ("H₂, Lindlar's catalyst", ['Na, NH₃ (l)', 'H₂, Pd/C', 'BH₃, then H₂O₂, NaOH'], 'CCC=CCC', 'cis-3-hexene')],
+   'NaOH is too weak to deprotonate an alkyne (pKa 25). Lindlar gives cis; Na/NH₃ would give trans and Pd/C goes all the way to hexane.'),
+  ('s_hexyne', 9, 'Alkene to alkyne', 'C=CCCCC', '1-hexene', 'C#CCCCC', '1-hexyne', [
+     ('Br₂, CH₂Cl₂', ['HBr', 'NBS, light', 'Br₂, H₂O'], 'BrCC(Br)CCCC', '1,2-dibromohexane'),
+     ('NaNH₂ (3 equivalents), then H₂O', ['t-BuOK (1 equivalent)', 'NaOH, H₂O', 'NaBH₄'], 'C#CCCCC', '1-hexyne')],
+   'Two E2 eliminations remove both HBr. The third equivalent of NaNH₂ deprotonates the terminal alkyne, and water gives it back its H.'),
+  ('s_mecyclohexanone', 12, 'Alkene to ketone', 'CC1=CCCCC1', '1-methylcyclohexene', 'CC1CCCCC1=O', '2-methylcyclohexanone', [
+     ('BH₃·THF, then H₂O₂, NaOH', ['H₂O, H₂SO₄', 'Hg(OAc)₂, H₂O, then NaBH₄', 'mCPBA'], 'CC1CCCCC1O', '2-methylcyclohexanol'),
+     ('PCC, CH₂Cl₂', ['NaBH₄', 'KMnO₄, cold, dilute', 'H₂, Pd/C'], 'CC1CCCCC1=O', '2-methylcyclohexanone')],
+   'The C=O must land on the less substituted ring carbon, so the OH has to go anti-Markovnikov first. Acid hydration would give a tertiary alcohol that cannot be oxidized.'),
+  ('s_hexanal', 12, 'Alkene to aldehyde', 'C=CCCCC', '1-hexene', 'O=CCCCCC', 'hexanal', [
+     ('BH₃·THF, then H₂O₂, NaOH', ['H₂O, H₂SO₄', 'HBr', 'OsO₄, NMO'], 'OCCCCCC', '1-hexanol'),
+     ('PCC, CH₂Cl₂', ['Na₂Cr₂O₇, H₂SO₄, H₂O', 'NaBH₄', 'O₃, then H₂O₂'], 'O=CCCCCC', 'hexanal')],
+   'Anti-Markovnikov hydration gives the primary alcohol. Chromic acid in water would carry on to hexanoic acid; PCC stops at the aldehyde.'),
+  ('s_hexanone', 12, 'Alkene to methyl ketone', 'C=CCCCC', '1-hexene', 'CC(=O)CCCC', '2-hexanone', [
+     ('Hg(OAc)₂, H₂O, then NaBH₄', ['BH₃·THF, then H₂O₂, NaOH', 'HBr, ROOR', 'O₃, then (CH₃)₂S'], 'CC(O)CCCC', '2-hexanol'),
+     ('Na₂Cr₂O₇, H₂SO₄', ['NaBH₄', 'LiAlH₄, then H₃O⁺', 'H₂, Pd/C'], 'CC(=O)CCCC', '2-hexanone')],
+   'Markovnikov hydration (no rearrangement with oxymercuration) puts OH on C2; oxidizing a secondary alcohol gives the ketone.'),
+  ('s_cyacid', 23, 'Adding a carbon as COOH', 'O=C1CCCCC1', 'cyclohexanone', 'OC(=O)C1CCCCC1', 'cyclohexanecarboxylic acid', [
+     ('NaBH₄, CH₃OH', ['CH₃MgBr, then H₃O⁺', 'PCC', 'Ph₃P=CH₂'], 'OC1CCCCC1', 'cyclohexanol'),
+     ('PBr₃', ['NaBr', 'Br₂, FeBr₃', 'NBS, light'], 'BrC1CCCCC1', 'bromocyclohexane'),
+     ('Mg, ether, then CO₂, then H₃O⁺', ['NaOH, then CO₂', 'KMnO₄, heat', 'CH₃COCl, AlCl₃'], 'OC(=O)C1CCCCC1', 'cyclohexanecarboxylic acid')],
+   'OH is a poor leaving group and bromide cannot replace it without help, so PBr₃ is needed. The Grignard reagent then grabs CO₂ to add the carboxyl carbon.'),
+  ('s_phacetic', 20, 'Benzyl alcohol to phenylacetic acid', 'OCc1ccccc1', 'benzyl alcohol', 'OC(=O)Cc1ccccc1', 'phenylacetic acid', [
+     ('PBr₃', ['Br₂, FeBr₃', 'HBr, ROOR', 'NaBr, H₂O'], 'BrCc1ccccc1', 'benzyl bromide'),
+     ('NaCN, DMSO', ['HCN alone', 'CuCN with ArN₂⁺', 'NaNH₂'], 'N#CCc1ccccc1', 'phenylacetonitrile'),
+     ('H₃O⁺, heat', ['NaBH₄', 'DIBAL-H, then H₂O', 'LiAlH₄, then H₃O⁺'], 'OC(=O)Cc1ccccc1', 'phenylacetic acid')],
+   'Cyanide adds the new carbon by SN2, and hot aqueous acid hydrolyzes the nitrile to a carboxylic acid. DIBAL or LiAlH₄ would reduce it instead.'),
+  ('s_methylstyrene', 19, 'Ketone to alkene', 'CC(=O)c1ccccc1', 'acetophenone', 'C=C(C)c1ccccc1', '2-phenylpropene', [
+     ('CH₃MgBr, then H₃O⁺ (cold)', ['NaBH₄', 'CH₃Li with CuI', 'Zn(Hg), HCl'], 'CC(C)(O)c1ccccc1', '2-phenyl-2-propanol'),
+     ('conc. H₂SO₄, heat', ['NaOH, H₂O', 'PCC', 'H₂, Pd/C'], 'C=C(C)c1ccccc1', '2-phenylpropene')],
+   'The Grignard adds the second methyl, and acid dehydration removes water to form the alkene conjugated with the ring. (A Wittig with Ph₃P=CH₂ would do it in one step.)'),
+  ('s_mecyclohexene', 19, 'Ketone to alkene with a new carbon', 'O=C1CCCCC1', 'cyclohexanone', 'CC1=CCCCC1', '1-methylcyclohexene', [
+     ('CH₃MgBr, then H₃O⁺ (cold)', ['Ph₃P=CH₂', 'NaBH₄', 'LDA, then CH₃I'], 'CC1(O)CCCCC1', '1-methylcyclohexanol'),
+     ('conc. H₂SO₄, heat', ['t-BuOK', 'PBr₃', 'NaOH'], 'CC1=CCCCC1', '1-methylcyclohexene')],
+   'E1 dehydration gives the more substituted, endocyclic alkene. A Wittig reaction would give methylenecyclohexane, with the double bond outside the ring.'),
+  ('s_hexanone2', 21, 'Acetoacetic ester to a ketone', 'CCOC(=O)CC(C)=O', 'ethyl acetoacetate', 'CCCCC(C)=O', '2-hexanone', [
+     ('NaOEt, then CH₃CH₂CH₂Br', ['CH₃CH₂CH₂MgBr', 'NaOH, H₂O, heat', 'LiAlH₄'], 'CCCC(C(C)=O)C(=O)OCC', 'ethyl 2-propylacetoacetate'),
+     ('H₃O⁺, heat', ['NaBH₄', 'NaOEt', 'PCC'], 'CCCCC(C)=O', '2-hexanone')],
+   'The doubly activated CH₂ is easy to deprotonate and alkylate. Hydrolysis and loss of CO₂ leave a methyl ketone with the new chain.'),
+  ('s_phenylethanol', 19, 'Benzene to a secondary alcohol', 'c1ccccc1', 'benzene', 'CC(O)c1ccccc1', '1-phenylethanol', [
+     ('CH₃COCl, AlCl₃', ['CH₃CH₂Cl, AlCl₃', 'CH₃CHO, NaOH', 'HNO₃, H₂SO₄'], 'CC(=O)c1ccccc1', 'acetophenone'),
+     ('NaBH₄, CH₃OH', ['Zn(Hg), HCl', 'H₂NNH₂, KOH, heat', 'CH₃MgBr, then H₃O⁺'], 'CC(O)c1ccccc1', '1-phenylethanol')],
+   'Acylation installs the two-carbon chain with its C=O; a mild hydride reduction gives the alcohol. Clemmensen or Wolff–Kishner would remove the oxygen entirely.'),
+  ('s_diol', 12, 'Alcohol to a cis diol', 'OC1CCCCC1', 'cyclohexanol', 'OC1CCCCC1O', 'cis-1,2-cyclohexanediol', [
+     ('conc. H₂SO₄, heat', ['NaOH, heat', 'PCC', 'SOCl₂, pyridine'], 'C1CCC=CC1', 'cyclohexene'),
+     ('OsO₄ (catalytic), NMO', ['mCPBA, then H₃O⁺', 'Br₂, H₂O', 'H₂O, H₂SO₄'], 'OC1CCCCC1O', 'cis-1,2-cyclohexanediol')],
+   'Dehydration gives the alkene; OsO₄ adds two OH groups to the same face. Epoxidation and acid opening would give the trans diol.'),
+  ('s_ether', 13, 'Choosing the Williamson partners', 'CC(C)(C)O', 'tert-butyl alcohol', 'COC(C)(C)C', 'tert-butyl methyl ether', [
+     ('NaH', ['CH₃I', 'HBr', 'PBr₃'], '', 'sodium tert-butoxide'),
+     ('CH₃I', ['(CH₃)₃CBr', 'CH₃OH, H⁺', 'CH₃MgBr'], 'COC(C)(C)C', 'tert-butyl methyl ether')],
+   'The tertiary piece must be the alkoxide and the methyl piece the halide. Methoxide with tert-butyl bromide would just eliminate to isobutylene.'),
+  ('s_amine', 22, 'Ketone to an amine', 'CC(=O)c1ccccc1', 'acetophenone', 'CNC(C)c1ccccc1', 'N-methyl-1-phenylethylamine', [
+     ('CH₃NH₂, NaBH₃CN', ['CH₃NH₂ then H₂O', 'NaBH₄ then CH₃NH₂', 'CH₃Br, NaOH'], 'CNC(C)c1ccccc1', 'N-methyl-1-phenylethylamine')],
+   'Reductive amination forms the imine and reduces it in the same pot. NaBH₃CN is chosen because it reduces the iminium ion but not the ketone.'),
+]
+
+
+def key(smiles, cache={}):
+    if smiles in cache: return cache[smiles]
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(PC + urllib.parse.quote(smiles), headers={'User-Agent': 'study-site-build/1.0'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                k = json.load(r)['PropertyTable']['Properties'][0]['InChIKey']
+                cache[smiles] = k; time.sleep(0.25); return k
+        except Exception as e:
+            err = e; time.sleep(1.5 * (attempt + 1))
+    sys.exit(f'No InChIKey for {smiles}: {err}')
+
+
+def main():
+    ids = set()
+    predict = []
+    for (pid, ch, typ, start, sname, reag, prod, alts, why, stereo) in P:
+        assert pid not in ids, pid; ids.add(pid)
+        keys = [key(prod)] + [key(a) for a in alts]
+        assert key(start)[:14] != keys[0][:14], f'{pid}: product equals start'
+        predict.append({'id': pid, 'ch': ch, 'type': typ, 'start': start, 'startKey': key(start)[:14], 'sname': sname, 'reagents': reag,
+                        'product': prod, 'keys': keys, 'alts': alts, 'why': why, 'stereo': stereo})
+    synth = []
+    for (sid, ch, title, start, sname, target, tname, steps, why) in S:
+        assert sid not in ids, sid; ids.add(sid)
+        assert steps[-1][2] == target, f'{sid}: last step is not the target'
+        out = []
+        for (right, wrong, mid, mname) in steps:
+            assert len(wrong) == 3 and right not in wrong and len(set(wrong)) == 3, sid
+            out.append({'r': right, 'wrong': wrong, 'mid': mid, 'mname': mname})
+        synth.append({'id': sid, 'ch': ch, 'title': title, 'start': start, 'sname': sname, 'target': target, 'tname': tname, 'steps': out, 'why': why})
+    data = {'predict': predict, 'synth': synth}
+    (ROOT / 'data' / 'reactions.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(f'{len(predict)} predict-the-product problems, {len(synth)} syntheses ({sum(len(s["steps"]) for s in synth)} steps)')
+
+
+if __name__ == '__main__':
+    main()
