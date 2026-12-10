@@ -53,3 +53,9 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Rank it** (`#/rank`): 61 ordering drills in 12 categories (acidity, basicity, nucleophiles, leaving groups, carbocations, radicals, stability, SN1/SN2/E1/E2, carbonyls, aromatic rings, physical properties, oxidation level), each with values and an explanation. Data in `data/rankings.json`, built by `tools/build_rank.py`.
 - **Molecule games:** Isomer Hunt (draw every constitutional isomer of a formula), Group Seek (spot the functional groups), pKa Duel, Molecule Memory.
 - **Look and feel:** four themes (Lab notebook, Fume hood, Litmus, Chalkboard), Hy the hydride mascot, molecule of the day, and badges as a periodic table. Tips and game data are in `data/fun.json`.
+
+## Features added (v4)
+
+- **Reactions** (`#/rxn`): 73 predict-the-product problems (draw the major product; it is checked by InChIKey) and 20 multi-step syntheses (43 steps, pick each reagent). Data in `data/reactions.json`, built by `tools/build_rxn.py`.
+- **Interactive reviews:** mechanism steps, ranking sets and reaction problems join the review schedule once tried, and are solved interactively during review with a suggested grade.
+- **Customize panel and phone header** (`js/prefs.js`): accent color, font, text size, spacing, top-bar behavior, animations, menu order, review keys, swipe grading, custom CSS and a settings file; three more themes.
