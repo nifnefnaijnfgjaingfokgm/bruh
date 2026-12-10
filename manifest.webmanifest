@@ -1,0 +1,11 @@
+{
+  "name": "Hydride & Seek",
+  "short_name": "Hydride & Seek",
+  "description": "Free organic chemistry study: topics, spaced review, naming drill and 3D molecules.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#2f6f5e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

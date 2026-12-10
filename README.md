@@ -37,3 +37,11 @@ Then open http://localhost:8330/.
 ## Paid tiers later
 
 Everything here is free. Anything added later must keep data sources commercially usable (no NonCommercial licenses).
+
+## Features added (v2)
+
+- FSRS scheduling with Again/Hard/Good/Easy, undo, target recall and max-interval settings.
+- Reagent deck (`data/reagents.json`) and a filterable reagent table; extra practice questions per topic (`data/practice.json`).
+- Naming drill: structures from `data/names.json` (built by `tools/build_names.py`); typed names are checked by comparing OPSIN InChIKeys.
+- Stats (30-day history, 14-day forecast, retention, streak, per-topic mastery), search, own cards, progress import/export.
+- Offline: `sw.js`, `manifest.webmanifest`, and `offline.json` (regenerate with `python tools/offline.py`).

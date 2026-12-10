@@ -63,3 +63,14 @@ dl.props dd{margin:0;word-break:break-all}
 mark{background:var(--mark);color:inherit}
 .skip{position:absolute;left:-999px}
 [hidden]{display:none!important}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.bars div{flex:1;height:100%;display:flex;align-items:flex-end}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px}
+.grid.stats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.grid.stats .card{margin:0;text-align:center}
+.grid.stats b{font-size:1.6rem;display:block}
+.grid.stats small{color:var(--muted);font-size:.8rem}
+.settings label{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.35rem 0}
+.settings input[type=number]{width:5rem;font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+select{font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ch .bar{margin:.4rem 0 0;height:4px}

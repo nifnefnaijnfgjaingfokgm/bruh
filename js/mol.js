@@ -10,8 +10,13 @@ const OPSIN = 'https://www.ebi.ac.uk/opsin/ws/';
 const NCI = 'https://cactus.nci.nih.gov/chemical/structure/';
 const CACHE ='hydride-seek-mol';
 
-const cache = (() => { try { return JSON.parse(sessionStorage.getItem(CACHE)) || {}; } catch { return {}; } })();
-const keep = () => { try { sessionStorage.setItem(CACHE, JSON.stringify(cache)); } catch {} };
+// Molecules looked up are kept on this device (the 60 most recent), so they open offline later.
+const cache = (() => { try { return JSON.parse(localStorage.getItem(CACHE)) || {}; } catch { return {}; } })();
+const keep = () => {
+  const keys = Object.keys(cache);
+  if (keys.length > 60) keys.sort((a, b) => (cache[a].at || 0) - (cache[b].at || 0)).slice(0, keys.length - 60).forEach(k => delete cache[k]);
+  try { localStorage.setItem(CACHE, JSON.stringify(cache)); } catch {}
+};
 
 async function json(url, opt) {
   const r = await fetch(url, opt);
@@ -70,7 +75,7 @@ export async function lookup(name) {
       const text = r.ok ? await r.text() : '';
       const res = { name, smiles, title: name, how: 'read as an IUPAC name by OPSIN; 3D model built by the NCI/CADD resolver (PubChem has no record of it)',
         img: `${NCI}${enc}/image`, ...(/M {2}END/.test(text) ? { sdf: text, dim: '3d' } : {}) };
-      cache[key] = res; keep();
+      res.at = Date.now(); cache[key] = res; keep();
       return res;
     }
   }
@@ -79,8 +84,18 @@ export async function lookup(name) {
     sdf(cid)
   ]);
   const res = { name, cid, how, img: `${PC}/compound/cid/${cid}/PNG?image_size=300x300`, title: p.Title, iupac: p.IUPACName, formula: p.MolecularFormula, mw: p.MolecularWeight, smiles: p.SMILES || smiles, ...s };
-  cache[key] = res; keep();
+  res.at = Date.now(); cache[key] = res; keep();
   return res;
+}
+
+// The standard InChIKey of whatever structure a name describes: null if OPSIN can't read the name.
+// Throws when OPSIN can't be reached.
+export async function opsinKey(name) {
+  const r = await fetch(OPSIN + encodeURIComponent(name.trim()) + '.json');
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('http ' + r.status);
+  const d = await r.json();
+  return d.status === 'SUCCESS' || d.status === 'WARNING' ? d.stdinchikey : null;
 }
 
 // Formula with subscripts: C4H10O → C₄H₁₀O

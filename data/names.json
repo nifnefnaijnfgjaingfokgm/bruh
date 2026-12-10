@@ -1,0 +1,338 @@
+[
+ {
+  "name": "2-methylpentane",
+  "skill": "alkanes",
+  "ch": 4,
+  "smiles": "CC(C)CCC",
+  "key": "AFABGHUZZDYHJO-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2,2-dimethylbutane",
+  "skill": "alkanes",
+  "ch": 4,
+  "smiles": "CC(C)(CC)C",
+  "key": "HNRMPXKDFBEGFZ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "3-ethyl-2-methylhexane",
+  "skill": "alkanes",
+  "ch": 4,
+  "smiles": "C(C)C(C(C)C)CCC",
+  "key": "MVLOWDRGPHBNNF-UHFFFAOYSA-N"
+ },
+ {
+  "name": "methylcyclohexane",
+  "skill": "rings",
+  "ch": 4,
+  "smiles": "CC1CCCCC1",
+  "key": "UAEPNZWRGJTJPN-UHFFFAOYSA-N"
+ },
+ {
+  "name": "1,1-dimethylcyclopropane",
+  "skill": "rings",
+  "ch": 4,
+  "smiles": "CC1(CC1)C",
+  "key": "PBIJFSCPEFQXBB-UHFFFAOYSA-N"
+ },
+ {
+  "name": "ethylcyclopentane",
+  "skill": "rings",
+  "ch": 4,
+  "smiles": "C(C)C1CCCC1",
+  "key": "IFTRQJLVEBNKJK-UHFFFAOYSA-N"
+ },
+ {
+  "name": "cis-1,2-dimethylcyclohexane",
+  "skill": "ring stereo",
+  "ch": 5,
+  "smiles": "C[C@H]1[C@H](CCCC1)C",
+  "key": "KVZJLSYJROEPSQ-OCAPTIKFSA-N"
+ },
+ {
+  "name": "trans-1,3-dimethylcyclopentane",
+  "skill": "ring stereo",
+  "ch": 5,
+  "smiles": "C[C@@H]1C[C@H](CC1)C",
+  "key": "XAZKFISIRYLAEE-BQBZGAKWSA-N"
+ },
+ {
+  "name": "but-1-ene",
+  "skill": "alkenes",
+  "ch": 8,
+  "smiles": "C=CCC",
+  "key": "VXNZUUAINFGPBY-UHFFFAOYSA-N"
+ },
+ {
+  "name": "(E)-pent-2-ene",
+  "skill": "alkenes",
+  "ch": 8,
+  "smiles": "C\\C=C\\CC",
+  "key": "QMMOXUPEWRXHJS-HWKANZROSA-N"
+ },
+ {
+  "name": "(Z)-but-2-ene",
+  "skill": "alkenes",
+  "ch": 8,
+  "smiles": "C\\C=C/C",
+  "key": "IAQRGUVFOMOMEM-ARJAWSKDSA-N"
+ },
+ {
+  "name": "2-methylbut-2-ene",
+  "skill": "alkenes",
+  "ch": 8,
+  "smiles": "CC(C)=CC",
+  "key": "BKOOMYPCSUNDGP-UHFFFAOYSA-N"
+ },
+ {
+  "name": "cyclohexene",
+  "skill": "alkenes",
+  "ch": 8,
+  "smiles": "C1=CCCCC1",
+  "key": "HGCIXCUEYOPUTN-UHFFFAOYSA-N"
+ },
+ {
+  "name": "buta-1,3-diene",
+  "skill": "alkenes",
+  "ch": 16,
+  "smiles": "C=CC=C",
+  "key": "KAKZBPTYRLMSJV-UHFFFAOYSA-N"
+ },
+ {
+  "name": "but-2-yne",
+  "skill": "alkynes",
+  "ch": 9,
+  "smiles": "CC#CC",
+  "key": "XNMQEEKYCVKGBD-UHFFFAOYSA-N"
+ },
+ {
+  "name": "pent-1-yne",
+  "skill": "alkynes",
+  "ch": 9,
+  "smiles": "C#CCCC",
+  "key": "IBXNCJKFFQIKKY-UHFFFAOYSA-N"
+ },
+ {
+  "name": "propan-2-ol",
+  "skill": "alcohols",
+  "ch": 12,
+  "smiles": "CC(C)O",
+  "key": "KFZMGEQAYNKOFK-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2-methylbutan-2-ol",
+  "skill": "alcohols",
+  "ch": 12,
+  "smiles": "CC(C)(CC)O",
+  "key": "MSXVEPNJUHWQHW-UHFFFAOYSA-N"
+ },
+ {
+  "name": "cyclohexanol",
+  "skill": "alcohols",
+  "ch": 12,
+  "smiles": "C1(CCCCC1)O",
+  "key": "HPXRVTGHNJAIIH-UHFFFAOYSA-N"
+ },
+ {
+  "name": "(R)-butan-2-ol",
+  "skill": "R/S",
+  "ch": 5,
+  "smiles": "C[C@H](CC)O",
+  "key": "BTANRVKWQNVYAZ-SCSAIBSYSA-N"
+ },
+ {
+  "name": "(S)-2-chlorobutane",
+  "skill": "R/S",
+  "ch": 5,
+  "smiles": "Cl[C@@H](C)CC",
+  "key": "BSPCSKHALVHRSR-BYPYZUCNSA-N"
+ },
+ {
+  "name": "prop-2-en-1-ol",
+  "skill": "alcohols",
+  "ch": 12,
+  "smiles": "C(C=C)O",
+  "key": "XXROGKLTLUQVRX-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2-bromo-2-methylpropane",
+  "skill": "halides",
+  "ch": 7,
+  "smiles": "BrC(C)(C)C",
+  "key": "RKSOPLXZQNSWAS-UHFFFAOYSA-N"
+ },
+ {
+  "name": "1-chloro-3-methylbutane",
+  "skill": "halides",
+  "ch": 7,
+  "smiles": "ClCCC(C)C",
+  "key": "CZHLPWNZCJEPJB-UHFFFAOYSA-N"
+ },
+ {
+  "name": "ethoxyethane",
+  "skill": "ethers",
+  "ch": 13,
+  "smiles": "C(C)OCC",
+  "key": "RTZKZFJDLAIYFH-UHFFFAOYSA-N"
+ },
+ {
+  "name": "methoxybenzene",
+  "skill": "ethers",
+  "ch": 13,
+  "smiles": "COC1=CC=CC=C1",
+  "key": "RDOXTESZEPMUJZ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "butanal",
+  "skill": "aldehydes",
+  "ch": 19,
+  "smiles": "C(CCC)=O",
+  "key": "ZTQSAGDEMFDKMZ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2-methylpropanal",
+  "skill": "aldehydes",
+  "ch": 19,
+  "smiles": "CC(C=O)C",
+  "key": "AMIMRNSIRUDHCM-UHFFFAOYSA-N"
+ },
+ {
+  "name": "benzaldehyde",
+  "skill": "aldehydes",
+  "ch": 19,
+  "smiles": "C(C1=CC=CC=C1)=O",
+  "key": "HUMNYLRZRPPJDN-UHFFFAOYSA-N"
+ },
+ {
+  "name": "pentan-3-one",
+  "skill": "ketones",
+  "ch": 19,
+  "smiles": "CCC(CC)=O",
+  "key": "FDPIMTJIUBPUKL-UHFFFAOYSA-N"
+ },
+ {
+  "name": "cyclohexanone",
+  "skill": "ketones",
+  "ch": 19,
+  "smiles": "C1(CCCCC1)=O",
+  "key": "JHIVVAPYMSGYDF-UHFFFAOYSA-N"
+ },
+ {
+  "name": "4-methylpentan-2-one",
+  "skill": "ketones",
+  "ch": 19,
+  "smiles": "CC(CC(C)=O)C",
+  "key": "NTIZESTWPVYFNL-UHFFFAOYSA-N"
+ },
+ {
+  "name": "but-3-en-2-one",
+  "skill": "ketones",
+  "ch": 19,
+  "smiles": "CC(C=C)=O",
+  "key": "FUSUHKVFWTUUBE-UHFFFAOYSA-N"
+ },
+ {
+  "name": "butanoic acid",
+  "skill": "acids",
+  "ch": 20,
+  "smiles": "C(CCC)(=O)O",
+  "key": "FERIUCNNQQJTOY-UHFFFAOYSA-N"
+ },
+ {
+  "name": "3-methylbutanoic acid",
+  "skill": "acids",
+  "ch": 20,
+  "smiles": "CC(CC(=O)O)C",
+  "key": "GWYFCOCPABKNJV-UHFFFAOYSA-N"
+ },
+ {
+  "name": "benzoic acid",
+  "skill": "acids",
+  "ch": 20,
+  "smiles": "C(C1=CC=CC=C1)(=O)O",
+  "key": "WPYMKLBDIGXBTP-UHFFFAOYSA-N"
+ },
+ {
+  "name": "ethyl acetate",
+  "skill": "esters",
+  "ch": 20,
+  "smiles": "C(C)(=O)OCC",
+  "key": "XEKOWRVHYACXOJ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "methyl propanoate",
+  "skill": "esters",
+  "ch": 20,
+  "smiles": "C(CC)(=O)OC",
+  "key": "RJUFJBKOKNCXHH-UHFFFAOYSA-N"
+ },
+ {
+  "name": "propanoyl chloride",
+  "skill": "acid chlorides",
+  "ch": 20,
+  "smiles": "C(CC)(=O)Cl",
+  "key": "RZWZRACFZGVKFM-UHFFFAOYSA-N"
+ },
+ {
+  "name": "N-methylacetamide",
+  "skill": "amides",
+  "ch": 20,
+  "smiles": "CNC(C)=O",
+  "key": "OHLUUHNLEMFGTQ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "butanenitrile",
+  "skill": "nitriles",
+  "ch": 20,
+  "smiles": "C(CCC)#N",
+  "key": "KVNRLNFWIYMESJ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "acetic anhydride",
+  "skill": "anhydrides",
+  "ch": 20,
+  "smiles": "C(C)(=O)OC(C)=O",
+  "key": "WFDIJRYMOXRFFG-UHFFFAOYSA-N"
+ },
+ {
+  "name": "propan-1-amine",
+  "skill": "amines",
+  "ch": 22,
+  "smiles": "C(CC)N",
+  "key": "WGYKZJWCGVVSQN-UHFFFAOYSA-N"
+ },
+ {
+  "name": "N,N-dimethylaniline",
+  "skill": "amines",
+  "ch": 22,
+  "smiles": "CN(C1=CC=CC=C1)C",
+  "key": "JLTDJTHDQAWBAV-UHFFFAOYSA-N"
+ },
+ {
+  "name": "aniline",
+  "skill": "amines",
+  "ch": 22,
+  "smiles": "NC1=CC=CC=C1",
+  "key": "PAYRUJLWNCNPSJ-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2-chlorophenol",
+  "skill": "aromatics",
+  "ch": 18,
+  "smiles": "ClC1=C(C=CC=C1)O",
+  "key": "ISPYQTSUDJAMAB-UHFFFAOYSA-N"
+ },
+ {
+  "name": "1-methyl-4-nitrobenzene",
+  "skill": "aromatics",
+  "ch": 18,
+  "smiles": "CC1=CC=C(C=C1)[N+](=O)[O-]",
+  "key": "ZPTVNYMJQHSSEA-UHFFFAOYSA-N"
+ },
+ {
+  "name": "1,3-dibromobenzene",
+  "skill": "aromatics",
+  "ch": 18,
+  "smiles": "BrC1=CC(=CC=C1)Br",
+  "key": "JSRLURSZEMLAFO-UHFFFAOYSA-N"
+ }
+]
