@@ -1,6 +1,8 @@
 import { esc, inline, render } from './md.js';
 import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
-import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
+import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
+import { createSketcher } from './sketch.js';
+import { createPad } from './pad.js';
 
 const app = document.getElementById('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -69,7 +71,8 @@ pages[''] = () => {
     <p>Organic chemistry, one electron pair at a time. Read a topic, review it with spaced repetition, practice naming, and look at any molecule in 3D.</p>
     <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
     <div class="row"><a class="btn pri" href="#/review">${due ? `Review ${due} due card${due > 1 ? 's' : ''}` : left ? 'Learn new cards' : 'Review'}</a>
-    <a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
+    <a class="btn" href="#/play">Play</a><a class="btn" href="#/draw">Draw</a><a class="btn" href="#/name">Name</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
+    ${S.daily?.[today()] ? '' : '<p class="card">📅 Today\'s daily challenge is ready: five questions, about three minutes. <a href="#/play/daily">Play it</a></p>'}
     <form id="sf" class="row"><input type="text" id="sq" placeholder="Search topics, cards and reagents: e.g. Grignard, E2, acetal" autocomplete="off" style="flex:1"><button>Search</button></form>
     <div id="sres"></div>` + mods;
 };
@@ -104,18 +107,19 @@ pages.ch = ([n]) => {
     <h1>${esc(c.title)}</h1><p><b>Goal:</b> ${rich(c.objective)}</p>${pre}
     <h2>What to learn</h2><ul>${c.takeaways.map(t => `<li>${rich(t)}</li>`).join('')}</ul>
     ${rg.length ? `<h2>Reagents in this topic</h2>${reagentTable(rg)}` : ''}
-    <h2>Practice</h2><p class="muted">Answer from memory first. For mechanisms, draw the arrows, charges and products before you look.</p>${qhtml}
+    <h2>Practice</h2><p class="muted">Answer from memory first. For mechanisms, draw the arrows, charges and products before you look.</p>
+    <details id="chpad"><summary>Scratch pad for drawing mechanisms</summary><div id="pad"></div></details>${qhtml}
     <div class="row" style="margin-top:1.2rem">
       <button class="${S.read[c.number] ? '' : 'pri'}" id="markread">${S.read[c.number] ? '✓ Read' : 'Mark as read'}</button>
       ${deck.length ? `<a class="btn" href="#/review/ch/${c.number}">Review this topic's ${deck.length} cards</a>` : ''}
-      ${names.some(x => x.ch === c.number) ? `<a class="btn" href="#/name/ch/${c.number}">Naming drill</a>` : ''}
+      ${names.some(x => x.ch === c.number) ? `<a class="btn" href="#/name/ch/${c.number}">Naming drill</a><a class="btn" href="#/draw/ch/${c.number}">Drawing drill</a>` : ''}
       ${flagButton('Topic ' + c.number + ': ' + c.title)}
     </div>
     <p class="row" style="justify-content:space-between;margin-top:1.4rem">
       <span>${prev ? `<a href="#/ch/${prev.number}">← ${prev.number}. ${esc(prev.title)}</a>` : ''}</span>
       <span>${next ? `<a href="#/ch/${next.number}">${next.number}. ${esc(next.title)} →</a>` : ''}</span></p>`;
 };
-pages.ch.after = ([n]) => { $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
+pages.ch.after = ([n]) => { $('#chpad').ontoggle = e => { if (e.target.open && !$('#pad').firstChild) createPad($('#pad')); }; $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
 
 // ---- reagents ----
 function reagentTable(list, hl = esc) {
@@ -167,7 +171,8 @@ pages.review = ([kind, arg]) => {
   return `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>
     <div class="card"><p class="q">${rich(c.front)}</p>
     <textarea id="try" placeholder="Your answer (optional): writing it first makes the check honest"></textarea>
-    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <span class="muted">(space)</span></button>${canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
+    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <span class="muted">(space)</span></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
+    <div id="pad" style="margin-top:.5rem"${S.padOpen ? '' : ' hidden'}></div>
     <div id="ans" class="ans" hidden><p>${rich(c.back)}</p>
       ${c.ch ? `<p class="tag">From <a href="#/ch/${c.ch}">topic ${c.ch}: ${esc(chapter(c.ch)?.title || '')}</a></p>` : ''}
       <div class="grades">
@@ -193,6 +198,8 @@ pages.review.after = () => {
   if (!c) { keyHandler = e => { if (e.key === 'u') doUndo(); }; return; }
   const reveal = () => { $('#ans').hidden = false; $('#reveal').hidden = true; };
   $('#reveal').onclick = reveal;
+  if (S.padOpen) createPad($('#pad'));
+  $('#padtog').onclick = e => { S.padOpen = !S.padOpen; save(); $('#pad').hidden = !S.padOpen; e.target.textContent = (S.padOpen ? 'Hide' : 'Show') + ' scratch pad'; if (S.padOpen && !$('#pad').firstChild) createPad($('#pad')); };
   const doGrade = g => {
     grade(c.id, g);
     session.queue.shift(); session.done++;
@@ -265,7 +272,8 @@ pages.mol = ([q]) => {
   q = q ? decodeURIComponent(q) : '';
   return `<h1>Molecule lookup</h1>
     <p>Type a name, systematic or common, and turn the structure around in 3D.</p>
-    <form id="molf" class="row"><input type="text" id="molq" value="${esc(q)}" placeholder="e.g. 2-methylbutan-2-ol, ibuprofen, (S)-alanine" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:14rem"><button class="pri">Find</button></form>
+    <form id="molf" class="row"><input type="text" id="molq" value="${q.startsWith('smiles:') ? '' : esc(q)}" placeholder="e.g. 2-methylbutan-2-ol, ibuprofen, (S)-alanine" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:14rem"><button class="pri">Find</button></form>
+    <details id="drawlk"><summary>Or draw a structure to look it up</summary><div id="sk"></div><button class="pri" id="sklook" style="margin-top:.4rem">Look up this drawing</button></details>
     <div class="chips">${EXAMPLES.map(e => `<a href="#/mol/${encodeURIComponent(e)}">${esc(e)}</a>`).join('')}</div>
     <div id="molout">${q ? '<p class="muted">Looking up…</p>' : ''}</div>
     <p class="note">Lookups send only the name you type to PubChem (U.S. National Library of Medicine) and, if PubChem doesn't recognize it, to OPSIN (EMBL-EBI), which reads IUPAC names; structures new to PubChem get their 3D model from the NCI/CADD resolver. Molecules you've looked up are kept on this device, so they open offline later. 3D models are computed conformers: one reasonable shape, not the only one.</p>`;
@@ -273,6 +281,9 @@ pages.mol = ([q]) => {
 let viewer = null;
 pages.mol.after = async ([q]) => {
   $('#molf').onsubmit = e => { e.preventDefault(); const v = $('#molq').value.trim(); if (v) location.hash = '#/mol/' + encodeURIComponent(v); };
+  let sk = null;
+  $('#drawlk').ontoggle = e => { if (e.target.open && !sk) sk = createSketcher($('#sk')); };
+  $('#sklook').onclick = () => { const smi = sk?.toSmiles(); if (smi) location.hash = '#/mol/' + encodeURIComponent('smiles:' + smi); };
   if (!q) { $('#molq').focus(); return; }
   q = decodeURIComponent(q);
   const out = $('#molout');
@@ -421,6 +432,228 @@ pages.about.after = () => {
   };
 };
 
+// ---- drawing drill ----
+// A name is shown; the learner draws it. The drawing's SMILES gets an InChIKey from PubChem (or NCI),
+// and its first block (the connectivity) is compared with the target's.
+let drawQ = null;
+function pickDraw(ch) {
+  const pool = names.filter(n => !ch || n.ch === ch);
+  const score = n => { const r = S.draws?.[n.name]; return r ? r.right / (r.tries + 1) : -1; };
+  return pool.map(n => [score(n) + Math.random() * 0.6, n]).sort((a, b) => a[0] - b[0])[0][1];
+}
+async function checkDrawing(sk, target) {
+  const smi = sk.toSmiles();
+  if (!smi) return { msg: '<p class="no">Draw something first.</p>' };
+  let key;
+  try { key = await smilesKey(smi); } catch { return { msg: '<p class="err">Couldn\'t reach PubChem or NCI to check. Try again when you\'re online.</p>' }; }
+  if (!key) return { msg: '<p class="no">That drawing isn\'t a valid structure (check atoms with too many bonds).</p>', smi };
+  if (key.slice(0, 14) === target.key.slice(0, 14)) return { ok: true, msg: `<p class="ok">✓ Correct${/^(\(|cis|trans)/.test(target.name) ? ' (stereochemistry isn\'t checked in drawings)' : ''}.</p>`, smi };
+  return { msg: `<p class="no">That's a different structure. <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`, smi };
+}
+pages.draw = ([kind, ch]) => {
+  ch = kind === 'ch' ? Number(ch) : 0;
+  if (!drawQ || drawQ.ch !== ch || drawQ.done) drawQ = { ch, n: pickDraw(ch), done: false, tries: 0, score: drawQ?.ch === ch ? drawQ.score : [0, 0] };
+  const n = drawQ.n;
+  return `<h1>Drawing drill</h1>
+    <p class="muted">Draw the skeletal structure for the name. ${drawQ.score[1] ? `Score this session: ${drawQ.score[0]} / ${drawQ.score[1]}.` : ''}</p>
+    <div class="card"><p class="tag">Skill: ${esc(n.skill)} · <a href="#/ch/${n.ch}">topic ${n.ch}</a></p>
+    <p class="q" style="font-size:1.4rem"><b>${esc(n.name)}</b></p>
+    <div id="sk"></div>
+    <div class="row" style="margin-top:.5rem"><button class="pri" id="dcheck">Check drawing</button><button id="dgive">Show answer</button></div>
+    <div id="dfb" style="margin-top:.5rem"></div></div>
+    <p class="note">Checking sends only your drawing, as a SMILES string, to PubChem (and NCI/CADD if PubChem doesn't know it).</p>`;
+};
+pages.draw.after = () => {
+  const n = drawQ.n, fb = $('#dfb');
+  const sk = createSketcher($('#sk'));
+  const finish = ok => {
+    S.draws ||= {}; const r = S.draws[n.name] ||= { right: 0, tries: 0 };
+    r.tries++; if (ok) r.right++;
+    drawQ.score[1]++; if (ok) drawQ.score[0]++; drawQ.done = true; save();
+    fb.innerHTML += `<p>Answer:</p><img src="${pngFor(n.smiles)}" alt="Structure of ${esc(n.name)}" width="200" height="200" style="background:#fff;border-radius:10px">
+      <div class="row"><button class="pri" id="dnext">Next name</button><a class="btn" href="#/mol/${encodeURIComponent(n.name)}">See it in 3D</a>${flagButton('Draw ' + n.name)}</div>`;
+    $('#dnext').onclick = () => show();
+  };
+  $('#dgive').onclick = () => { if (!drawQ.done) finish(false); };
+  $('#dcheck').onclick = async () => {
+    if (drawQ.done) return;
+    fb.innerHTML = '<p class="muted">Checking…</p>';
+    const r = await checkDrawing(sk, n);
+    fb.innerHTML = r.msg;
+    if (r.smi) drawQ.tries++;
+    if (r.ok) finish(drawQ.tries === 1); else if (drawQ.tries >= 3) finish(false);
+  };
+};
+
+// ---- games and challenges ----
+// Seeded random numbers, so everyone gets the same daily challenge on the same date.
+const seeded = seed => { let a = parseInt(cardId(seed), 36) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const shuffle = (arr, rnd = Math.random) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const shortDoes = r => { const s = r.does.split(/(?<=[a-z0-9)])[.:;] /i)[0].replace(/\.$/, ''); return s.length > 90 ? s.slice(0, 88) + '…' : s; };
+function reagentQ(rnd = Math.random) {
+  const pick = shuffle(reagents, rnd).slice(0, 4), right = pick[0];
+  return { prompt: `Which reagent does this? <b>${linkMols(esc(shortDoes(right)))}</b>`, opts: shuffle(pick.map(r => r.r), rnd), right: right.r, ch: right.ch };
+}
+const mcq = q => `<p>${q.prompt}</p><div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+function bindMcq(q, done) {
+  app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    const ok = b.dataset.o === q.right;
+    app.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    done(ok);
+  });
+}
+const dailyDone = () => Object.keys(S.daily || {}).length;
+function dailyStreak() {
+  const has = d => S.daily?.[d]; let n = 0, i = has(today()) ? 0 : 1;
+  while (has(new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA'))) { n++; i++; }
+  return n;
+}
+const today = () => new Date().toLocaleDateString('en-CA');
+const BADGES = [
+  ['🧪', 'First reaction', 'Answer your first review', () => S.hist.length >= 1],
+  ['💯', 'Century', 'Answer 100 reviews', () => S.hist.length >= 100],
+  ['🔥', 'On a roll', 'Review 7 days in a row', () => stats().streak >= 7],
+  ['📚', 'Bookworm', 'Read 5 topics', () => Object.keys(S.read).length >= 5],
+  ['🎓', 'Cover to cover', 'Read all topics', () => Object.keys(S.read).length >= guide.chapters.length],
+  ['🧠', 'Long-term memory', '50 cards with intervals of 3 weeks or more', () => stats().mature >= 50],
+  ['🏷️', 'Namer', 'Name 10 structures right on the first try', () => Object.values(S.names || {}).reduce((s, r) => s + r.right, 0) >= 10],
+  ['✏️', 'Sketch artist', 'Draw 10 structures right on the first try', () => Object.values(S.draws || {}).reduce((s, r) => s + r.right, 0) >= 10],
+  ['⚡', 'Reagent rush', 'Score 15 in Reagent Rush', () => (S.best?.rush || 0) >= 15],
+  ['🧩', 'Matchmaker', 'Finish Reagent Match in under 40 s', () => S.best?.match && S.best.match < 40],
+  ['📅', 'Daily habit', 'Finish 3 daily challenges', () => dailyDone() >= 3],
+  ['🏆', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+];
+pages.play = ([game]) => {
+  if (game === 'daily') return dailyPage();
+  if (game === 'rush') return rushPage();
+  if (game === 'match') return matchPage();
+  const d = S.daily?.[today()];
+  return `<h1>Play</h1>
+    <div class="grid">
+      <a class="tile" href="#/play/daily"><b>📅 Daily challenge</b><small>Five questions, the same for everyone today: reagents, a name and a drawing.${d ? ` Done today: ${d.score} / 5.` : ''} Streak: ${dailyStreak()} day${dailyStreak() === 1 ? '' : 's'}.</small></a>
+      <a class="tile" href="#/play/rush"><b>⚡ Reagent Rush</b><small>60 seconds: match reagents to what they do. Best: ${S.best?.rush || 0}.</small></a>
+      <a class="tile" href="#/play/match"><b>🧩 Reagent Match</b><small>Pair six reagents with their reactions against the clock. Best: ${S.best?.match ? S.best.match + ' s' : '–'}.</small></a>
+      <a class="tile" href="#/draw"><b>✏️ Drawing drill</b><small>Read a name, draw the structure, get it checked.</small></a>
+      <a class="tile" href="#/name"><b>🏷️ Naming drill</b><small>See a structure, type its name.</small></a>
+    </div>
+    <h2>Badges</h2><div class="badges">${BADGES.map(([i, t, how, test]) => { let on = false; try { on = !!test(); } catch {} return `<div class="badge${on ? ' on' : ''}"><b>${i}</b>${esc(t)}<br><small class="muted">${esc(how)}</small></div>`; }).join('')}</div>`;
+};
+pages.play.after = ([game]) => (game === 'daily' ? dailyAfter : game === 'rush' ? rushAfter : game === 'match' ? matchAfter : () => {})();
+
+// Daily: 3 reagent questions, 1 naming, 1 drawing, chosen by the date.
+let daily = null;
+function dailyPage() {
+  const date = today();
+  if (S.daily?.[date] && (!daily || daily.date !== date || daily.i >= 5)) {
+    const d = S.daily[date];
+    return `<h1>Daily challenge</h1><div class="card"><p>Today's score: <b>${d.score} / 5</b>. ${d.score === 5 ? 'Perfect!' : ''}</p><div class="daily-dots">${d.res.map(x => `<i class="${x ? 'ok' : 'no'}"></i>`).join('')}</div>
+      <p>Streak: ${dailyStreak()} day${dailyStreak() === 1 ? '' : 's'}. A new challenge comes tomorrow.</p><div class="row"><button id="dshare">Copy result</button><a class="btn" href="#/play">More games</a></div></div>`;
+  }
+  if (!daily || daily.date !== date) {
+    const rnd = seeded('hs-daily-' + date), ns = shuffle(names, rnd);
+    daily = { date, i: 0, res: [], qs: [reagentQ(rnd), reagentQ(rnd), reagentQ(rnd)], name: ns[0], draw: ns[1] };
+  }
+  const i = daily.i;
+  const dots = `<div class="daily-dots">${[0, 1, 2, 3, 4].map(k => `<i class="${k < daily.res.length ? (daily.res[k] ? 'ok' : 'no') : ''}"></i>`).join('')}</div>`;
+  let body;
+  if (i < 3) body = mcq(daily.qs[i]);
+  else if (i === 3) body = `<p>Name this structure:</p><img src="${pngFor(daily.name.smiles)}" alt="Structure to name" width="220" height="220" style="background:#fff;border-radius:10px">
+    <form id="dnf" class="row" style="margin-top:.5rem"><input type="text" id="dnin" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button></form>`;
+  else body = `<p>Draw <b>${esc(daily.draw.name)}</b>:</p><div id="sk"></div><button class="pri" id="dcheck" style="margin-top:.5rem">Check drawing</button>`;
+  return `<h1>Daily challenge</h1><p class="muted">Question ${i + 1} of 5 · ${date}</p>${dots}<div class="card">${body}<div id="dfb" style="margin-top:.5rem"></div></div>`;
+}
+function dailyAfter() {
+  const share = $('#dshare');
+  if (share) { share.onclick = () => { const d = S.daily[today()]; navigator.clipboard.writeText(`Hydride & Seek daily ${today()}: ${d.score}/5 ${d.res.map(x => x ? '🟩' : '🟥').join('')}`).then(() => share.textContent = 'Copied'); }; return; }
+  const fb = $('#dfb');
+  const step = ok => {
+    daily.res.push(ok); daily.i++;
+    fb.innerHTML += `<button class="pri" id="dnext">${daily.i < 5 ? 'Next' : 'See score'}</button>`;
+    if (daily.i === 5) { S.daily ||= {}; S.daily[daily.date] = { score: daily.res.filter(Boolean).length, res: daily.res }; save(); }
+    $('#dnext').onclick = () => show(); $('#dnext').focus();
+  };
+  if (daily.i < 3) return bindMcq(daily.qs[daily.i], ok => { fb.innerHTML = ok ? '<p class="ok">✓ Right</p>' : '<p class="no">Not this one.</p>'; step(ok); });
+  if (daily.i === 3) {
+    let tries = 0;
+    $('#dnf').onsubmit = async e => {
+      e.preventDefault(); const v = $('#dnin').value.trim(); if (!v || fb.querySelector('#dnext')) return;
+      fb.innerHTML = '<p class="muted">Checking…</p>';
+      const key = await opsinKey(v).catch(() => undefined);
+      if (key === undefined) { fb.innerHTML = '<p class="err">Couldn\'t reach OPSIN. Try again online.</p>'; return; }
+      tries++;
+      const ok = key === daily.name.key;
+      if (ok || tries >= 2) { fb.innerHTML = ok ? '<p class="ok">✓ Correct</p>' : `<p class="no">Not quite. One answer: <b>${esc(daily.name.name)}</b></p>`; step(ok); }
+      else fb.innerHTML = `<p class="no">${key === null ? "OPSIN can't read that name." : key.slice(0, 14) === daily.name.key.slice(0, 14) ? 'Right skeleton; check the stereochemistry.' : 'That names a different structure.'} One more try.</p>`;
+    };
+    $('#dnin').focus(); return;
+  }
+  const sk = createSketcher($('#sk'));
+  let tries = 0;
+  $('#dcheck').onclick = async () => {
+    if (fb.querySelector('#dnext')) return;
+    fb.innerHTML = '<p class="muted">Checking…</p>';
+    const r = await checkDrawing(sk, daily.draw);
+    if (!r.smi) { fb.innerHTML = r.msg; return; }
+    tries++;
+    if (r.ok || tries >= 2) { fb.innerHTML = r.ok ? r.msg : `<p class="no">Not quite. The answer:</p><img src="${pngFor(daily.draw.smiles)}" alt="" width="180" height="180" style="background:#fff;border-radius:10px">`; step(!!r.ok); }
+    else fb.innerHTML = r.msg + '<p class="muted">One more try.</p>';
+  };
+}
+
+// Reagent Rush: as many as you can in 60 s.
+let rush = null;
+function rushPage() {
+  if (!rush || rush.over) {
+    return `<h1>⚡ Reagent Rush</h1><div class="card"><p>60 seconds. Each question shows what a reaction does; pick the reagent. A wrong answer costs 3 seconds.</p>
+      ${rush?.over ? `<p>Score: <b>${rush.score}</b>${rush.score >= (S.best?.rush || 0) && rush.score ? ' · new best!' : ` · best ${S.best?.rush || 0}`}</p>${rush.missed.length ? `<details><summary>Review your misses</summary>${reagentTable(rush.missed)}</details>` : ''}` : ''}
+      <button class="pri" id="rgo">${rush?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  rush.q = reagentQ();
+  return `<h1>⚡ Reagent Rush</h1><p class="row" style="justify-content:space-between"><span class="timer" id="rt">${Math.ceil(rush.left())}s</span><span>Score: <b>${rush.score}</b></span></p><div class="card">${mcq(rush.q)}</div>`;
+}
+function rushAfter() {
+  const go = $('#rgo');
+  if (go) { go.onclick = () => { const end = Date.now() + 60000; rush = { score: 0, missed: [], end, left: () => Math.max(0, (rush.end - Date.now()) / 1000) }; show(); }; return; }
+  const tick = setInterval(() => {
+    if (!location.hash.startsWith('#/play/rush')) return clearInterval(tick);
+    const el = $('#rt'); if (el) el.textContent = Math.ceil(rush.left()) + 's';
+    if (rush.left() <= 0) { clearInterval(tick); rush.over = true; S.best ||= {}; if (rush.score > (S.best.rush || 0)) S.best.rush = rush.score; save(); show(); }
+  }, 250);
+  bindMcq(rush.q, ok => {
+    if (ok) rush.score++; else { rush.end -= 3000; rush.missed.push(reagents.find(r => r.r === rush.q.right)); }
+    setTimeout(() => { clearInterval(tick); if (rush.left() <= 0) { rush.over = true; S.best ||= {}; if (rush.score > (S.best.rush || 0)) S.best.rush = rush.score; save(); } show(); }, ok ? 250 : 900);
+  });
+}
+
+// Reagent Match: tap a reagent, then its reaction.
+let match = null;
+function matchPage() {
+  if (!match || match.over) {
+    return `<h1>🧩 Reagent Match</h1><div class="card"><p>Pair six reagents with what they do, as fast as you can. Tap one on the left, then its partner on the right.</p>
+      ${match?.over ? `<p>Time: <b>${match.time} s</b> with ${match.miss} miss${match.miss === 1 ? '' : 'es'}${match.time <= (S.best?.match || Infinity) ? ' · new best!' : ` · best ${S.best.match} s`}</p>` : ''}
+      <button class="pri" id="mgo">${match?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  return `<h1>🧩 Reagent Match</h1><p class="row" style="justify-content:space-between"><span class="timer" id="mt">0s</span><span>Misses: ${match.miss}</span></p>
+    <div class="matchgrid">${match.left.map((r, i) => `<button data-l="${i}" class="${match.gone.has(r.r) ? 'gone' : ''}">${esc(r.r)}</button><button data-r="${i}" class="${match.gone.has(match.right[i].r) ? 'gone' : ''}">${esc(shortDoes(match.right[i]))}</button>`).join('')}</div>`;
+}
+function matchAfter() {
+  const go = $('#mgo');
+  if (go) { go.onclick = () => { const pick = shuffle(reagents).slice(0, 6); match = { left: pick, right: shuffle(pick), gone: new Set(), miss: 0, start: Date.now() }; show(); }; return; }
+  const tick = setInterval(() => { if (!location.hash.startsWith('#/play/match') || match.over) return clearInterval(tick); const el = $('#mt'); if (el) el.textContent = Math.floor((Date.now() - match.start) / 1000) + 's'; }, 250);
+  let sel = null;
+  app.querySelectorAll('[data-l],[data-r]').forEach(b => b.onclick = () => {
+    const side = b.dataset.l != null ? 'l' : 'r', r = side === 'l' ? match.left[b.dataset.l] : match.right[b.dataset.r];
+    if (!sel || sel.side === side) { app.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); sel = { side, r, b }; b.classList.add('sel'); return; }
+    if (sel.r === r) {
+      match.gone.add(r.r); sel.b.classList.add('gone'); b.classList.add('gone'); sel = null;
+      if (match.gone.size === 6) { clearInterval(tick); match.over = true; match.time = Math.round((Date.now() - match.start) / 1000) + match.miss * 2; S.best ||= {}; if (!S.best.match || match.time < S.best.match) S.best.match = match.time; save(); show(); }
+    } else {
+      match.miss++; [sel.b, b].forEach(x => { x.classList.remove('sel'); x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 300); }); sel = null;
+    }
+  });
+}
+
 // ---- flags ----
 function flagButton(where) { return `<span class="flagwrap"><button class="link" data-flag="${esc(where)}">Flag a mistake</button></span>`; }
 document.addEventListener('click', e => {
@@ -444,11 +677,11 @@ async function show() {
   const page = pages[name] || notFound;
   app.innerHTML = await page(args);
   document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href').replace(/^#\/?/, '') === name));
-  const titles = { '': '', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]) : 'Molecules', name: 'Naming drill',
+  const titles = { '': '', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     reagents: 'Reagents', stats: 'Stats', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Hydride & Seek';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 loadData().then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p class="err">Couldn't load the study guide (${esc(e.message)}).</p>`; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

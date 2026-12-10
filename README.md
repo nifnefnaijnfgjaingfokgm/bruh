@@ -44,4 +44,5 @@ Everything here is free. Anything added later must keep data sources commerciall
 - Reagent deck (`data/reagents.json`) and a filterable reagent table; extra practice questions per topic (`data/practice.json`).
 - Naming drill: structures from `data/names.json` (built by `tools/build_names.py`); typed names are checked by comparing OPSIN InChIKeys.
 - Stats (30-day history, 14-day forecast, retention, streak, per-topic mastery), search, own cards, progress import/export.
+- Play: daily challenge (seeded by date), Reagent Rush, Reagent Match, badges. Drawing: structure sketcher (`js/sketch.js`) for the drawing drill and lookup by drawing; scratch pad (`js/pad.js`) on reviews and practice.
 - Offline: `sw.js`, `manifest.webmanifest`, and `offline.json` (regenerate with `python tools/offline.py`).

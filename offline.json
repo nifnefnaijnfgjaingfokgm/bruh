@@ -40,6 +40,8 @@
 "js/app.js",
 "js/md.js",
 "js/mol.js",
+"js/pad.js",
+"js/sketch.js",
 "js/store.js",
 "manifest.webmanifest",
 "style.css",

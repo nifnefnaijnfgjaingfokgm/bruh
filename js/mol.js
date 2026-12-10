@@ -61,19 +61,24 @@ export async function lookup(name) {
   name = name.trim();
   const key = name.toLowerCase();
   if (cache[key]) return cache[key];
-  let how = 'PubChem name match', smiles = null;
-  let cid = await cidByName(name);
+  let how = 'PubChem name match', smiles = null, cid = null;
+  // "smiles:..." comes from the structure sketcher.
+  const drawn = name.startsWith('smiles:');
+  if (drawn) { smiles = name.slice(7); how = 'your drawing, matched in PubChem'; cid = await cidBySmiles(smiles); }
+  else cid = await cidByName(name);
   if (!cid) {
-    smiles = await opsin(name);
-    if (!smiles) return null;
-    how = 'read as an IUPAC name by OPSIN, then matched in PubChem';
-    cid = await cidBySmiles(smiles);
+    if (!drawn) {
+      smiles = await opsin(name);
+      if (!smiles) return null;
+      how = 'read as an IUPAC name by OPSIN, then matched in PubChem';
+      cid = await cidBySmiles(smiles);
+    }
     if (!cid) {
       // A structure PubChem has never seen: build its 3D model with the NCI/CADD resolver.
       const enc = encodeURIComponent(smiles);
       const r = await fetch(`${NCI}${enc}/file?format=sdf&get3d=true`);
       const text = r.ok ? await r.text() : '';
-      const res = { name, smiles, title: name, how: 'read as an IUPAC name by OPSIN; 3D model built by the NCI/CADD resolver (PubChem has no record of it)',
+      const res = { name, smiles, title: drawn ? 'Your drawing' : name, how: drawn ? 'your drawing; PubChem has no record of it, so the NCI/CADD resolver built the 3D model' : 'read as an IUPAC name by OPSIN; 3D model built by the NCI/CADD resolver (PubChem has no record of it)',
         img: `${NCI}${enc}/image`, ...(/M {2}END/.test(text) ? { sdf: text, dim: '3d' } : {}) };
       res.at = Date.now(); cache[key] = res; keep();
       return res;
@@ -115,3 +120,21 @@ export const STYLES = {
   ball: { stick: { radius: 0.14 }, sphere: { scale: 0.28 } },
   fill: { sphere: { scale: 1 } }
 };
+
+// Standard InChIKey for a SMILES string: PubChem first, then the NCI/CADD resolver for structures PubChem lacks.
+// Returns null when neither can read it; throws when neither can be reached.
+export async function smilesKey(smiles) {
+  let reached = false;
+  try {
+    const r = await fetch(`${PC}/compound/smiles/property/InChIKey/JSON?smiles=${encodeURIComponent(smiles)}`);
+    reached = true;
+    if (r.ok) { const k = (await r.json()).PropertyTable?.Properties?.[0]?.InChIKey; if (k) return k; }
+  } catch {}
+  try {
+    const r = await fetch(`${NCI}${encodeURIComponent(smiles)}/stdinchikey`);
+    reached = true;
+    if (r.ok) { const m = (await r.text()).match(/[A-Z]{14}-[A-Z]{10}-[A-Z]/); if (m) return m[0]; }
+  } catch {}
+  if (!reached) throw new Error('offline');
+  return null;
+}

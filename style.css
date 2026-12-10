@@ -74,3 +74,23 @@ mark{background:var(--mark);color:inherit}
 .settings input[type=number]{width:5rem;font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 select{font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .ch .bar{margin:.4rem 0 0;height:4px}
+.sk{width:100%;max-width:520px;aspect-ratio:400/280;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.sk-tools{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem}
+.sk-tools button{padding:.3rem .6rem;min-width:2.4rem}
+.pad{width:100%;display:block;background:var(--card);border:1px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.pad-tools{margin-bottom:.3rem}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.3rem}
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.matchgrid button{text-align:left;min-height:3rem}
+.matchgrid button.sel{outline:3px solid var(--acc)}
+.matchgrid button.gone{visibility:hidden}
+.matchgrid button.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem}
+.badge{border:1px solid var(--line);border-radius:12px;padding:.7rem;background:var(--card);opacity:.45}
+.badge.on{opacity:1;border-color:var(--acc)}
+.badge b{display:block;font-size:1.6rem}
+.daily-dots{display:flex;gap:.3rem;margin:.4rem 0}
+.daily-dots i{width:1rem;height:1rem;border-radius:50%;background:var(--line)}
+.daily-dots i.ok{background:var(--good,#2f7d46)}.daily-dots i.no{background:var(--bad,#b23b3b)}
+.tile{display:block;padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}.tile:hover{border-color:var(--acc)}.tile b{display:block;margin-bottom:.2rem}.tile small{color:var(--muted)}
