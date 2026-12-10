@@ -46,3 +46,10 @@ Everything here is free. Anything added later must keep data sources commerciall
 - Stats (30-day history, 14-day forecast, retention, streak, per-topic mastery), search, own cards, progress import/export.
 - Play: daily challenge (seeded by date), Reagent Rush, Reagent Match, badges. Drawing: structure sketcher (`js/sketch.js`) for the drawing drill and lookup by drawing; scratch pad (`js/pad.js`) on reviews and practice.
 - Offline: `sw.js`, `manifest.webmanifest`, and `offline.json` (regenerate with `python tools/offline.py`).
+
+## Features added (v3)
+
+- **Arrow pushing** (`#/mech`, `js/mech.js`): drag electrons from lone pairs and bonds to atoms or bonds, then check. 21 mechanisms, 63 steps (SN1, SN2, E1, E2, HBr and Br₂ addition, hydroboration, NaBH₄, Grignard, cyanohydrin, acyl substitution, saponification, aldol, enolate alkylation, bromination of benzene, acylium ions, Diels–Alder, epoxide opening, Wittig, tautomerization, decarboxylation). Data in `data/mechanisms.json`, built by `tools/build_mech.py`, which also checks that every arrow points at a real atom, bond or lone pair.
+- **Rank it** (`#/rank`): 61 ordering drills in 12 categories (acidity, basicity, nucleophiles, leaving groups, carbocations, radicals, stability, SN1/SN2/E1/E2, carbonyls, aromatic rings, physical properties, oxidation level), each with values and an explanation. Data in `data/rankings.json`, built by `tools/build_rank.py`.
+- **Molecule games:** Isomer Hunt (draw every constitutional isomer of a formula), Group Seek (spot the functional groups), pKa Duel, Molecule Memory.
+- **Look and feel:** four themes (Lab notebook, Fume hood, Litmus, Chalkboard), Hy the hydride mascot, molecule of the day, and badges as a periodic table. Tips and game data are in `data/fun.json`.

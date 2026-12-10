@@ -106,7 +106,7 @@ export function createSketcher(host, onChange = () => {}) {
   });
 
   function draw(preview) {
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches, ink = dark ? '#e6efe9' : '#1d2a24';
+    const dark = document.documentElement.classList.contains('dark'), ink = dark ? '#e6efe9' : '#1d2a24';
     const labeled = i => atoms[i].el !== 'C' || !neighbors(i).length;
     let h = '';
     for (const b of bonds) {
@@ -154,5 +154,19 @@ export function createSketcher(host, onChange = () => {}) {
     atoms.forEach((_, i) => { if (!seen.has(i)) { walk(i, -1); parts.push(write(i, -1)); } });
     return parts.join('.');
   }
-  return { toSmiles, clear: () => { atoms = []; bonds = []; hist.length = 0; draw(); }, count: () => atoms.length };
+  // Molecular formula in Hill order (C, H, then alphabetical), with hydrogens filled in by normal valence.
+  // Returns null if an atom has too many bonds or the drawing is in more than one piece.
+  function formula() {
+    if (!atoms.length) return null;
+    const VAL = { C: 4, N: 3, O: 2, S: 2, F: 1, Cl: 1, Br: 1 }, n = {};
+    for (let i = 0; i < atoms.length; i++) {
+      const used = bonds.filter(b => b.a === i || b.b === i).reduce((t, b) => t + b.order, 0), h = VAL[atoms[i].el] - used;
+      if (h < 0) return null;
+      n[atoms[i].el] = (n[atoms[i].el] || 0) + 1; n.H = (n.H || 0) + h;
+    }
+    if (toSmiles().includes('.')) return null;
+    const order = ['C', 'H', ...Object.keys(n).filter(k => k !== 'C' && k !== 'H').sort()];
+    return order.filter(k => n[k]).map(k => k + (n[k] > 1 ? n[k] : '')).join('');
+  }
+  return { toSmiles, formula, clear: () => { atoms = []; bonds = []; hist.length = 0; draw(); }, count: () => atoms.length };
 }

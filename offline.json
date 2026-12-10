@@ -1,7 +1,10 @@
 [
 "./",
+"data/fun.json",
+"data/mechanisms.json",
 "data/names.json",
 "data/practice.json",
+"data/rankings.json",
 "data/reagents.json",
 "guide/README.md",
 "guide/chapters/01-electrons-and-bonds.md",
@@ -39,6 +42,7 @@
 "index.html",
 "js/app.js",
 "js/md.js",
+"js/mech.js",
 "js/mol.js",
 "js/pad.js",
 "js/sketch.js",

@@ -1,0 +1,351 @@
+"""Build data/mechanisms.json: original arrow-pushing exercises.
+Atoms: (id, label, x, y, lone pairs, charge). Label '' is a bare skeletal vertex.
+Arrows: (source, target). Source 'lp:ID' or 'b:ID-ID'; target 'ID' (atom) or 'b:ID-ID' (bond).
+Usage: python -I -X utf8 tools/build_mech.py data/mechanisms.json"""
+import json, sys
+
+def A(i, t, x, y, lp=0, c=None):
+    d = {'id': i, 't': t, 'x': x, 'y': y}
+    if lp: d['lp'] = lp
+    if c: d['c'] = c
+    return d
+
+def step(note, atoms, bonds, arrows=(), after='', alts=None):
+    d = {'note': note, 'atoms': atoms, 'bonds': [list(b) for b in bonds], 'arrows': [list(a) for a in arrows], 'after': after}
+    if alts: d['alts'] = [[list(a) for a in s] for s in alts]
+    return d
+
+def methyls(c, pts, pre='M'):
+    return [A(f'{pre}{k}', 'CH₃', x, y) for k, (x, y) in enumerate(pts, 1)], [(c, f'{pre}{k}') for k in range(1, len(pts) + 1)]
+
+M = []
+def mech(id, title, ch, kind, steps, summary):
+    M.append({'id': id, 'title': title, 'ch': ch, 'kind': kind, 'summary': summary, 'steps': steps})
+
+# 1 SN2
+mech('sn2', 'SN2: hydroxide + bromomethane', 7, 'Substitution', [
+  step('Hydroxide attacks bromomethane. Draw both arrows of this one-step reaction.',
+    [A('O', 'HO', 90, 120, 3, '-'), A('C', 'C', 250, 120), A('H1', 'H', 250, 68), A('H2', 'H', 212, 162), A('H3', 'H', 288, 162), A('Br', 'Br', 370, 120, 3)],
+    [('C', 'H1'), ('C', 'H2'), ('C', 'H3'), ('C', 'Br')],
+    [('lp:O', 'C'), ('b:C-Br', 'Br')],
+    'One step: the O–C bond forms as the C–Br bond breaks. Hydroxide attacks from the back, opposite bromine, so a stereocenter here would be inverted.'),
+  step('Products: methanol and bromide.', [A('O', 'HO', 160, 120, 2), A('C', 'CH₃', 240, 120), A('Br', 'Br', 380, 120, 4, '-')], [('O', 'C')])
+], 'Concerted backside attack; rate depends on both the substrate and the nucleophile.')
+
+# 2 SN1
+m, mb = methyls('C', [(220, 60), (160, 150), (250, 178)])
+m2, mb2 = methyls('C', [(200, 60), (145, 150), (215, 182)])
+m3, mb3 = methyls('C', [(170, 62), (115, 150), (180, 185)])
+mech('sn1', 'SN1: tert-butyl bromide in water', 7, 'Substitution', [
+  step('Step 1 of 3: the leaving group leaves on its own.',
+    [A('C', 'C', 220, 120), *m, A('Br', 'Br', 330, 120, 3)], [*mb, ('C', 'Br')],
+    [('b:C-Br', 'Br')],
+    'The C–Br bond breaks with bromide taking both electrons. This slow step makes a tertiary carbocation, so the rate depends only on the substrate.'),
+  step('Step 2 of 3: water meets the carbocation.',
+    [A('C', 'C', 200, 120, 0, '+'), *m2, A('O', 'O', 340, 120, 2), A('Ha', 'H', 385, 88), A('Hb', 'H', 385, 152)], [*mb2, ('O', 'Ha'), ('O', 'Hb')],
+    [('lp:O', 'C')],
+    "Water's lone pair bonds to the carbocation's empty p orbital, giving an oxonium ion."),
+  step('Step 3 of 3: lose a proton.',
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+'), A('Ha', 'H', 275, 68), A('Hb', 'H', 335, 140), A('W', 'O', 430, 150, 2), A('W1', 'H', 465, 118), A('W2', 'H', 465, 182)],
+    [*mb3, ('C', 'O'), ('O', 'Ha'), ('O', 'Hb'), ('W', 'W1'), ('W', 'W2')],
+    [('lp:W', 'Hb'), ('b:O-Hb', 'O')],
+    'A second water takes the proton, leaving neutral tert-butanol.'),
+  step('Products: tert-butanol and hydronium.', [A('C', 'C', 200, 120), *m2, A('O', 'OH', 285, 120, 2), A('X', 'H₃O', 420, 120, 1, '+')], [*mb2, ('C', 'O')])
+], 'Ionization first (slow), then capture by the nucleophile, then proton transfer.')
+
+# 3 E2
+mech('e2', 'E2: ethoxide + 2-bromopropane', 7, 'Elimination', [
+  step('Ethoxide acts as a base. Draw the three arrows of this one-step elimination.',
+    [A('O', 'EtO', 70, 55, 3, '-'), A('H1', 'H', 185, 62), A('Cb', 'CH₂', 200, 120), A('Ca', 'C', 290, 120), A('Hc', 'H', 290, 66), A('Me', 'CH₃', 365, 100), A('Br', 'Br', 305, 185, 3)],
+    [('Cb', 'H1'), ('Cb', 'Ca'), ('Ca', 'Hc'), ('Ca', 'Me'), ('Ca', 'Br')],
+    [('lp:O', 'H1'), ('b:Cb-H1', 'b:Cb-Ca'), ('b:Ca-Br', 'Br')],
+    'All at once: the base pulls off a β-hydrogen, the C–H electrons become the new π bond, and bromide leaves. The H and Br must be anti-periplanar.'),
+  step('Products: propene, ethanol and bromide.', [A('Cb', 'H₂C', 190, 120), A('Ca', 'CH', 280, 120), A('Me', 'CH₃', 350, 150), A('E', 'EtOH', 100, 50, 2), A('Br', 'Br', 400, 60, 4, '-')], [('Cb', 'Ca', 2), ('Ca', 'Me')])
+], 'Concerted: base, β-hydrogen and leaving group act together; anti-periplanar geometry required.')
+
+# 4 E1 dehydration
+mech('e1', 'E1: dehydration of tert-butanol', 12, 'Elimination', [
+  step('Step 1 of 3: the acid protonates the alcohol.',
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 260, 120, 2), A('Ho', 'H', 290, 165), A('Ha', 'H', 360, 100), A('Ow', 'O', 430, 100, 1, '+'), A('W1', 'H', 470, 70), A('W2', 'H', 470, 130)],
+    [*mb3, ('C', 'O'), ('O', 'Ho'), ('Ha', 'Ow'), ('Ow', 'W1'), ('Ow', 'W2')],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Protonating the OH turns it into water, a far better leaving group than hydroxide.'),
+  step('Step 2 of 3: the leaving group leaves.',
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+'), A('H1', 'H', 295, 78), A('H2', 'H', 295, 162)],
+    [*mb3, ('C', 'O'), ('O', 'H1'), ('O', 'H2')],
+    [('b:C-O', 'O')],
+    'Water leaves with the C–O electrons, giving the tertiary carbocation. This is the slow step.'),
+  step('Step 3 of 3: lose a β-proton.',
+    [A('C', 'C', 210, 110, 0, '+'), A('M1', 'CH₃', 210, 50), A('M2', 'CH₃', 150, 140), A('Cb', 'CH₂', 290, 150), A('Hb', 'H', 320, 205), A('W', 'O', 430, 195, 2), A('W1', 'H', 465, 165), A('W2', 'H', 465, 225)],
+    [('C', 'M1'), ('C', 'M2'), ('C', 'Cb'), ('Cb', 'Hb'), ('W', 'W1'), ('W', 'W2')],
+    [('lp:W', 'Hb'), ('b:Cb-Hb', 'b:C-Cb')],
+    'Water removes a proton from a carbon next to the cation, and the C–H electrons form the C=C bond.'),
+  step('Products: 2-methylpropene and hydronium.', [A('C', 'C', 210, 120), A('M1', 'CH₃', 210, 60), A('M2', 'CH₃', 150, 150), A('Cb', 'CH₂', 290, 150), A('X', 'H₃O', 420, 120, 1, '+')], [('C', 'M1'), ('C', 'M2'), ('C', 'Cb', 2)])
+], 'Protonate, ionize, deprotonate. The most substituted alkene usually wins (Zaitsev).')
+
+# 5 HBr addition
+mech('hbr', 'Adding HBr to propene', 8, 'Addition', [
+  step('Step 1 of 2: the π bond meets H–Br.',
+    [A('C1', 'H₂C', 150, 130), A('C2', 'CH', 235, 130), A('C3', 'CH₃', 305, 100), A('H', 'H', 150, 50), A('Br', 'Br', 240, 45, 3)],
+    [('C1', 'C2', 2), ('C2', 'C3'), ('H', 'Br')],
+    [('b:C1-C2', 'H'), ('b:H-Br', 'Br')],
+    'The π electrons take the proton. The H goes to the CH₂ end so the positive charge sits on the more substituted carbon (Markovnikov), and bromide leaves.'),
+  step('Step 2 of 2: bromide meets the carbocation.',
+    [A('C1', 'H₃C', 150, 120), A('C2', 'CH', 235, 120, 0, '+'), A('C3', 'CH₃', 305, 90), A('Br', 'Br', 310, 185, 4, '-')],
+    [('C1', 'C2'), ('C2', 'C3')],
+    [('lp:Br', 'C2')], 'Bromide bonds to the secondary carbocation.'),
+  step('Product: 2-bromopropane.', [A('C1', 'H₃C', 150, 120), A('C2', 'CH', 235, 120), A('C3', 'CH₃', 305, 90), A('Br', 'Br', 250, 185, 3)], [('C1', 'C2'), ('C2', 'C3'), ('C2', 'Br')])
+], 'Electrophilic addition through the more stable carbocation.')
+
+# 6 Br2 addition
+mech('br2', 'Adding Br₂ to ethene', 8, 'Addition', [
+  step('Step 1 of 2: the π bond meets Br₂.',
+    [A('C1', 'H₂C', 195, 160), A('C2', 'CH₂', 295, 160), A('B1', 'Br', 245, 92, 3), A('B2', 'Br', 245, 28, 3)],
+    [('C1', 'C2', 2), ('B1', 'B2')],
+    [('b:C1-C2', 'B1'), ('lp:B1', 'C1'), ('b:B1-B2', 'B2')],
+    'The π bond attacks one bromine as the Br–Br bond breaks, and that bromine uses a lone pair to bridge to the other carbon: a three-membered bromonium ion.',
+    alts=[[('b:C1-C2', 'B1'), ('b:B1-B2', 'B2')], [('b:C1-C2', 'B1'), ('lp:B1', 'C2'), ('b:B1-B2', 'B2')]]),
+  step('Step 2 of 2: bromide opens the bromonium ion.',
+    [A('C1', 'H₂C', 195, 140), A('C2', 'CH₂', 295, 140), A('B1', 'Br', 245, 75, 2, '+'), A('B2', 'Br', 120, 210, 4, '-')],
+    [('C1', 'C2'), ('C1', 'B1'), ('C2', 'B1')],
+    [('lp:B2', 'C1'), ('b:C1-B1', 'B1')],
+    'Bromide attacks from the side opposite the bridge, so the two bromines end up anti.',
+    alts=[[('lp:B2', 'C2'), ('b:C2-B1', 'B1')]]),
+  step('Product: 1,2-dibromoethane.', [A('B2', 'Br', 130, 190, 3), A('C1', 'H₂C', 195, 140), A('C2', 'CH₂', 295, 140), A('B1', 'Br', 360, 80, 3)], [('B2', 'C1'), ('C1', 'C2'), ('C2', 'B1')])
+], 'Bromonium ion, then anti attack: anti addition.')
+
+# 7 Hydroboration
+mech('hydroboration', 'Hydroboration of propene', 8, 'Addition', [
+  step('One concerted step. Boron and hydrogen add across the C=C.',
+    [A('C1', 'H₂C', 160, 150), A('C2', 'CH', 255, 150), A('C3', 'CH₃', 330, 180), A('B', 'BH₂', 165, 60), A('H', 'H', 250, 60)],
+    [('C1', 'C2', 2), ('C2', 'C3'), ('B', 'H')],
+    [('b:C1-C2', 'B'), ('b:B-H', 'C2')],
+    'Boron bonds to the less substituted carbon while its hydride moves to the other carbon, on the same face (syn). Later, H₂O₂ and NaOH swap the boron for OH.'),
+  step('Product: an alkylborane (then propan-1-ol after oxidation).', [A('B', 'H₂B', 160, 90), A('C1', 'CH₂', 160, 150), A('C2', 'CH₂', 255, 150), A('C3', 'CH₃', 330, 180), A('H', 'H', 255, 90)], [('B', 'C1'), ('C1', 'C2'), ('C2', 'C3'), ('C2', 'H')])
+], 'Concerted, syn, anti-Markovnikov, no carbocation.')
+
+# 8 NaBH4
+mech('nabh4', 'NaBH₄ reduces acetone', 19, 'Carbonyl', [
+  step('Step 1 of 2: hydride meets the carbonyl. (That hydride is me!)',
+    [A('B', 'H₃B', 70, 140, 0, '-'), A('Hh', 'H', 150, 140), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('M1', 'CH₃', 295, 180), A('M2', 'CH₃', 240, 205)],
+    [('B', 'Hh'), ('C', 'O', 2), ('C', 'M1'), ('C', 'M2')],
+    [('b:B-Hh', 'C'), ('b:C-O', 'O')],
+    'The B–H electrons carry a hydride to the carbonyl carbon, and the C=O π electrons move onto oxygen.'),
+  step('Step 2 of 2: the alkoxide meets the solvent.',
+    [A('C', 'C', 240, 140), A('Hh', 'H', 180, 140), A('O', 'O', 240, 72, 3, '-'), A('M1', 'CH₃', 295, 180), A('M2', 'CH₃', 240, 205), A('Hm', 'H', 330, 55), A('O2', 'OCH₃', 410, 40, 2)],
+    [('C', 'Hh'), ('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('Hm', 'O2')],
+    [('lp:O', 'Hm'), ('b:Hm-O2', 'O2')], 'The alkoxide takes a proton from methanol.'),
+  step('Product: propan-2-ol.', [A('C', 'C', 240, 140), A('Hh', 'H', 180, 140), A('O', 'OH', 240, 72, 2), A('M1', 'CH₃', 295, 180), A('M2', 'CH₃', 240, 205)], [('C', 'Hh'), ('C', 'O'), ('C', 'M1'), ('C', 'M2')])
+], 'Hydride addition, then protonation: ketone to secondary alcohol.')
+
+# 9 Grignard
+mech('grignard', 'Grignard addition to acetaldehyde', 23, 'Carbonyl', [
+  step('Step 1 of 2: the Grignard carbon attacks.',
+    [A('Mg', 'MgBr', 60, 95), A('Cg', 'H₃C', 140, 140), A('C', 'C', 260, 140), A('O', 'O', 260, 72, 2), A('Me', 'CH₃', 315, 180), A('H', 'H', 260, 200)],
+    [('Mg', 'Cg'), ('C', 'O', 2), ('C', 'Me'), ('C', 'H')],
+    [('b:Cg-Mg', 'C'), ('b:C-O', 'O')],
+    'The C–Mg bond is so polarized that carbon acts like a carbanion. It attacks the carbonyl carbon, and the π electrons move to oxygen.'),
+  step('Step 2 of 2: acid workup.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('O', 'O', 260, 72, 3, '-'), A('Me', 'CH₃', 315, 180), A('H', 'H', 260, 200), A('Ha', 'H', 340, 60), A('Ow', 'O', 410, 45, 1, '+'), A('W1', 'H', 450, 20), A('W2', 'H', 450, 75)],
+    [('Cg', 'C'), ('C', 'O'), ('C', 'Me'), ('C', 'H'), ('Ha', 'Ow'), ('Ow', 'W1'), ('Ow', 'W2')],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')], 'Aqueous acid protonates the alkoxide.'),
+  step('Product: propan-2-ol.', [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('O', 'OH', 260, 72, 2), A('Me', 'CH₃', 315, 180), A('H', 'H', 260, 200)], [('Cg', 'C'), ('C', 'O'), ('C', 'Me'), ('C', 'H')])
+], 'New C–C bond from a carbon nucleophile; aldehyde to secondary alcohol.')
+
+# 10 Cyanohydrin
+mech('cyanohydrin', 'Cyanohydrin formation', 19, 'Carbonyl', [
+  step('Step 1 of 2: cyanide attacks acetone.',
+    [A('N', 'N', 40, 140, 1), A('Cn', 'C', 100, 140, 1, '-'), A('C', 'C', 225, 140), A('O', 'O', 225, 72, 2), A('M1', 'CH₃', 285, 175), A('M2', 'CH₃', 210, 205)],
+    [('N', 'Cn', 3), ('C', 'O', 2), ('C', 'M1'), ('C', 'M2')],
+    [('lp:Cn', 'C'), ('b:C-O', 'O')], "Cyanide's carbon lone pair attacks the carbonyl carbon."),
+  step('Step 2 of 2: proton from HCN.',
+    [A('N', 'N', 90, 190, 1), A('Cn', 'C', 150, 170), A('C', 'C', 225, 140), A('O', 'O', 225, 72, 3, '-'), A('M1', 'CH₃', 285, 175), A('M2', 'CH₃', 160, 100), A('H', 'H', 305, 55), A('Ch', 'C', 370, 55), A('Nh', 'N', 430, 55, 1)],
+    [('N', 'Cn', 3), ('Cn', 'C'), ('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('H', 'Ch'), ('Ch', 'Nh', 3)],
+    [('lp:O', 'H'), ('b:H-Ch', 'Ch')], 'The alkoxide takes a proton from HCN, which regenerates cyanide: cyanide is a catalyst here.'),
+  step('Product: acetone cyanohydrin.', [A('N', 'N', 90, 190, 1), A('Cn', 'C', 150, 170), A('C', 'C', 225, 140), A('O', 'OH', 225, 72, 2), A('M1', 'CH₃', 285, 175), A('M2', 'CH₃', 160, 100)], [('N', 'Cn', 3), ('Cn', 'C'), ('C', 'O'), ('C', 'M1'), ('C', 'M2')])
+], 'Nucleophilic addition, then protonation.')
+
+# 11 Acid chloride + ammonia
+mech('acylsub', 'Acid chloride + ammonia', 20, 'Acyl substitution', [
+  step('Step 1 of 3: addition.',
+    [A('N', 'NH₃', 85, 105, 1), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Cl', 'Cl', 305, 180, 3), A('Me', 'H₃C', 180, 185)],
+    [('C', 'O', 2), ('C', 'Cl'), ('C', 'Me')],
+    [('lp:N', 'C'), ('b:C-O', 'O')], 'Ammonia adds to the carbonyl carbon, giving a tetrahedral intermediate.'),
+  step('Step 2 of 3: elimination.',
+    [A('N', 'NH₃', 160, 110, 0, '+'), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 3, '-'), A('Cl', 'Cl', 310, 180, 3), A('Me', 'CH₃', 225, 210)],
+    [('N', 'C'), ('C', 'O'), ('C', 'Cl'), ('C', 'Me')],
+    [('lp:O', 'b:C-O'), ('b:C-Cl', 'Cl')], 'The C=O re-forms and chloride, an excellent leaving group, leaves.'),
+  step('Step 3 of 3: deprotonation.',
+    [A('Nb', 'NH₃', 45, 80, 1), A('Hn', 'H', 110, 125), A('N', 'N', 170, 160, 0, '+'), A('H2', 'H', 150, 215), A('H3', 'H', 215, 205), A('C', 'C', 240, 120), A('O', 'O', 240, 55, 2), A('Me', 'CH₃', 315, 150)],
+    [('Hn', 'N'), ('N', 'H2'), ('N', 'H3'), ('N', 'C'), ('C', 'O', 2), ('C', 'Me')],
+    [('lp:Nb', 'Hn'), ('b:Hn-N', 'N')], 'A second ammonia removes a proton from nitrogen. That is why two equivalents of amine are used.'),
+  step('Products: acetamide and ammonium chloride.', [A('N', 'H₂N', 170, 160, 1), A('C', 'C', 240, 120), A('O', 'O', 240, 55, 2), A('Me', 'CH₃', 315, 150), A('X', 'NH₄⁺ Cl⁻', 420, 60)], [('N', 'C'), ('C', 'O', 2), ('C', 'Me')])
+], 'Addition–elimination: the carbonyl survives; the leaving group is swapped.')
+
+# 12 Saponification
+mech('saponification', 'Saponification of methyl acetate', 20, 'Acyl substitution', [
+  step('Step 1 of 3: hydroxide adds.',
+    [A('Oh', 'HO', 110, 95, 3, '-'), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'H₃C', 305, 180), A('Om', 'O', 185, 185, 2), A('Cm', 'CH₃', 120, 215)],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:Oh', 'C'), ('b:C-O', 'O')], 'Hydroxide adds to the ester carbonyl.'),
+  step('Step 2 of 3: methoxide leaves.',
+    [A('Oh', 'HO', 165, 105, 2), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 3, '-'), A('Me', 'CH₃', 310, 175), A('Om', 'O', 225, 205, 2), A('Cm', 'CH₃', 160, 225)],
+    [('C', 'Oh'), ('C', 'O'), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:O', 'b:C-O'), ('b:C-Om', 'Om')], 'The C=O re-forms and methoxide leaves.'),
+  step('Step 3 of 3: the acid–base step that drives it.',
+    [A('Ome', 'H₃CO', 60, 90, 3, '-'), A('H', 'H', 125, 140), A('Oh', 'O', 170, 175, 2), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 310, 170)],
+    [('H', 'Oh'), ('Oh', 'C'), ('C', 'O', 2), ('C', 'Me')],
+    [('lp:Ome', 'H'), ('b:H-Oh', 'Oh')], 'Methoxide is a far stronger base than acetate, so it takes the acid proton. This step is essentially irreversible, which pulls saponification to completion.'),
+  step('Products: acetate and methanol.', [A('Oh', 'O', 170, 175, 3, '-'), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 310, 170), A('X', 'CH₃OH', 420, 80)], [('Oh', 'C'), ('C', 'O', 2), ('C', 'Me')])
+], 'Addition–elimination, then an irreversible proton transfer.')
+
+# 13 Aldol
+mech('aldol', 'Aldol addition of acetaldehyde', 21, 'Enolate', [
+  step('Step 1 of 3: make the enolate.',
+    [A('Oh', 'HO', 60, 75, 3, '-'), A('Ha', 'H', 150, 85), A('Ca', 'CH₂', 190, 140), A('C1', 'C', 280, 140), A('O', 'O', 310, 78, 2), A('H1', 'H', 310, 195)],
+    [('Ha', 'Ca'), ('Ca', 'C1'), ('C1', 'O', 2), ('C1', 'H1')],
+    [('lp:Oh', 'Ha'), ('b:Ca-Ha', 'b:Ca-C1'), ('b:C1-O', 'O')],
+    'Hydroxide removes an α-hydrogen. The electrons flow into the carbonyl, so the negative charge is shared by the α-carbon and oxygen.',
+    alts=[[('lp:Oh', 'Ha'), ('b:Ca-Ha', 'Ca')]]),
+  step('Step 2 of 3: the enolate attacks another aldehyde.',
+    [A('O', 'O', 60, 95, 3, '-'), A('C1', 'CH', 115, 145), A('Ca', 'CH₂', 200, 145), A('Cx', 'C', 300, 145), A('Ox', 'O', 300, 75, 2), A('Mx', 'CH₃', 360, 180), A('Hx', 'H', 300, 205)],
+    [('O', 'C1'), ('C1', 'Ca', 2), ('Cx', 'Ox', 2), ('Cx', 'Mx'), ('Cx', 'Hx')],
+    [('lp:O', 'b:O-C1'), ('b:C1-Ca', 'Cx'), ('b:Cx-Ox', 'Ox')],
+    "The enolate's α-carbon attacks the second aldehyde's carbonyl carbon, forming the new C–C bond."),
+  step('Step 3 of 3: protonate the alkoxide.',
+    [A('O', 'O', 60, 95, 2), A('C1', 'CH', 115, 145), A('Ca', 'CH₂', 200, 145), A('Cx', 'CH', 290, 145), A('Ox', 'O', 290, 75, 3, '-'), A('Mx', 'CH₃', 350, 180), A('Hw', 'H', 370, 50), A('Ow', 'OH', 440, 40, 2)],
+    [('O', 'C1', 2), ('C1', 'Ca'), ('Ca', 'Cx'), ('Cx', 'Ox'), ('Cx', 'Mx'), ('Hw', 'Ow')],
+    [('lp:Ox', 'Hw'), ('b:Hw-Ow', 'Ow')], 'Water protonates the alkoxide and regenerates hydroxide.'),
+  step('Product: 3-hydroxybutanal (heat would dehydrate it to but-2-enal).', [A('O', 'O', 60, 95, 2), A('C1', 'CH', 115, 145), A('Ca', 'CH₂', 200, 145), A('Cx', 'CH', 290, 145), A('Ox', 'OH', 290, 75, 2), A('Mx', 'CH₃', 350, 180)], [('O', 'C1', 2), ('C1', 'Ca'), ('Ca', 'Cx'), ('Cx', 'Ox'), ('Cx', 'Mx')])
+], 'Enolate formation, C–C bond formation, protonation.')
+
+# 14 Enolate alkylation
+mech('alkylation', 'Alkylating an enolate', 21, 'Enolate', [
+  step('The enolate of acetone meets methyl iodide.',
+    [A('O', 'O', 80, 80, 3, '-'), A('C1', 'C', 130, 135), A('Me', 'CH₃', 85, 190), A('Ca', 'CH₂', 215, 135), A('Cm', 'CH₃', 310, 135), A('I', 'I', 390, 135, 3)],
+    [('O', 'C1'), ('C1', 'Me'), ('C1', 'Ca', 2), ('Cm', 'I')],
+    [('lp:O', 'b:O-C1'), ('b:C1-Ca', 'Cm'), ('b:Cm-I', 'I')],
+    "The enolate's α-carbon does an SN2 on methyl iodide: a new C–C bond at the α-carbon."),
+  step('Products: butan-2-one and iodide.', [A('O', 'O', 80, 80, 2), A('C1', 'C', 130, 135), A('Me', 'CH₃', 85, 190), A('Ca', 'CH₂', 215, 135), A('Cm', 'CH₃', 290, 105), A('I', 'I', 400, 150, 4, '-')], [('O', 'C1', 2), ('C1', 'Me'), ('C1', 'Ca'), ('Ca', 'Cm')])
+], 'Enolates are carbon nucleophiles; methyl and primary halides work best.')
+
+# 15 EAS bromination (ring of bare vertices)
+ring = [('a1', 170, 85), ('a2', 209, 108), ('a3', 209, 152), ('a4', 170, 175), ('a5', 131, 152), ('a6', 131, 108)]
+R = [A(i, '', x, y) for i, x, y in ring]
+mech('eas', 'Brominating benzene', 18, 'Aromatic', [
+  step('Step 1 of 2: the ring attacks Br₂ activated by FeBr₃.',
+    [*R, A('B1', 'Br', 290, 108, 3), A('B2', 'Br', 360, 108, 2, '+'), A('Fe', 'FeBr₃', 445, 108, 0, '-')],
+    [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('B1', 'B2'), ('B2', 'Fe')],
+    [('b:a1-a2', 'B1'), ('b:B1-B2', 'B2')],
+    'A π bond of the ring attacks the activated bromine. The ring gives up its aromaticity for now, which makes this the slow step. The arenium ion (sigma complex) is stabilized by resonance.'),
+  step('Step 2 of 2: restore aromaticity.',
+    [A('a1', '', 170, 85, 0, '+'), *R[1:], A('H', 'H', 230, 60), A('B1', 'Br', 265, 135, 3), A('Bb', 'Br', 310, 40, 3), A('Fe', 'FeBr₃', 395, 40, 0, '-')],
+    [('a1', 'a2'), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a2', 'H'), ('a2', 'B1'), ('Bb', 'Fe')],
+    [('lp:Bb', 'H'), ('b:a2-H', 'b:a1-a2')],
+    'A base removes the proton from the sp³ carbon, and those electrons restore the aromatic ring.'),
+  step('Products: bromobenzene, HBr and FeBr₃ (the catalyst is regenerated).',
+    [*R, A('B1', 'Br', 270, 90, 3)], [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a2', 'B1')])
+], 'Electrophilic aromatic substitution: attack (slow), then deprotonation.')
+
+# 16 Diels-Alder
+mech('diels', 'Diels–Alder: butadiene + ethene', 16, 'Pericyclic', [
+  step('One concerted step with three arrows. Go around the ring.',
+    [A('C1', '', 150, 65), A('C2', '', 100, 110), A('C3', '', 100, 170), A('C4', '', 150, 215), A('C5', '', 265, 195), A('C6', '', 265, 85)],
+    [('C1', 'C2', 2), ('C2', 'C3'), ('C3', 'C4', 2), ('C5', 'C6', 2)],
+    [('b:C1-C2', 'b:C2-C3'), ('b:C3-C4', 'C5'), ('b:C5-C6', 'C1')],
+    'Six π electrons move around a ring at once: two new σ bonds form, and a new π bond appears between the middle carbons of the diene.',
+    alts=[[('b:C3-C4', 'b:C2-C3'), ('b:C1-C2', 'C6'), ('b:C5-C6', 'C4')]]),
+  step('Product: cyclohexene.', [A('C1', '', 150, 65), A('C2', '', 100, 110), A('C3', '', 100, 170), A('C4', '', 150, 215), A('C5', '', 215, 185), A('C6', '', 215, 95)],
+    [('C1', 'C2'), ('C2', 'C3', 2), ('C3', 'C4'), ('C4', 'C5'), ('C5', 'C6'), ('C6', 'C1')])
+], 'A [4+2] cycloaddition: concerted, stereospecific.')
+
+# 17 Epoxide opening (base)
+mech('epoxide', 'Opening an epoxide with methoxide', 13, 'Substitution', [
+  step('Step 1 of 2: methoxide opens the ring.',
+    [A('Om', 'H₃CO', 120, 175, 3, '-'), A('Ca', 'CH₂', 250, 140), A('Cb', 'CH', 335, 140), A('Oe', 'O', 292, 75, 2), A('Me', 'CH₃', 395, 180)],
+    [('Ca', 'Cb'), ('Ca', 'Oe'), ('Cb', 'Oe'), ('Cb', 'Me')],
+    [('lp:Om', 'Ca'), ('b:Ca-Oe', 'Oe')],
+    'Under basic conditions the nucleophile attacks the less hindered carbon (SN2), and ring strain helps break the C–O bond.'),
+  step('Step 2 of 2: protonate the alkoxide.',
+    [A('Om', 'H₃CO', 170, 160, 2), A('Ca', 'CH₂', 250, 140), A('Cb', 'CH', 335, 140), A('Oe', 'O', 335, 70, 3, '-'), A('Me', 'CH₃', 395, 180), A('Hm', 'H', 400, 45), A('O2', 'OCH₃', 470, 30, 2)],
+    [('Om', 'Ca'), ('Ca', 'Cb'), ('Cb', 'Oe'), ('Cb', 'Me'), ('Hm', 'O2')],
+    [('lp:Oe', 'Hm'), ('b:Hm-O2', 'O2')], 'Methanol protonates the alkoxide and regenerates methoxide.'),
+  step('Product: 1-methoxypropan-2-ol.', [A('Om', 'H₃CO', 170, 160, 2), A('Ca', 'CH₂', 250, 140), A('Cb', 'CH', 335, 140), A('Oe', 'OH', 335, 70, 2), A('Me', 'CH₃', 395, 180)], [('Om', 'Ca'), ('Ca', 'Cb'), ('Cb', 'Oe'), ('Cb', 'Me')])
+], 'Basic conditions: attack at the less substituted carbon.')
+
+# 18 Wittig
+mech('wittig', 'Wittig reaction', 19, 'Carbonyl', [
+  step('Step 1 of 3: the ylide carbon attacks acetone.',
+    [A('P', 'PPh₃', 100, 65, 0, '+'), A('Cy', 'H₂C', 100, 140, 1, '-'), A('C', 'C', 235, 140), A('O', 'O', 235, 72, 2), A('M1', 'CH₃', 295, 175), A('M2', 'CH₃', 235, 205)],
+    [('P', 'Cy'), ('C', 'O', 2), ('C', 'M1'), ('C', 'M2')],
+    [('lp:Cy', 'C'), ('b:C-O', 'O')], 'The nucleophilic ylide carbon adds to the carbonyl carbon.'),
+  step('Step 2 of 3: close the four-membered ring.',
+    [A('P', 'PPh₃', 120, 70, 0, '+'), A('Cy', 'H₂C', 120, 145), A('C', 'C', 215, 145), A('O', 'O', 215, 70, 3, '-'), A('M1', 'CH₃', 280, 180), A('M2', 'CH₃', 215, 210)],
+    [('P', 'Cy'), ('Cy', 'C'), ('C', 'O'), ('C', 'M1'), ('C', 'M2')],
+    [('lp:O', 'P')], 'Oxygen bonds to phosphorus, giving an oxaphosphetane. (Many chemists now think this ring forms in a single step.)'),
+  step('Step 3 of 3: the ring falls apart.',
+    [A('P', 'PPh₃', 120, 70), A('Cy', 'H₂C', 120, 145), A('C', 'C', 215, 145), A('O', 'O', 215, 70, 2), A('M1', 'CH₃', 280, 180), A('M2', 'CH₃', 215, 210)],
+    [('P', 'Cy'), ('Cy', 'C'), ('C', 'O'), ('P', 'O'), ('C', 'M1'), ('C', 'M2')],
+    [('b:Cy-P', 'b:Cy-C'), ('b:C-O', 'b:O-P')], 'The ring splits into an alkene and triphenylphosphine oxide; the very strong P=O bond drives it.'),
+  step('Products: 2-methylpropene and Ph₃P=O.', [A('Cy', 'H₂C', 120, 145), A('C', 'C', 215, 145), A('M1', 'CH₃', 280, 180), A('M2', 'CH₃', 215, 210), A('P', 'Ph₃P', 300, 60), A('O', 'O', 380, 60, 2)], [('Cy', 'C', 2), ('C', 'M1'), ('C', 'M2'), ('P', 'O', 2)])
+], 'C=O becomes C=C at exactly the carbonyl position.')
+
+# 19 Keto-enol tautomerization
+mech('tautomer', 'Enol to ketone (acid)', 9, 'Proton transfer', [
+  step('Step 1 of 2: protonate the enol on carbon.',
+    [A('O', 'O', 130, 80, 2), A('Ho', 'H', 90, 45), A('C1', 'C', 170, 140), A('Me', 'CH₃', 125, 190), A('C2', 'CH₂', 255, 140), A('Ha', 'H', 335, 140), A('Ow', 'O', 405, 140, 1, '+'), A('W1', 'H', 445, 110), A('W2', 'H', 445, 170)],
+    [('O', 'Ho'), ('O', 'C1'), ('C1', 'Me'), ('C1', 'C2', 2), ('Ha', 'Ow'), ('Ow', 'W1'), ('Ow', 'W2')],
+    [('b:C1-C2', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'The C=C π bond picks up a proton on carbon. The cation is stabilized by the oxygen lone pair.',
+    alts=[[('lp:O', 'b:O-C1'), ('b:C1-C2', 'Ha'), ('b:Ha-Ow', 'Ow')]]),
+  step('Step 2 of 2: remove the proton on oxygen.',
+    [A('Ow', 'O', 40, 120, 2), A('W1', 'H', 15, 160), A('W2', 'H', 15, 85), A('Ho', 'H', 90, 60), A('O', 'O', 145, 80, 1, '+'), A('C1', 'C', 185, 140), A('Me', 'CH₃', 140, 195), A('C2', 'CH₃', 270, 140)],
+    [('Ow', 'W1'), ('Ow', 'W2'), ('O', 'Ho'), ('O', 'C1', 2), ('C1', 'Me'), ('C1', 'C2')],
+    [('lp:Ow', 'Ho'), ('b:O-Ho', 'O')], 'Water removes the O–H proton, giving the ketone, which is usually far more stable than the enol.'),
+  step('Product: acetone.', [A('O', 'O', 145, 80, 2), A('C1', 'C', 185, 140), A('Me', 'CH₃', 140, 195), A('C2', 'CH₃', 270, 140)], [('O', 'C1', 2), ('C1', 'Me'), ('C1', 'C2')])
+], 'Tautomers differ by where a proton and a π bond sit.')
+
+# 20 Acylium ion
+mech('acylium', 'Making an acylium ion (Friedel–Crafts)', 18, 'Aromatic', [
+  step('Step 1 of 2: chlorine meets aluminum chloride.',
+    [A('C', 'C', 200, 130), A('O', 'O', 200, 62, 2), A('Me', 'H₃C', 140, 170), A('Cl', 'Cl', 265, 170, 3), A('Al', 'AlCl₃', 380, 170)],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Cl')],
+    [('lp:Cl', 'Al')], "A chlorine lone pair fills aluminum's empty orbital: AlCl₃ is a Lewis acid."),
+  step('Step 2 of 2: the C–Cl bond breaks.',
+    [A('C', 'C', 200, 130), A('O', 'O', 200, 62, 2), A('Me', 'H₃C', 140, 170), A('Cl', 'Cl', 265, 170, 2, '+'), A('Al', 'AlCl₃', 355, 170, 0, '-')],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Cl'), ('Cl', 'Al')],
+    [('b:C-Cl', 'Cl')], 'The C–Cl bond breaks, giving the acylium ion and AlCl₄⁻.'),
+  step('Product: the acylium ion, the electrophile for acylation. Its C≡O⁺ form keeps it from rearranging.',
+    [A('Me', 'H₃C', 130, 120), A('C', 'C', 210, 120), A('O', 'O', 290, 120, 1, '+'), A('X', 'AlCl₄⁻', 420, 120)], [('Me', 'C'), ('C', 'O', 3)])
+], 'Lewis acid activation creates a strong electrophile.')
+
+# 21 Decarboxylation
+mech('decarboxylation', 'Decarboxylating a β-keto acid', 21, 'Pericyclic', [
+  step('One cyclic step through six atoms. Draw all three arrows.',
+    [A('Me', 'H₃C', 50, 160), A('Ck', 'C', 110, 125), A('Ok', 'O', 140, 62, 2), A('Ca', 'CH₂', 195, 165), A('Cc', 'C', 275, 130), A('Oc', 'O', 330, 170, 2), A('Oh', 'O', 275, 62, 2), A('H', 'H', 205, 38)],
+    [('Me', 'Ck'), ('Ck', 'Ok', 2), ('Ck', 'Ca'), ('Ca', 'Cc'), ('Cc', 'Oc', 2), ('Cc', 'Oh'), ('Oh', 'H')],
+    [('b:Ck-Ok', 'H'), ('b:Oh-H', 'b:Cc-Oh'), ('b:Ca-Cc', 'b:Ca-Ck')],
+    'The ketone oxygen takes the acid proton, the O–H electrons become a C=O of CO₂, and the C–C bond electrons become the enol C=C.',
+    alts=[[('lp:Ok', 'H'), ('b:Oh-H', 'b:Cc-Oh'), ('b:Ca-Cc', 'b:Ca-Ck'), ('b:Ck-Ok', 'Ok')]]),
+  step('Products: an enol (it tautomerizes to acetone) and CO₂.',
+    [A('Me', 'H₃C', 50, 160), A('Ck', 'C', 110, 125), A('Ok', 'OH', 140, 62, 2), A('Ca', 'CH₂', 195, 165), A('Cc', 'C', 330, 120), A('Oc', 'O', 390, 120, 2), A('Oh', 'O', 270, 120, 2)],
+    [('Me', 'Ck'), ('Ck', 'Ok'), ('Ck', 'Ca', 2), ('Cc', 'Oc', 2), ('Cc', 'Oh', 2)])
+], 'β-Keto acids lose CO₂ on gentle heating, the last step of the acetoacetic and malonic ester syntheses.')
+
+# Sanity checks: every arrow names atoms and bonds that exist in its step.
+for mm in M:
+    for s in mm['steps']:
+        ids = {a['id'] for a in s['atoms']}
+        bk = {tuple(sorted(b[:2])) for b in s['bonds']}
+        for ar in s['arrows'] + [x for alt in s.get('alts', []) for x in alt]:
+            for e in ar:
+                if e.startswith('lp:'):
+                    a = next(a for a in s['atoms'] if a['id'] == e[3:])
+                    assert a.get('lp'), (mm['id'], e)
+                elif e.startswith('b:'):
+                    assert tuple(sorted(e[2:].split('-'))) in bk, (mm['id'], e)
+                else:
+                    assert e in ids, (mm['id'], e)
+
+json.dump(M, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(M), 'mechanisms,', sum(len(m['steps']) for m in M), 'steps')

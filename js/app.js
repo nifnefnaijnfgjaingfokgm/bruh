@@ -3,6 +3,7 @@ import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, preview, isDu
 import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
+import { createMech } from './mech.js';
 
 const app = document.getElementById('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -26,8 +27,51 @@ function linkMols(html) {
 }
 const rich = s => linkMols(inline(s));
 
+// ---- themes ----
+const TKEY = 'hydride-seek-theme';
+const THEMES = [['auto', 'Match my device', '◐'], ['notebook', 'Lab notebook', '📓'], ['fumehood', 'Fume hood', '🌙'], ['litmus', 'Litmus', '🧪'], ['chalkboard', 'Chalkboard', '🖍️']];
+function applyTheme(t) {
+  try { localStorage.setItem(TKEY, t); } catch {}
+  const r = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'fumehood' : 'notebook') : t;
+  document.documentElement.dataset.theme = r;
+  document.documentElement.classList.toggle('dark', r === 'fumehood' || r === 'chalkboard');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
+}
+const curTheme = () => { try { return localStorage.getItem(TKEY) || 'auto'; } catch { return 'auto'; } };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (curTheme() === 'auto') applyTheme('auto'); });
+document.getElementById('themebtn')?.addEventListener('click', () => {
+  const i = THEMES.findIndex(t => t[0] === curTheme()), n = THEMES[(i + 1) % THEMES.length];
+  applyTheme(n[0]); toast(`${n[2]} ${n[1]}`);
+});
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+// ---- Hy, the hydride mascot ----
+// mood: 'happy', 'peek' (hiding behind a benzene ring), 'wow', 'sad'
+function hy(mood = 'happy', size = 72) {
+  const mouth = mood === 'sad' ? 'M27 45q9-6 18 0' : mood === 'wow' ? 'M33 44a3 4 0 1 0 6 0a3 4 0 1 0-6 0' : 'M26 42q10 9 20 0';
+  const eyesY = mood === 'peek' ? 30 : 33;
+  return `<svg class="hy hy-${mood}" width="${size}" height="${size}" viewBox="0 0 72 72" aria-hidden="true">
+    <ellipse cx="36" cy="66" rx="20" ry="3.5" fill="currentColor" opacity=".12"/>
+    <g class="hy-body"><path d="M36 8c15 0 26 12 26 27 0 16-11 27-26 27S10 51 10 35C10 20 21 8 36 8z" fill="var(--acc)"/>
+    <ellipse cx="28" cy="${eyesY}" rx="5" ry="6" fill="#fff"/><ellipse cx="45" cy="${eyesY}" rx="5" ry="6" fill="#fff"/>
+    <circle class="hy-eye" cx="29" cy="${eyesY + 1}" r="2.6" fill="#1b1b1b"/><circle class="hy-eye" cx="46" cy="${eyesY + 1}" r="2.6" fill="#1b1b1b"/>
+    ${mood === 'peek' ? '' : `<path d="${mouth}" stroke="#1b1b1b" stroke-width="2.4" fill="${mood === 'wow' ? '#1b1b1b' : 'none'}" stroke-linecap="round"/>`}
+    <text x="36" y="${mood === 'peek' ? 22 : 24}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--on-acc)" font-family="Georgia,serif">H</text>
+    <circle cx="57" cy="14" r="8" fill="var(--acc2)"/><rect x="53" y="12.8" width="8" height="2.4" rx="1" fill="#1b1b1b"/></g>
+    ${mood === 'peek' ? '<path d="M36 34l17 10v19l-17 9-17-9V44z" fill="var(--card)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 47v13M36 69l11-6M47 47l-11-6" stroke="var(--ink)" stroke-width="2" opacity=".55"/>' : ''}
+  </svg>`;
+}
+const hyTip = () => fun.tips[Math.floor(Math.random() * fun.tips.length)];
+const hySays = (msg, mood = 'happy', size = 64) => `<div class="hysays">${hy(mood, size)}<p class="bubble">${msg}</p></div>`;
+// Same pick for everyone on a given date.
+const dayPick = (list, salt = '') => { let h = 0; for (const c of salt + new Date().toLocaleDateString('en-CA')) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0; return list[h % list.length]; };
+
 // ---- data ----
-let guide, cards, reagents, names;
+let guide, cards, reagents, names, fun;
 const DECKS = { guide: 'Topic questions', reagent: 'Reagents', own: 'My cards' };
 function buildCards() {
   const list = [], have = new Set();
@@ -45,8 +89,10 @@ const loadData = () => Promise.all([
   fetch('guide/flashcards.tsv').then(r => r.text()),
   fetch('data/practice.json').then(r => r.json()),
   fetch('data/reagents.json').then(r => r.json()),
-  fetch('data/names.json').then(r => r.json())
-]).then(([g, tsv, practice, rg, nm]) => {
+  fetch('data/names.json').then(r => r.json()),
+  fetch('data/fun.json').then(r => r.json())
+]).then(([g, tsv, practice, rg, nm, fn]) => {
+  fun = fn;
   guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
   reagents = rg; names = nm; buildCards();
 });
@@ -66,13 +112,19 @@ pages[''] = () => {
       const deck = cards.filter(x => x.ch === c.number), k = deck.filter(x => isLearned(S.cards[x.id])).length;
       return `<a class="ch${S.read[c.number] ? ' done' : ''}" href="#/ch/${c.number}"><span class="n">${c.number}</span>${esc(c.title)}<small>${esc(c.objective)}</small><div class="bar" title="${k} of ${deck.length} cards learned"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></a>`;
     }).join('') + '</div>').join('');
-  return `<section class="card hero"><img src="icon.svg" alt="" width="64" height="64"><div>
+  const [mName, mFact] = dayPick(fun.motd, 'motd');
+  return `<section class="card hero"><div class="hero-hy" title="Hy, the hydride">${hy('peek', 96)}</div><div>
     <h1>Hydride &amp; Seek</h1>
-    <p>Organic chemistry, one electron pair at a time. Read a topic, review it with spaced repetition, practice naming, and look at any molecule in 3D.</p>
+    <p>Organic chemistry, one electron pair at a time. Read a topic, push arrows through mechanisms, review with spaced repetition, and turn any molecule around in 3D.</p>
     <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
     <div class="row"><a class="btn pri" href="#/review">${due ? `Review ${due} due card${due > 1 ? 's' : ''}` : left ? 'Learn new cards' : 'Review'}</a>
     <a class="btn" href="#/play">Play</a><a class="btn" href="#/draw">Draw</a><a class="btn" href="#/name">Name</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
-    ${S.daily?.[today()] ? '' : '<p class="card">📅 Today\'s daily challenge is ready: five questions, about three minutes. <a href="#/play/daily">Play it</a></p>'}
+    <div class="home-row">
+      <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span><img src="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(mName)}/PNG?image_size=160x160" alt="Structure of ${esc(mName)}" width="120" height="120" loading="lazy"><b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
+      <div class="card">${hySays(esc(hyTip()), 'happy', 56)}
+        ${S.daily?.[today()] ? `<p class="muted">Daily challenge done: ${S.daily[today()].score} / 5.</p>` : '<p>📅 <a href="#/play/daily">Today\'s daily challenge</a> is ready: five questions, about three minutes.</p>'}
+        <p><a href="#/mech">⤵ Push some arrows</a> · <a href="#/rank">⇅ Rank some compounds</a></p></div>
+    </div>
     <form id="sf" class="row"><input type="text" id="sq" placeholder="Search topics, cards and reagents: e.g. Grignard, E2, acetal" autocomplete="off" style="flex:1"><button>Search</button></form>
     <div id="sres"></div>` + mods;
 };
@@ -162,7 +214,7 @@ pages.review = ([kind, arg]) => {
   const c = session.queue[0];
   if (!c) {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
-    return `<h1>All done</h1><div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
+    return `<h1>All done</h1>${hySays('Nothing left to find. I\'ll go hide somewhere new for tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
       ${nextDue ? `<p class="muted">Next card is due ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
       <div class="row"><a class="btn pri" href="#/">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
@@ -309,7 +361,7 @@ pages.mol.after = async ([q]) => {
     </div></div>`;
   let $3D;
   try { $3D = await load3D(); } catch { $('#viewer').innerHTML = '<p class="err" style="padding:1rem">The 3D viewer failed to load.</p>'; return; }
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = document.documentElement.classList.contains('dark');
   viewer = $3D.createViewer($('#viewer'), { backgroundColor: dark ? '#1c2421' : 'white', antialias: true });
   viewer.addModel(r.sdf, 'sdf');
   let style = 'ball', showH = true, spinning = false, labels = false;
@@ -362,6 +414,9 @@ pages.glossary = mdPage('glossary.md');
 // ---- about and settings ----
 pages.about = () => `<h1>About Hydride &amp; Seek</h1>
   <p>The name: in a reduction, NaBH₄ or LiAlH₄ delivers a hydride (H⁻) to a carbonyl carbon, so studying here is a game of hide and seek with electrons. The aim is a free site that gets you from “I recognize this” to “I can draw it without notes.”</p>
+  <h2>Theme</h2>
+  <div class="themes">${THEMES.map(([k, name, ic]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} ${name}<span class="sw">${({ auto: ['#f6f1e4', '#10171a', '#2f6f5e', '#5fd3b0'], notebook: ['#f6f1e4', '#1d2b3a', '#2f6f5e', '#c98a17'], fumehood: ['#10171a', '#e3ece8', '#5fd3b0', '#ffb84d'], litmus: ['#fbf3fb', '#2b1f3a', '#7b3fbf', '#e0457b'], chalkboard: ['#1f3a2e', '#f1f0e6', '#f7e27a', '#ff9fb3'] })[k].map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
+  <p class="note">The ◐ button at the top switches themes too.</p>
   <h2>Settings</h2>
   <div class="card settings">
     <label>New cards per day <input type="number" id="npd" min="0" max="100" value="${S.newPerDay}"></label>
@@ -393,6 +448,7 @@ pages.about = () => `<h1>About Hydride &amp; Seek</h1>
   <li>3D models for structures PubChem doesn't have: <a href="https://cactus.nci.nih.gov/chemical/structure" target="_blank" rel="noopener">NCI/CADD Chemical Identifier Resolver</a>.</li>
   <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li></ul>`;
 pages.about.after = () => {
+  app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   const num = (el, lo, hi, key) => el.onchange = e => { S[key] = Math.max(lo, Math.min(hi, Number(e.target.value) || lo)); save(); updateDue(); };
   num($('#npd'), 0, 100, 'newPerDay'); num($('#maxivl'), 7, 3650, 'maxIvl');
   $('#nord').onchange = e => { S.newOrder = e.target.value; save(); };
@@ -511,35 +567,52 @@ function dailyStreak() {
 }
 const today = () => new Date().toLocaleDateString('en-CA');
 const BADGES = [
-  ['🧪', 'First reaction', 'Answer your first review', () => S.hist.length >= 1],
-  ['💯', 'Century', 'Answer 100 reviews', () => S.hist.length >= 100],
-  ['🔥', 'On a roll', 'Review 7 days in a row', () => stats().streak >= 7],
-  ['📚', 'Bookworm', 'Read 5 topics', () => Object.keys(S.read).length >= 5],
-  ['🎓', 'Cover to cover', 'Read all topics', () => Object.keys(S.read).length >= guide.chapters.length],
-  ['🧠', 'Long-term memory', '50 cards with intervals of 3 weeks or more', () => stats().mature >= 50],
-  ['🏷️', 'Namer', 'Name 10 structures right on the first try', () => Object.values(S.names || {}).reduce((s, r) => s + r.right, 0) >= 10],
-  ['✏️', 'Sketch artist', 'Draw 10 structures right on the first try', () => Object.values(S.draws || {}).reduce((s, r) => s + r.right, 0) >= 10],
-  ['⚡', 'Reagent rush', 'Score 15 in Reagent Rush', () => (S.best?.rush || 0) >= 15],
-  ['🧩', 'Matchmaker', 'Finish Reagent Match in under 40 s', () => S.best?.match && S.best.match < 40],
-  ['📅', 'Daily habit', 'Finish 3 daily challenges', () => dailyDone() >= 3],
-  ['🏆', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+  ['Fr', 'First reaction', 'Answer your first review', () => S.hist.length >= 1],
+  ['Ce', 'Century', 'Answer 100 reviews', () => S.hist.length >= 100],
+  ['Ro', 'On a roll', 'Review 7 days in a row', () => stats().streak >= 7],
+  ['Bk', 'Bookworm', 'Read 5 topics', () => Object.keys(S.read).length >= 5],
+  ['Cv', 'Cover to cover', 'Read all topics', () => Object.keys(S.read).length >= guide.chapters.length],
+  ['Lt', 'Long-term memory', '50 cards with intervals of 3 weeks or more', () => stats().mature >= 50],
+  ['Nm', 'Namer', 'Name 10 structures right on the first try', () => Object.values(S.names || {}).reduce((s, r) => s + r.right, 0) >= 10],
+  ['Sk', 'Sketch artist', 'Draw 10 structures right on the first try', () => Object.values(S.draws || {}).reduce((s, r) => s + r.right, 0) >= 10],
+  ['Rr', 'Reagent rush', 'Score 15 in Reagent Rush', () => (S.best?.rush || 0) >= 15],
+  ['Mt', 'Matchmaker', 'Finish Reagent Match in under 40 s', () => S.best?.match && S.best.match < 40],
+  ['Dy', 'Daily habit', 'Finish 3 daily challenges', () => dailyDone() >= 3],
+  ['Pf', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+  ['Mx', 'Arrow pusher', 'Finish 10 mechanisms', () => Object.keys(S.mech || {}).length >= 10],
+  ['Rk', 'Ranker', 'Get 25 rankings right on the first try', () => Object.values(S.rank || {}).filter(Boolean).length >= 25],
+  ['Is', 'Isomer hunter', 'Find every isomer of a formula', () => Object.values(S.iso || {}).some(x => x.all)],
+  ['Gs', 'Group seeker', 'Spot every group in 15 molecules', () => (S.best?.seek || 0) >= 15],
+  ['Pk', 'pKa duelist', 'Win 12 pKa duels in a row', () => (S.best?.pka || 0) >= 12],
+  ['Me', 'Memory lane', 'Clear Molecule Memory in under 25 flips', () => S.best?.memory && S.best.memory <= 25],
 ];
 pages.play = ([game]) => {
   if (game === 'daily') return dailyPage();
   if (game === 'rush') return rushPage();
   if (game === 'match') return matchPage();
+  if (game === 'isomers') return isoPage();
+  if (game === 'seek') return seekPage();
+  if (game === 'pka') return pkaPage();
+  if (game === 'memory') return memPage();
   const d = S.daily?.[today()];
   return `<h1>Play</h1>
     <div class="grid">
       <a class="tile" href="#/play/daily"><b>📅 Daily challenge</b><small>Five questions, the same for everyone today: reagents, a name and a drawing.${d ? ` Done today: ${d.score} / 5.` : ''} Streak: ${dailyStreak()} day${dailyStreak() === 1 ? '' : 's'}.</small></a>
       <a class="tile" href="#/play/rush"><b>⚡ Reagent Rush</b><small>60 seconds: match reagents to what they do. Best: ${S.best?.rush || 0}.</small></a>
       <a class="tile" href="#/play/match"><b>🧩 Reagent Match</b><small>Pair six reagents with their reactions against the clock. Best: ${S.best?.match ? S.best.match + ' s' : '–'}.</small></a>
+      <a class="tile" href="#/play/isomers"><b>🔍 Isomer Hunt</b><small>Draw every isomer of a formula: C₄H₁₀O has seven.</small></a>
+      <a class="tile" href="#/play/seek"><b>🕵️ Group Seek</b><small>Spot the functional groups hiding in real molecules. Best streak: ${S.best?.seek || 0}.</small></a>
+      <a class="tile" href="#/play/pka"><b>⚖️ pKa Duel</b><small>Two acids, one winner. Best streak: ${S.best?.pka || 0}.</small></a>
+      <a class="tile" href="#/play/memory"><b>🧠 Molecule Memory</b><small>Flip cards to match structures with names. Best: ${S.best?.memory ? S.best.memory + ' flips' : '–'}.</small></a>
+      <a class="tile" href="#/mech"><b>⤵ Arrow pushing</b><small>Drag electrons through real mechanisms, step by step.</small></a>
+      <a class="tile" href="#/rank"><b>⇅ Rank it</b><small>Order compounds by acidity, nucleophilicity, stability and more.</small></a>
       <a class="tile" href="#/draw"><b>✏️ Drawing drill</b><small>Read a name, draw the structure, get it checked.</small></a>
       <a class="tile" href="#/name"><b>🏷️ Naming drill</b><small>See a structure, type its name.</small></a>
     </div>
-    <h2>Badges</h2><div class="badges">${BADGES.map(([i, t, how, test]) => { let on = false; try { on = !!test(); } catch {} return `<div class="badge${on ? ' on' : ''}"><b>${i}</b>${esc(t)}<br><small class="muted">${esc(how)}</small></div>`; }).join('')}</div>`;
+    <h2>Badges: your periodic table</h2><p class="muted">Each badge is an element you discover. ${BADGES.filter(b => { try { return b[3](); } catch { return false; } }).length} of ${BADGES.length} found.</p>
+  <div class="ptable">${BADGES.map(([sym, t, how, test], i) => { let on = false; try { on = !!test(); } catch {} return `<div class="el${on ? ' on' : ''}" title="${esc(how)}"><span class="z">${i + 1}</span><b>${sym}</b><span class="nm">${esc(t)}</span><small>${esc(how)}</small></div>`; }).join('')}</div>`;
 };
-pages.play.after = ([game]) => (game === 'daily' ? dailyAfter : game === 'rush' ? rushAfter : game === 'match' ? matchAfter : () => {})();
+pages.play.after = ([game]) => ({ daily: dailyAfter, rush: rushAfter, match: matchAfter, isomers: isoAfter, seek: seekAfter, pka: pkaAfter, memory: memAfter }[game] || (() => {}))();
 
 // Daily: 3 reagent questions, 1 naming, 1 drawing, chosen by the date.
 let daily = null;
@@ -654,6 +727,266 @@ function matchAfter() {
   });
 }
 
+// ---- molecule games ----
+const PCPNG = n => `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(n)}/PNG?image_size=220x220`;
+const sub = f => f.replace(/\d+/g, d => [...d].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join(''));
+
+// Isomer Hunt: draw every constitutional isomer of a formula.
+let iso = null;
+function isoPage() {
+  if (!iso) {
+    return `<h1>🔍 Isomer Hunt</h1>${hySays('Same atoms, different connections. How many can you find?', 'wow', 60)}
+      <p>Pick a formula, then draw its constitutional isomers one at a time (rings count; cis/trans versions count as one). Each drawing is checked for the right formula and against the ones you've already found.</p>
+      <div class="grid">${fun.isomers.map(([f, n, lv]) => { const r = S.iso?.[f]; return `<button class="tile" data-f="${f}"><b>${sub(f)}</b><small>${n} isomers · ${lv}${r ? ` · best ${r.best}/${n}${r.all ? ' ✓' : ''}` : ''}</small></button>`; }).join('')}</div>`;
+  }
+  return `<h1>🔍 Isomer Hunt: ${sub(iso.f)}</h1><p>Found <b>${iso.found.length}</b> of ${iso.n}. ${iso.found.length === iso.n ? '🎉 All of them!' : ''}</p>
+    <div class="isofound">${iso.found.map(x => `<a href="#/mol/${encodeURIComponent('smiles:' + x.smi)}" target="_blank"><img src="${pngFor(x.smi)}" alt="Isomer you found" width="96" height="96"></a>`).join('')}${Array(iso.n - iso.found.length).fill('<span class="isoslot">?</span>').join('')}</div>
+    ${iso.found.length < iso.n ? `<div class="card"><div id="sk"></div><div class="row" style="margin-top:.5rem"><button class="pri" id="icheck">Check this isomer</button><span id="iform" class="tag"></span></div><div id="ifb"></div></div>` : ''}
+    <div class="row"><button id="iquit">${iso.found.length === iso.n ? 'Pick another formula' : 'Give up and pick another'}</button></div>`;
+}
+function isoAfter() {
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const [f, n] = fun.isomers.find(x => x[0] === b.dataset.f); iso = { f, n, found: [] }; show(); });
+  const q = $('#iquit'); if (q) q.onclick = () => { iso = null; show(); };
+  if (!$('#sk')) return;
+  const fb = $('#ifb');
+  let sk = null;
+  sk = createSketcher($('#sk'), () => { const f = sk?.formula?.(); const el = $('#iform'); if (el) el.textContent = f ? 'Your drawing: ' + sub(f) : ''; });
+  $('#icheck').onclick = async () => {
+    const f = sk.formula();
+    if (!f) { fb.innerHTML = '<p class="no">Draw one connected structure, with no atom over its usual number of bonds.</p>'; return; }
+    if (f !== iso.f) { fb.innerHTML = `<p class="no">That's ${sub(f)}, not ${sub(iso.f)}. Count your carbons and hydrogens.</p>`; return; }
+    fb.innerHTML = '<p class="muted">Checking…</p>';
+    const smi = sk.toSmiles(); let key;
+    try { key = await smilesKey(smi); } catch { fb.innerHTML = '<p class="err">Couldn\'t reach PubChem or NCI. Try again online.</p>'; return; }
+    if (!key) { fb.innerHTML = '<p class="no">That structure couldn\'t be read.</p>'; return; }
+    const k = key.slice(0, 14);
+    if (iso.found.some(x => x.k === k)) { fb.innerHTML = '<p class="no">You already found that one. It may just be drawn differently.</p>'; return; }
+    iso.found.push({ k, smi });
+    S.iso ||= {}; const r = S.iso[iso.f] ||= { best: 0 }; r.best = Math.max(r.best, iso.found.length); if (iso.found.length === iso.n) r.all = true; save();
+    toast(iso.found.length === iso.n ? '🎉 Every isomer found!' : '✓ New isomer');
+    show();
+  };
+}
+
+// Group Seek: which functional groups are hiding in this molecule?
+let seek = null;
+function seekPage() {
+  if (!seek || seek.over) {
+    return `<h1>🕵️ Group Seek</h1>${hySays('Functional groups love hiding in big molecules. Find every one.', 'peek', 64)}
+      <div class="card"><p>Each round shows a real molecule. Tick every functional group in it, then check. Get one wrong and the run ends.</p>
+      ${seek?.over ? `<p>Run: <b>${seek.score}</b> molecule${seek.score === 1 ? '' : 's'}${seek.best ? ' · new best!' : ` · best ${S.best?.seek || 0}`}</p>` : ''}
+      <button class="pri" id="sgo">${seek?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  const [name] = seek.q;
+  return `<h1>🕵️ Group Seek</h1><p>Streak: <b>${seek.score}</b></p><div class="card"><div class="seekrow"><img src="${PCPNG(name)}" alt="Structure of ${esc(name)}" width="220" height="220"><div>
+    <p><b style="text-transform:capitalize">${esc(name)}</b>: which groups are here?</p>
+    <div class="checks">${fun.groups.map(g => `<label><input type="checkbox" value="${esc(g)}"> ${esc(g)}</label>`).join('')}</div>
+    <button class="pri" id="scheck">Check</button><div id="sfb"></div></div></div></div>`;
+}
+function seekAfter() {
+  const go = $('#sgo');
+  if (go) { go.onclick = () => { seek = { score: 0, order: shuffle(fun.seek), i: 0 }; seek.q = seek.order[0]; show(); }; return; }
+  $('#scheck').onclick = () => {
+    if ($('#snext')) return;
+    const picked = [...app.querySelectorAll('.checks input:checked')].map(x => x.value), want = seek.q[1];
+    const ok = picked.length === want.length && want.every(g => picked.includes(g));
+    app.querySelectorAll('.checks label').forEach(l => { const v = l.querySelector('input').value, w = want.includes(v), p = picked.includes(v); l.className = w && p ? 'right' : w ? 'missed' : p ? 'wrong' : ''; });
+    $('#sfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Found them all.' : 'Not quite: green were right, orange you missed, red aren\'t there.'}</p><button class="pri" id="snext">${ok ? 'Next molecule' : 'See result'}</button>`;
+    $('#snext').onclick = () => {
+      if (ok) { seek.score++; seek.i = (seek.i + 1) % seek.order.length; seek.q = seek.order[seek.i]; }
+      else { seek.over = true; S.best ||= {}; seek.best = seek.score > (S.best.seek || 0); if (seek.best) S.best.seek = seek.score; save(); }
+      show();
+    };
+  };
+}
+
+// pKa Duel: tap the stronger acid.
+let duel = null;
+function duelQ() { let a, b; do { [a, b] = shuffle(fun.pka).slice(0, 2); } while (Math.abs(a[2] - b[2]) < 2); return [a, b]; }
+function pkaPage() {
+  if (!duel || duel.over) {
+    return `<h1>⚖️ pKa Duel</h1>${hySays('Lower pKa, stronger acid. The more stable the conjugate base, the happier the proton is to leave.', 'happy', 60)}
+      <div class="card"><p>Two compounds face off. Tap the stronger acid. One mistake ends the streak.</p>
+      ${duel?.over ? `<p>Streak: <b>${duel.score}</b>${duel.best ? ' · new best!' : ` · best ${S.best?.pka || 0}`}</p>` : ''}
+      <button class="pri" id="pgo">${duel?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  return `<h1>⚖️ pKa Duel</h1><p>Streak: <b>${duel.score}</b></p><div class="duel">${duel.q.map((c, i) => `<button data-d="${i}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></button>`).join('<span class="vs">vs</span>')}</div><div id="pfb"></div>`;
+}
+function pkaAfter() {
+  const go = $('#pgo');
+  if (go) { go.onclick = () => { duel = { score: 0, q: duelQ() }; show(); }; return; }
+  app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    if ($('#pnext')) return;
+    const [a, c] = duel.q, strong = a[2] < c[2] ? 0 : 1, ok = Number(b.dataset.d) === strong;
+    app.querySelectorAll('[data-d]').forEach((x, i) => { x.classList.add(i === strong ? 'right' : 'wrong'); x.querySelector('small').textContent += ` · pKa ≈ ${duel.q[i][2]}`; });
+    $('#pfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(duel.q[strong][1])} is stronger by about ${Math.round(Math.abs(a[2] - c[2]))} pKa units (a factor of 10${String(Math.round(Math.abs(a[2] - c[2]))).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}).</p><button class="pri" id="pnext">${ok ? 'Next duel' : 'See result'}</button>`;
+    $('#pnext').onclick = () => { if (ok) { duel.score++; duel.q = duelQ(); } else { duel.over = true; S.best ||= {}; duel.best = duel.score > (S.best.pka || 0); if (duel.best) S.best.pka = duel.score; save(); } show(); };
+    $('#pnext').focus();
+  });
+}
+
+// Molecule Memory: flip cards to match structures with names.
+let mem = null;
+function memPage() {
+  if (!mem || mem.over) {
+    return `<h1>🧠 Molecule Memory</h1><div class="card"><p>Twelve cards: six structures and their six names. Flip two at a time and find the pairs.</p>
+      ${mem?.over ? `<p>Cleared in <b>${mem.flips}</b> flips${mem.best ? ' · new best!' : ` · best ${S.best?.memory}`}</p>` : ''}
+      <button class="pri" id="mgo2">${mem?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  return `<h1>🧠 Molecule Memory</h1><p>Flips: <b>${mem.flips}</b> · pairs ${mem.got.size} / 6</p><div class="memgrid">${mem.cards.map((c, i) => `<button data-m="${i}" class="mem${mem.got.has(c.n) ? ' got' : ''}${mem.open.includes(i) ? ' open' : ''}"><span class="back">⌬</span><span class="face">${c.img ? `<img src="${PCPNG(c.n)}" alt="Structure card" width="110" height="110">` : esc(c.n)}</span></button>`).join('')}</div>`;
+}
+function memAfter() {
+  const go = $('#mgo2');
+  if (go) { go.onclick = () => { const ns = shuffle(fun.memory).slice(0, 6); mem = { cards: shuffle(ns.flatMap(n => [{ n, img: 1 }, { n }])), open: [], got: new Set(), flips: 0 }; show(); }; return; }
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.m);
+    if (mem.lock || mem.open.includes(i) || mem.got.has(mem.cards[i].n)) return;
+    mem.open.push(i); mem.flips++; b.classList.add('open');
+    if (mem.open.length === 2) {
+      const [x, y] = mem.open.map(k => mem.cards[k]);
+      if (x.n === y.n) { mem.got.add(x.n); mem.open = []; toast('✓ ' + x.n);
+        if (mem.got.size === 6) { mem.over = true; S.best ||= {}; mem.best = !S.best.memory || mem.flips < S.best.memory; if (mem.best) S.best.memory = mem.flips; save(); setTimeout(show, 700); return; }
+        setTimeout(show, 300);
+      } else { mem.lock = true; setTimeout(() => { mem.open = []; mem.lock = false; show(); }, 1100); }
+    }
+  });
+}
+
+// ---- mechanisms: drag the electrons ----
+let MECHS = null, RANKS = null;
+const getJSON = async (u, cache) => cache || (await fetch(u)).json();
+const mechDone = id => !!S.mech?.[id];
+let mcur = null; // { m, i, sim, solvedRaw, revealed }
+
+pages.mech = ([id]) => {
+  if (!MECHS) return `<h1>⤵ Arrow pushing</h1><p class="muted">Loading mechanisms…</p>`;
+  if (!id) {
+    const kinds = [...new Set(MECHS.map(m => m.kind))];
+    const done = MECHS.filter(m => mechDone(m.id)).length;
+    return `<h1>⤵ Arrow pushing</h1>
+      ${hySays('Electrons flow from where they are (a lone pair or a bond) to where they are wanted (an atom or between two atoms). Drag them!', 'wow', 64)}
+      <div class="card howto"><b>How it works</b><ol>
+        <li>Press on a <b>lone pair</b> (the pairs of dots) or on the middle of a <b>bond</b>, and drag.</li>
+        <li>Let go on an <b>atom</b> to make a new bond or put the pair on that atom, or on a <b>bond</b> to turn it into a double bond.</li>
+        <li>Draw every arrow for the step, then press <b>Check</b>. Tap an arrow to delete it.</li></ol>
+        <p class="muted">${done} of ${MECHS.length} mechanisms finished.</p></div>
+      ${kinds.map(k => `<h2>${esc(k)}</h2><div class="grid">${MECHS.filter(m => m.kind === k).map(m => `<a class="tile${mechDone(m.id) ? ' done' : ''}" href="#/mech/${m.id}"><b>${mechDone(m.id) ? '✓ ' : ''}${esc(m.title)}</b><small>${m.steps.filter(s => s.arrows.length).length} step${m.steps.filter(s => s.arrows.length).length > 1 ? 's' : ''} · ${esc(m.summary)}</small></a>`).join('')}</div>`).join('')}`;
+  }
+  const m = MECHS.find(x => x.id === id);
+  if (!m) return notFound();
+  if (mcur?.m !== m) mcur = { m, i: 0, revealed: false };
+  const st = m.steps[mcur.i], last = mcur.i === m.steps.length - 1, idx = MECHS.indexOf(m), next = MECHS[idx + 1];
+  const nArrows = st.arrows.length;
+  return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>
+    <div class="steps">${m.steps.map((_, k) => `<span class="${k < mcur.i ? 'done' : k === mcur.i ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${nArrows} arrow${nArrows > 1 ? 's' : ''}</span>` : ''}</p>
+      <div id="mech"></div>
+      ${nArrows ? `<div class="row"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      <div id="mfb" aria-live="polite"></div>`
+      : `<p class="ok">🎉 ${esc(m.summary)}</p>${hySays(mcur.revealed ? 'Try it again without peeking. Arrows stick better the second time.' : 'Nice pushing. Every mechanism is just these same few moves in a new order.', mcur.revealed ? 'happy' : 'wow', 56)}
+         <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
+    </div>`;
+};
+pages.mech.after = async ([id]) => {
+  if (!MECHS) { MECHS = await getJSON('data/mechanisms.json'); show(); return; }
+  if (!id || !mcur) return;
+  const m = mcur.m, st = m.steps[mcur.i];
+  const fb = $('#mfb');
+  const sim = createMech($('#mech'), st, {
+    onSolved: () => {
+      fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
+      $('#mnext').onclick = advance; $('#mnext').focus();
+    }
+  });
+  function advance() {
+    mcur.i++;
+    if (mcur.i === m.steps.length - 1 && !mcur.revealed) { S.mech ||= {}; S.mech[m.id] = today(); save(); }
+    show();
+  }
+  if (!$('#mcheck')) { const a = $('#magain'); if (a) a.onclick = () => { mcur = null; show(); }; return; }
+  $('#mcheck').onclick = () => {
+    const r = sim.check();
+    if (!r.wrong && !r.missing) return;
+    const bits = [];
+    if (r.right) bits.push(`${r.right} right`);
+    if (r.wrong) bits.push(`${r.wrong} wrong (red)`);
+    if (r.missing) bits.push(`${r.missing} still missing`);
+    fb.innerHTML = `<p class="no">${bits.join(', ')}. ${r.wrong ? 'Tap a red arrow to remove it.' : ''}</p>`;
+  };
+  $('#mhint').onclick = () => {
+    const h = sim.hint();
+    fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}. Where do those electrons want to go?</p>` : '<p class="muted">Every arrow is there. Press Check.</p>';
+  };
+  $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
+  $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
+  $('#mshow').onclick = () => {
+    mcur.revealed = true; sim.reveal();
+    fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
+    $('#mnext').onclick = advance;
+  };
+};
+
+// ---- ranking drills ----
+let rk = null; // { list, i, order:[], checked }
+const rankCats = () => [...new Set(RANKS.map(x => x.cat))];
+pages.rank = ([cat]) => {
+  if (!RANKS) return `<h1>⇅ Rank it</h1><p class="muted">Loading…</p>`;
+  if (!cat) {
+    return `<h1>⇅ Rank it</h1>${hySays('Acidity, nucleophilicity, carbocation stability… these trends run all of organic chemistry. Put them in order!', 'happy', 64)}
+      <div class="card"><p>Tap the compounds in order, from the one that has <b>the most</b> of the property to the one with the least. Tap a placed item to take it back.</p>
+      <p class="muted">${Object.values(S.rank || {}).filter(Boolean).length} of ${RANKS.length} sets right on the first try.</p>
+      <a class="btn pri" href="#/rank/all">Mixed practice</a></div>
+      <div class="grid">${rankCats().map(c => { const sets = RANKS.filter(x => x.cat === c), ok = sets.filter(x => S.rank?.[x.id]).length;
+        return `<a class="tile" href="#/rank/${encodeURIComponent(c)}"><b>${esc(c)}</b><small>${ok} / ${sets.length} mastered</small><div class="bar"><i style="width:${(100 * ok / sets.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>`;
+  }
+  const c = decodeURIComponent(cat);
+  if (!rk || rk.cat !== c) {
+    const pool = c === 'all' ? RANKS : RANKS.filter(x => x.cat === c);
+    if (!pool.length) return notFound();
+    // Unmastered sets first, each group shuffled.
+    rk = { cat: c, list: [...shuffle(pool.filter(x => !S.rank?.[x.id])), ...shuffle(pool.filter(x => S.rank?.[x.id]))], i: 0, score: 0 };
+  }
+  if (rk.i >= rk.list.length) {
+    return `<h1>⇅ ${esc(c === 'all' ? 'Mixed practice' : c)}</h1>${hySays(`You ranked ${rk.score} of ${rk.list.length} sets right on the first try.`, rk.score === rk.list.length ? 'wow' : 'happy', 64)}
+      <div class="row"><button class="pri" id="ragain">Go again</button><a class="btn" href="#/rank">All categories</a></div>`;
+  }
+  const set = rk.list[rk.i];
+  if (!rk.cur || rk.cur.id !== set.id) rk.cur = { id: set.id, shown: shuffle(set.items.map((x, k) => ({ ...x, k }))), order: [], checked: false, tries: 0 };
+  const cur = rk.cur;
+  return `<p class="crumbs"><a href="#/rank">Rank it</a> · ${esc(set.cat)} · ${rk.i + 1} of ${rk.list.length}</p>
+    <h1 class="rq">${esc(set.q)}</h1>
+    <div class="rankwrap"><div><h3>Choices</h3><div class="rpool">${cur.shown.map(it => cur.order.includes(it.k) ? '' : `<button data-rk="${it.k}">${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>'}</div></div>
+    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder">${cur.order.map((k, pos) => { const it = set.items[k]; const st = cur.checked ? (k === pos ? 'right' : 'wrong') : '';
+      return `<li><button data-rb="${k}" class="${st}">${esc(it[0])}${cur.checked && it[1] ? `<small>${esc(it[1])}</small>` : ''}</button></li>`; }).join('')}${Array(set.items.length - cur.order.length).fill('<li class="slot"></li>').join('')}</ol></div></div>
+    <div class="row"><button class="pri" id="rcheck" ${cur.order.length < set.items.length || cur.checked ? 'disabled' : ''}>Check</button>${cur.checked ? '' : '<button id="rreset">Reset</button>'}</div>
+    <div id="rfb">${cur.checked ? rankFeedback(set, cur) : ''}</div>`;
+};
+function rankFeedback(set, cur) {
+  const ok = cur.order.every((k, pos) => k === pos);
+  return `<div class="card"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Exactly right.' : `Not quite: ${cur.order.filter((k, p) => k === p).length} of ${set.items.length} in the right place.`}</p>
+    ${ok ? '' : `<p><b>Correct order:</b></p><ol class="rcorrect">${set.items.map(it => `<li>${esc(it[0])}${it[1] ? ` <small class="muted">${esc(it[1])}</small>` : ''}</li>`).join('')}</ol>`}
+    <p>${esc(set.why)}</p>
+    <div class="row">${ok ? '' : '<button id="rretry">Try again</button>'}<button class="pri" id="rnext">Next →</button></div></div>`;
+}
+pages.rank.after = async ([cat]) => {
+  if (!RANKS) { RANKS = await getJSON('data/rankings.json'); show(); return; }
+  if (!cat) return;
+  const a = $('#ragain'); if (a) { a.onclick = () => { rk = null; show(); }; return; }
+  const set = rk.list[rk.i], cur = rk.cur;
+  app.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { cur.order.push(Number(b.dataset.rk)); show(); });
+  app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { if (cur.checked) return; cur.order = cur.order.filter(k => k !== Number(b.dataset.rb)); show(); });
+  const r = $('#rreset'); if (r) r.onclick = () => { cur.order = []; show(); };
+  $('#rcheck').onclick = () => {
+    cur.checked = true; cur.tries++;
+    const ok = cur.order.every((k, pos) => k === pos);
+    S.rank ||= {};
+    if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); }
+    show();
+  };
+  const rt = $('#rretry'); if (rt) rt.onclick = () => { cur.checked = false; cur.order = []; show(); };
+  const n = $('#rnext'); if (n) { n.onclick = () => { rk.i++; rk.cur = null; show(); }; n.focus(); }
+};
+
 // ---- flags ----
 function flagButton(where) { return `<span class="flagwrap"><button class="link" data-flag="${esc(where)}">Flag a mistake</button></span>`; }
 document.addEventListener('click', e => {
@@ -667,7 +1000,7 @@ document.addEventListener('click', e => {
 });
 
 // ---- router ----
-const notFound = () => `<h1>Not found</h1><p><a href="#/">Back to topics</a></p>`;
+const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
 async function show() {
@@ -678,10 +1011,10 @@ async function show() {
   app.innerHTML = await page(args);
   document.querySelectorAll('.top nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href').replace(/^#\/?/, '') === name));
   const titles = { '': '', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    reagents: 'Reagents', stats: 'Stats', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Hydride & Seek';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; if (!location.hash.startsWith('#/play/isomers')) iso = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 loadData().then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p class="err">Couldn't load the study guide (${esc(e.message)}).</p>`; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
