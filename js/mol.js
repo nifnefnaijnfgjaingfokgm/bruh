@@ -1,0 +1,102 @@
+// Name → structure → 3D.
+// 1. PubChem name lookup (common, trade and many systematic names).
+// 2. If PubChem doesn't know the name, OPSIN parses it as an IUPAC name into SMILES,
+//    and PubChem is asked for that exact structure.
+// Only the typed name (or the SMILES OPSIN returns) is sent; nothing about the learner.
+import { esc } from './md.js';
+
+const PC = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug';
+const OPSIN = 'https://www.ebi.ac.uk/opsin/ws/';
+const NCI = 'https://cactus.nci.nih.gov/chemical/structure/';
+const CACHE ='hydride-seek-mol';
+
+const cache = (() => { try { return JSON.parse(sessionStorage.getItem(CACHE)) || {}; } catch { return {}; } })();
+const keep = () => { try { sessionStorage.setItem(CACHE, JSON.stringify(cache)); } catch {} };
+
+async function json(url, opt) {
+  const r = await fetch(url, opt);
+  if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+
+async function cidByName(name) {
+  try {
+    const d = await json(`${PC}/compound/name/${encodeURIComponent(name)}/cids/JSON`);
+    return d.IdentifierList?.CID?.[0] || null;
+  } catch (e) { if (e.status === 404 || e.status === 400) return null; throw e; }
+}
+
+async function cidBySmiles(smiles) {
+  try {
+    const d = await json(`${PC}/compound/smiles/cids/JSON`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'smiles=' + encodeURIComponent(smiles)
+    });
+    const cid = d.IdentifierList?.CID?.[0];
+    return cid && cid > 0 ? cid : null;
+  } catch (e) { if (e.status === 404 || e.status === 400) return null; throw e; }
+}
+
+async function opsin(name) {
+  try {
+    const d = await json(OPSIN + encodeURIComponent(name) + '.json');
+    return d.status === 'SUCCESS' || d.status === 'WARNING' ? d.smiles : null;
+  } catch { return null; }
+}
+
+async function sdf(cid) {
+  for (const type of ['3d', '2d']) {
+    const r = await fetch(`${PC}/compound/cid/${cid}/SDF?record_type=${type}`);
+    if (r.ok) return { sdf: await r.text(), dim: type };
+  }
+  throw new Error('no structure file');
+}
+
+export async function lookup(name) {
+  name = name.trim();
+  const key = name.toLowerCase();
+  if (cache[key]) return cache[key];
+  let how = 'PubChem name match', smiles = null;
+  let cid = await cidByName(name);
+  if (!cid) {
+    smiles = await opsin(name);
+    if (!smiles) return null;
+    how = 'read as an IUPAC name by OPSIN, then matched in PubChem';
+    cid = await cidBySmiles(smiles);
+    if (!cid) {
+      // A structure PubChem has never seen: build its 3D model with the NCI/CADD resolver.
+      const enc = encodeURIComponent(smiles);
+      const r = await fetch(`${NCI}${enc}/file?format=sdf&get3d=true`);
+      const text = r.ok ? await r.text() : '';
+      const res = { name, smiles, title: name, how: 'read as an IUPAC name by OPSIN; 3D model built by the NCI/CADD resolver (PubChem has no record of it)',
+        img: `${NCI}${enc}/image`, ...(/M {2}END/.test(text) ? { sdf: text, dim: '3d' } : {}) };
+      cache[key] = res; keep();
+      return res;
+    }
+  }
+  const [p, s] = await Promise.all([
+    json(`${PC}/compound/cid/${cid}/property/Title,IUPACName,MolecularFormula,MolecularWeight,SMILES/JSON`).then(d => d.PropertyTable.Properties[0]),
+    sdf(cid)
+  ]);
+  const res = { name, cid, how, img: `${PC}/compound/cid/${cid}/PNG?image_size=300x300`, title: p.Title, iupac: p.IUPACName, formula: p.MolecularFormula, mw: p.MolecularWeight, smiles: p.SMILES || smiles, ...s };
+  cache[key] = res; keep();
+  return res;
+}
+
+// Formula with subscripts: C4H10O → C₄H₁₀O
+export const formula = f => esc(f || '').replace(/\d+/g, d => [...d].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join(''));
+
+let libP;
+export const load3D = () => libP ??= new Promise((ok, no) => {
+  if (window.$3Dmol) return ok(window.$3Dmol);
+  const s = document.createElement('script');
+  s.src = 'vendor/3Dmol-min.js';
+  s.onload = () => ok(window.$3Dmol); s.onerror = () => { libP = null; no(new Error('viewer failed to load')); };
+  document.head.append(s);
+});
+
+export const STYLES = {
+  stick: { stick: { radius: 0.16 } },
+  ball: { stick: { radius: 0.14 }, sphere: { scale: 0.28 } },
+  fill: { sphere: { scale: 1 } }
+};

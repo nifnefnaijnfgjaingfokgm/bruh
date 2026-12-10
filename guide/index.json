@@ -1,0 +1,702 @@
+{
+  "title": "Organic chemistry study guide",
+  "schema_version": 1,
+  "modules": [
+    "Foundations",
+    "Reaction toolkit",
+    "Structure determination",
+    "Conjugation and aromaticity",
+    "Carbonyl and nitrogen chemistry",
+    "Biomolecules and materials"
+  ],
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "electrons-and-bonds",
+      "title": "Electrons, bonds and molecular properties",
+      "module": "Foundations",
+      "markdown": "chapters/01-electrons-and-bonds.md",
+      "prerequisites": [],
+      "objective": "Use the electron count and geometry of a molecule to explain its shape, polarity, and intermolecular attractions.",
+      "takeaways": [
+        "Draw a plausible Lewis structure by counting valence electrons, arranging the atoms, and filling octets where applicable. Formal charge equals valence electrons minus nonbonding electrons minus half the bonding electrons.",
+        "Assign hybridization from the local electron arrangement. Four, three, and two electron domains often correspond to sp³, sp², and sp, respectively. A π bond comes from sideways overlap of unhybridized orbitals.",
+        "Use the vector sum of bond dipoles to decide whether the whole molecule is polar. Recognize when hydrogen bonding, dipole interactions, and dispersion matter for physical properties.",
+        "Read a bond-line drawing as a carbon skeleton with implied carbon hydrogens. Show heteroatoms and the hydrogens attached to them explicitly where needed."
+      ],
+      "questions": [
+        {
+          "prompt": "Why does carbon dioxide have a zero net dipole even though its C=O bonds are polar?",
+          "answer": "The molecule is linear. Its two equal bond dipoles point in opposite directions and cancel."
+        },
+        {
+          "prompt": "What is the formal charge on oxygen in CH₃O⁻?",
+          "answer": "Oxygen has six valence electrons, six nonbonding electrons, and one bond. Its formal charge is −1."
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "slug": "molecular-representations",
+      "title": "Molecular representations",
+      "module": "Foundations",
+      "markdown": "chapters/02-molecular-representations.md",
+      "prerequisites": [
+        1
+      ],
+      "objective": "Translate between molecular drawings and predict where charge or π electrons can be shared.",
+      "takeaways": [
+        "Compare connectivity before deciding whether two drawings represent the same compound. Constitutional isomers have the same molecular formula and different connectivity.",
+        "Move lone pairs or π electrons when drawing resonance contributors. Keep the atom framework and total charge fixed, and check valence after each arrow.",
+        "Rank contributors using octets, charge separation, and electronegativity. Equivalent contributors describe symmetric sharing of charge.",
+        "Apply the degree of unsaturation as a structure check when a formula is available. Each ring or double bond contributes one unit and each triple bond contributes two.",
+        "Translate Lewis, condensed, bond-line, and wedge–dash structures. Decide whether a lone pair is localized or participates in an adjoining π system."
+      ],
+      "questions": [
+        {
+          "prompt": "How many degrees of unsaturation are in C₅H₈?",
+          "answer": "Two. The saturated acyclic reference is C₅H₁₂ and the formula has four fewer hydrogens."
+        },
+        {
+          "prompt": "Why do the two oxygen atoms in acetate have equivalent C–O bonds?",
+          "answer": "The two equivalent major contributors place the negative charge on opposite oxygen atoms. The actual ion shares that charge and has equal intermediate bond orders."
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "acids-and-bases",
+      "title": "Acids and bases",
+      "module": "Foundations",
+      "markdown": "chapters/03-acids-and-bases.md",
+      "prerequisites": [
+        1,
+        2
+      ],
+      "objective": "Use pKₐ and conjugate-base stability to predict proton-transfer equilibria.",
+      "takeaways": [
+        "Identify Brønsted acids and bases by proton donation and acceptance. Identify Lewis acids and bases by electron-pair acceptance and donation.",
+        "Compare the pKₐ values of the acid on each side. Equilibrium favors the side with the higher-pKₐ acid. A difference of one pKₐ unit corresponds to a tenfold equilibrium factor under comparable conditions.",
+        "Explain acidity through the atom bearing charge, resonance, induction, and the orbital holding the electrons. Compare structurally analogous sites before isolating one effect.",
+        "When selecting a base for a synthesis, compare its conjugate acid with the proton you want to remove and check which other sites or reactions can compete."
+      ],
+      "questions": [
+        {
+          "prompt": "Estimate K for HA + B⁻ ⇌ A⁻ + HB when pKₐ(HA) is 5 and pKₐ(HB) is 10.",
+          "answer": "K is about 10⁵ toward the products under the usual pKₐ approximation."
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "slug": "alkanes-and-cycloalkanes",
+      "title": "Alkanes and cycloalkanes",
+      "module": "Foundations",
+      "markdown": "chapters/04-alkanes-and-cycloalkanes.md",
+      "prerequisites": [
+        1,
+        2
+      ],
+      "objective": "Use naming, Newman projections, and cyclohexane chairs to reason about conformational energy.",
+      "takeaways": [
+        "Name simple alkanes and cycloalkanes by identifying the parent and assigning locants to substituents. Separately identify ring cis/trans relationships.",
+        "Use a Newman projection to look down one bond. Staggered conformers usually avoid torsional strain, and anti often reduces steric interactions for two large groups.",
+        "Distinguish angle strain, torsional strain, and steric interactions. Cyclohexane adopts a chair that minimizes angle and torsional strain.",
+        "A chair flip exchanges axial and equatorial positions while preserving each substituent's up or down designation. Compare 1,3-diaxial interactions to predict the favored chair."
+      ],
+      "questions": [
+        {
+          "prompt": "What changes when axial-up methylcyclohexane flips its chair?",
+          "answer": "The methyl group becomes equatorial-up. That conformer is usually favored because it avoids the methyl group's 1,3-diaxial interactions."
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "slug": "stereoisomerism",
+      "title": "Stereoisomerism",
+      "module": "Foundations",
+      "markdown": "chapters/05-stereoisomerism.md",
+      "prerequisites": [
+        2,
+        4
+      ],
+      "objective": "Determine configuration and classify how two structures are related in three dimensions.",
+      "takeaways": [
+        "Assign Cahn–Ingold–Prelog priorities by atomic number at the first point of difference. Treat a multiple bond with the corresponding duplicate atoms for priority comparisons.",
+        "With priority four pointing away, 1→2→3 clockwise is R and counterclockwise is S. Reverse the observed result if group four points toward you.",
+        "Enantiomers are nonsuperimposable mirror images. Diastereomers are stereoisomers outside that relationship. A meso structure has stereocenters and is achiral.",
+        "Assign alkene E/Z by comparing the higher-priority group at each end. Use E for opposite sides and Z for the same side."
+      ],
+      "questions": [
+        {
+          "prompt": "Two molecules have the same connectivity and two stereocenters. One is (R,R), the other (R,S). How are they related if the configurations represent distinct structures?",
+          "answer": "They are diastereomers. One stereocenter is retained and the other is inverted."
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "slug": "reactions-and-arrows",
+      "title": "Chemical reactions and curved arrows",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/06-reactions-and-arrows.md",
+      "prerequisites": [
+        2,
+        3,
+        5
+      ],
+      "objective": "Turn a reaction drawing into an electron-flow argument and an energy diagram.",
+      "takeaways": [
+        "Begin a full curved arrow at an electron pair or bond and end it at the atom or bond receiving the pair. Single-electron arrows have a single barb.",
+        "Spot common elementary moves such as proton transfer, nucleophilic attack, loss of a leaving group, and rearrangement. Track formal charge after each move.",
+        "Distinguish a transition state at an energy maximum from an intermediate at an energy minimum. Compare barriers measured from the preceding minimum when interpreting a multistep diagram.",
+        "Use thermodynamics for the equilibrium composition and kinetics for rates or product ratios under kinetic control. Catalysts provide a lower-barrier pathway."
+      ],
+      "questions": [
+        {
+          "prompt": "An energy diagram contains two maxima separated by a minimum. What does that middle minimum represent?",
+          "answer": "It represents a reaction intermediate formed in the first step and consumed in the second step."
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "slug": "substitution-and-elimination",
+      "title": "Alkyl halides, substitution and elimination",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/07-substitution-and-elimination.md",
+      "prerequisites": [
+        3,
+        5,
+        6
+      ],
+      "objective": "Predict the dominant SN1, SN2, E1, or E2 pathway by combining substrate, reagent, and conditions.",
+      "takeaways": [
+        "SN2 is usually favored by methyl or unhindered primary substrates and strong nucleophiles. It proceeds by backside attack with inversion at the reacting stereocenter.",
+        "SN1 and E1 share a carbocation intermediate when the substrate and conditions favor ionization. Rearrangements can occur. Products may include substitution and elimination.",
+        "E2 needs a base and a suitable β-hydrogen. Look for an anti-periplanar C–H and C–leaving group arrangement. On a chair this often means trans-diaxial geometry.",
+        "With a secondary substrate, compare nucleophilicity, basicity, steric bulk, and solvent. Bulky bases can favor a less substituted alkene, while geometric constraints can rule out specific products."
+      ],
+      "questions": [
+        {
+          "prompt": "Which pathway is most plausible for a methyl bromide with a strong unhindered nucleophile?",
+          "answer": "SN2. The methyl center is accessible and there is no β-carbon for elimination."
+        },
+        {
+          "prompt": "Why can a ring flip be needed before cyclohexyl E2?",
+          "answer": "It may bring the leaving group into an axial position with a neighboring axial hydrogen oriented anti to it."
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "slug": "alkene-reactions",
+      "title": "Reactions of alkenes",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/08-alkene-reactions.md",
+      "prerequisites": [
+        5,
+        6,
+        7
+      ],
+      "objective": "Predict alkene addition and oxidation products by tracking regiochemistry, stereochemistry, and intermediate structure.",
+      "takeaways": [
+        "Acidic hydration typically gives Markovnikov addition and can rearrange through a carbocation. Oxymercuration–demercuration gives Markovnikov hydration while avoiding a free rearranging carbocation.",
+        "Hydroboration–oxidation gives anti-Markovnikov hydration with syn addition in the hydroboration step. Catalytic hydrogenation adds hydrogen to the π bond from the same catalyst surface.",
+        "A bridged halonium intermediate explains the usual anti addition in halogenation and halohydrin formation. In a typical halohydrin the hydroxyl group goes to the more substituted carbon.",
+        "Predict syn dihydroxylation when both OH groups are delivered to the same face. Distinguish addition from C=C cleavage. For ozonolysis, draw a carbonyl group on each former alkene carbon, then account for the workup."
+      ],
+      "questions": [
+        {
+          "prompt": "What alcohol is formed by hydroboration–oxidation of propene?",
+          "answer": "1-Propanol. The hydroxyl group ends up at the less substituted carbon."
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "slug": "alkynes",
+      "title": "Alkynes",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/09-alkynes.md",
+      "prerequisites": [
+        3,
+        7,
+        8
+      ],
+      "objective": "Use the triple bond both as an addition site and as a way to form a C–C bond.",
+      "takeaways": [
+        "A terminal alkyne proton is more acidic than a typical vinylic or alkyl proton. A sufficiently strong base forms an acetylide.",
+        "An acetylide can add carbon atoms through SN2 alkylation with a compatible unhindered electrophile. Secondary and tertiary substrates can compete strongly through elimination.",
+        "Complete hydrogenation gives an alkane. A poisoned catalyst can stop at a cis alkene, while a dissolving-metal reduction typically gives a trans alkene from an internal alkyne.",
+        "Hydration initially produces an enol that usually tautomerizes to a carbonyl compound. A terminal alkyne gives a methyl ketone by typical mercuric hydration and an aldehyde by appropriate hydroboration–oxidation."
+      ],
+      "questions": [
+        {
+          "prompt": "What is the carbonyl product of hydroboration–oxidation of 1-butyne?",
+          "answer": "Butanal. Anti-Markovnikov hydration gives a terminal enol, which tautomerizes to the aldehyde."
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "slug": "radical-reactions",
+      "title": "Radical reactions",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/10-radical-reactions.md",
+      "prerequisites": [
+        6,
+        8
+      ],
+      "objective": "Recognize radical steps and explain product selectivity from the competition between pathways.",
+      "takeaways": [
+        "Write initiation, propagation, and termination separately. In a self-sustaining chain, propagation consumes a radical and forms another radical.",
+        "Track one electron with fishhook arrows. Check which bond is broken homolytically and where the new unpaired electron resides.",
+        "Compare radical stabilization, the number of equivalent reactive sites, and the reaction's selectivity. Bromination is generally more selective than chlorination in alkane halogenation.",
+        "In the usual organic chemistry treatment, peroxide-promoted HBr addition is a radical route to anti-Markovnikov bromoalkanes. The same shortcut does not generalize to all hydrogen halides."
+      ],
+      "questions": [
+        {
+          "prompt": "What makes a step a termination step?",
+          "answer": "Radicals are consumed without producing a new radical to carry the chain."
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "slug": "synthesis",
+      "title": "Multistep synthesis",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/11-synthesis.md",
+      "prerequisites": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "objective": "Plan backward from the structure you need and test each step in the forward direction.",
+      "takeaways": [
+        "Mark the carbon skeleton, functional groups, stereochemistry, and bonds to form. Decide early whether a step must build a C–C bond or change an existing functional group.",
+        "Work backward to a plausible precursor and state the corresponding forward reaction. Check substitution patterns, competing sites, and the effect of each reagent on existing groups.",
+        "Use the reaction families from earlier chapters as a connected map. Compare routes by how many selectivity or compatibility problems they introduce.",
+        "Before accepting a route, draw each intermediate and verify carbon count, regioisomer, stereoisomer, and oxidation state. If routes are comparable, compare step count, waste, and the severity of the conditions."
+      ],
+      "questions": [
+        {
+          "prompt": "Give a one-step route from propene to 1-propanol and explain why ordinary acidic hydration gives a different product.",
+          "answer": "Use hydroboration–oxidation for terminal hydroxyl placement. Acidic hydration favors the more substituted alcohol, 2-propanol."
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "slug": "alcohols-and-phenols",
+      "title": "Alcohols and phenols",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/12-alcohols-and-phenols.md",
+      "prerequisites": [
+        3,
+        7,
+        8,
+        11
+      ],
+      "objective": "Classify alcohols and phenols and choose reactions based on their acidity and the carbon attached to oxygen.",
+      "takeaways": [
+        "Distinguish primary, secondary, and tertiary alcohols using the carbon bonded to OH. Resonance stabilization of phenoxide helps explain why phenols are more acidic than ordinary alcohols.",
+        "Ordinary hydroxide is a poor leaving group for substitution at carbon. Protonation or conversion to a suitable derivative can activate the site. Check the mechanism before assigning stereochemistry.",
+        "Oxidation of a primary alcohol can stop at an aldehyde or reach a carboxylic acid depending on conditions. Secondary alcohols typically give ketones.",
+        "Dehydration forms an alkene. Compare available β-hydrogens, alkene stability, and possible rearrangement for the mechanism in use."
+      ],
+      "questions": [
+        {
+          "prompt": "Which oxidation product is expected from 2-butanol under ordinary alcohol oxidation?",
+          "answer": "2-Butanone. The carbon bearing OH is secondary."
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "slug": "ethers-epoxides-and-sulfur",
+      "title": "Ethers, epoxides, thiols and sulfides",
+      "module": "Reaction toolkit",
+      "markdown": "chapters/13-ethers-epoxides-and-sulfur.md",
+      "prerequisites": [
+        3,
+        7,
+        8,
+        12
+      ],
+      "objective": "Connect ether synthesis and epoxide opening to substitution, leaving groups, and ring strain.",
+      "takeaways": [
+        "In a Williamson ether synthesis, pair an alkoxide with a suitable SN2 electrophile, usually methyl or primary. Choose which partner bears the leaving group to avoid competing elimination.",
+        "Epoxides are strained cyclic ethers. Under basic conditions nucleophiles usually attack the less hindered epoxide carbon. Under acid activation the more substituted carbon often gains more electrophilic character.",
+        "Ring opening gives backside attack at the attacked carbon. Show inversion there, and track which carbon retains the original epoxide oxygen.",
+        "Compare sulfur and oxygen analogues. Thiolates are useful nucleophiles, oxidation can couple thiols to disulfides, and sulfide oxidation can give sulfoxides or sulfones."
+      ],
+      "questions": [
+        {
+          "prompt": "Where does methoxide usually attack in basic opening of propylene oxide?",
+          "answer": "At the less substituted epoxide carbon. The ring oxygen remains attached to the more substituted carbon and becomes an OH group after protonation."
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "slug": "ir-and-mass-spectrometry",
+      "title": "Infrared spectroscopy and mass spectrometry",
+      "module": "Structure determination",
+      "markdown": "chapters/14-ir-and-mass-spectrometry.md",
+      "prerequisites": [
+        1,
+        2,
+        12
+      ],
+      "objective": "Combine a molecular mass or formula with IR signals to narrow the functional groups in a structure.",
+      "takeaways": [
+        "IR absorption depends on a change in dipole during a vibration. Use approximate diagnostic regions and peak shape together. A common carbonyl is near 1700 cm⁻¹ and an alcohol O–H is often broad around 3200–3600 cm⁻¹.",
+        "The molecular ion in electron-ionization mass spectrometry gives the molecular mass if visible. The base peak is the most intense ion and can be a fragment.",
+        "Check isotope patterns. A single chlorine gives an M to M+2 intensity ratio near 3:1, and a single bromine gives a ratio near 1:1.",
+        "Combine molecular formula, unsaturation, IR, and credible fragment ions. Use NMR to discriminate among structures compatible with the same functional groups."
+      ],
+      "questions": [
+        {
+          "prompt": "A molecular-ion cluster has M and M+2 peaks of nearly equal height. Which common halogen does that suggest?",
+          "answer": "One bromine atom. Its two abundant isotopes have similar natural abundances."
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "slug": "nmr",
+      "title": "Nuclear magnetic resonance spectroscopy",
+      "module": "Structure determination",
+      "markdown": "chapters/15-nmr.md",
+      "prerequisites": [
+        2,
+        4,
+        5,
+        14
+      ],
+      "objective": "Use NMR signal count, shifts, integration, splitting and connectivity to build and test a structure.",
+      "takeaways": [
+        "Start with symmetry and count distinct proton or carbon environments. Compare chemical shifts with the expected electronic surroundings.",
+        "In a typical proton spectrum, integration gives relative proton counts. For simple first-order coupling to n equivalent neighboring protons, expect n+1 lines. Overlap, exchange and nonequivalent neighbors can complicate that pattern.",
+        "Use coupling constants to pair coupled signals and compare the measured splitting pattern with the proposed neighbors. Routine proton-decoupled ¹³C spectra are useful for counting environments and assigning carbon types by shift.",
+        "Test the whole spectrum against the formula, unsaturation and IR. Each assigned signal should have a plausible shift, integral and connectivity."
+      ],
+      "questions": [
+        {
+          "prompt": "What simple ¹H NMR pattern is expected for the ethyl fragment –CH₂CH₃ when it is isolated from additional couplings?",
+          "answer": "A 2H quartet for CH₂ and a 3H triplet for CH₃. They share the same coupling constant."
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "slug": "conjugation-and-pericyclic-reactions",
+      "title": "Conjugated π systems and pericyclic reactions",
+      "module": "Conjugation and aromaticity",
+      "markdown": "chapters/16-conjugation-and-pericyclic-reactions.md",
+      "prerequisites": [
+        2,
+        5,
+        8
+      ],
+      "objective": "Link continuous orbital overlap to delocalization, conjugated-diene addition, and concerted reaction outcomes.",
+      "takeaways": [
+        "Conjugation requires a continuous chain of overlapping p orbitals. It can stabilize allylic ions or radicals and changes the reactivity of conjugated dienes.",
+        "Draw the allylic cation contributors after protonation of a conjugated diene to locate the 1,2- and 1,4-addition sites. Which product dominates can depend on barriers, stability and conditions.",
+        "A Diels–Alder reaction forms a six-membered ring from a 4π diene and a 2π dienophile. The diene must be able to adopt an s-cis conformation, and relative stereochemistry is carried into the product.",
+        "For a pericyclic reaction, track the electron count and orbital symmetry as well as the bonds changed. Distinguish cycloadditions, electrocyclic reactions and sigmatropic rearrangements."
+      ],
+      "questions": [
+        {
+          "prompt": "Why does a conjugated diene locked in an s-trans geometry react poorly in a typical Diels–Alder reaction?",
+          "answer": "Its diene termini cannot approach the dienophile simultaneously in the geometry required to form both new bonds."
+        }
+      ]
+    },
+    {
+      "number": 17,
+      "slug": "aromaticity",
+      "title": "Aromatic compounds",
+      "module": "Conjugation and aromaticity",
+      "markdown": "chapters/17-aromaticity.md",
+      "prerequisites": [
+        2,
+        16
+      ],
+      "objective": "Classify a ring by geometry, orbital connectivity and π-electron count.",
+      "takeaways": [
+        "A typical aromatic system is cyclic, planar, continuously conjugated and has 4n+2 π electrons. A planar fully conjugated 4n system is antiaromatic, while losing planarity or conjugation can make a ring nonaromatic.",
+        "Count only electrons in orbitals participating around the ring. A pyrrole-type lone pair contributes two electrons and a pyridine-type lone pair lies in an in-plane orbital.",
+        "Charged rings can be aromatic if every ring atom has a usable p orbital and the count fits. Draw the contributor that shows how the charge enters the conjugated system.",
+        "Use aromaticity to explain stability and why aromatic systems often undergo substitution that restores their π framework."
+      ],
+      "questions": [
+        {
+          "prompt": "Why is cyclopentadienyl anion aromatic?",
+          "answer": "Its five ring carbons can provide a continuous p system, and two π bonds plus the anionic lone pair give six π electrons."
+        }
+      ]
+    },
+    {
+      "number": 18,
+      "slug": "aromatic-substitution",
+      "title": "Aromatic substitution reactions",
+      "module": "Conjugation and aromaticity",
+      "markdown": "chapters/18-aromatic-substitution.md",
+      "prerequisites": [
+        6,
+        16,
+        17
+      ],
+      "objective": "Predict aromatic substitution positions and organize routes that install more than one ring substituent.",
+      "takeaways": [
+        "In electrophilic aromatic substitution, attack creates an arenium ion and deprotonation restores aromaticity. Compare the intermediate stabilization for ortho, meta and para attack.",
+        "Electron-donating groups generally activate the ring and direct ortho/para. Strongly electron-withdrawing groups generally deactivate the ring and direct meta.",
+        "Halogens are a common exception to the activation/directing correlation. They deactivate while directing ortho/para.",
+        "Plan multisubstituted products using the order of installation and available sites. In typical addition–elimination nucleophilic aromatic substitution, an electron-withdrawing group ortho or para to the leaving group stabilizes the anionic intermediate."
+      ],
+      "questions": [
+        {
+          "prompt": "Where does methoxy direct electrophilic aromatic substitution on anisole?",
+          "answer": "To ortho and para positions. Lone-pair donation stabilizes the relevant intermediates, and steric effects may influence the product ratio."
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "slug": "aldehydes-and-ketones",
+      "title": "Aldehydes and ketones",
+      "module": "Carbonyl and nitrogen chemistry",
+      "markdown": "chapters/19-aldehydes-and-ketones.md",
+      "prerequisites": [
+        3,
+        6,
+        12
+      ],
+      "objective": "Use carbonyl polarization and reaction conditions to predict nucleophilic additions and their products.",
+      "takeaways": [
+        "The C=O carbon is electrophilic. Addition moves the π electrons to oxygen and gives a tetrahedral intermediate before proton transfer or subsequent transformation.",
+        "Aldehydes are generally more reactive toward addition than comparable ketones. Steric accessibility and electron donation both matter.",
+        "Hydride adds to give an alcohol after workup. A compatible carbon nucleophile such as a Grignard reagent adds a carbon substituent and extends the skeleton.",
+        "Know the relationships among carbonyls, hemiacetals, acetals, imines and enamines. Consider the nucleophile, the protonation states, and whether water is present or removed."
+      ],
+      "questions": [
+        {
+          "prompt": "What product forms when acetone reacts with methylmagnesium bromide and then receives an aqueous workup?",
+          "answer": "tert-Butanol. The carbonyl carbon gains one methyl group and the alkoxide is protonated."
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "slug": "carboxylic-acid-derivatives",
+      "title": "Carboxylic acids and their derivatives",
+      "module": "Carbonyl and nitrogen chemistry",
+      "markdown": "chapters/20-carboxylic-acid-derivatives.md",
+      "prerequisites": [
+        3,
+        6,
+        19
+      ],
+      "objective": "Predict substitutions at an acyl carbon and select workable conversions among acid derivatives.",
+      "takeaways": [
+        "Draw addition to the acyl carbon, followed by collapse of the tetrahedral intermediate and loss of the leaving group. Product identity depends on which group leaves.",
+        "Acid chlorides and anhydrides are typically more reactive than esters and amides in nucleophilic acyl substitution. Compare the leaving group and the extent of resonance donation near the acyl carbon.",
+        "Plan conversion to less reactive derivatives, or activate a less reactive derivative before attempting a difficult substitution.",
+        "Distinguish acid-catalyzed ester hydrolysis from basic hydrolysis. In base, the resulting carboxylic acid is deprotonated and an acid workup can regenerate the neutral acid."
+      ],
+      "questions": [
+        {
+          "prompt": "What does an acid chloride give after substitution by methanol?",
+          "answer": "A methyl ester when conditions allow the reaction. The incoming methoxy group replaces chloride at the acyl carbon."
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "slug": "enols-and-enolates",
+      "title": "Enols and enolates",
+      "module": "Carbonyl and nitrogen chemistry",
+      "markdown": "chapters/21-enols-and-enolates.md",
+      "prerequisites": [
+        3,
+        6,
+        19,
+        20
+      ],
+      "objective": "Identify enolate sites and use them to explain α-functionalization and C–C bond formation.",
+      "takeaways": [
+        "An α-hydrogen is on a carbon adjacent to a carbonyl. Deprotonation can yield an enolate with contributors placing charge on oxygen and α-carbon.",
+        "Compare kinetic and thermodynamic enolates where two α sites exist. Favoring the faster deprotonation and allowing equilibration can lead to different regioisomers.",
+        "In aldol addition, an enolate attacks an aldehyde or ketone to produce a β-hydroxy carbonyl after protonation. Dehydration can lead to an α,β-unsaturated carbonyl.",
+        "In Claisen condensation, an ester enolate attacks an ester and the tetrahedral intermediate loses an alkoxide. Plan crossed reactions around which partner forms an enolate and how competing products can arise.",
+        "Conjugate addition targets the β-carbon of an α,β-unsaturated carbonyl. Contrast that connectivity with direct addition to the carbonyl carbon."
+      ],
+      "questions": [
+        {
+          "prompt": "What structural feature distinguishes a typical aldol addition product from its dehydrated product?",
+          "answer": "The addition product has an OH on the β-carbon. The dehydrated product has an α,β double bond conjugated with the carbonyl."
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "slug": "amines",
+      "title": "Amines",
+      "module": "Carbonyl and nitrogen chemistry",
+      "markdown": "chapters/22-amines.md",
+      "prerequisites": [
+        3,
+        7,
+        18,
+        19
+      ],
+      "objective": "Compare nitrogen basicity and choose amine transformations with attention to lone-pair availability.",
+      "takeaways": [
+        "Classify amines by substitution at nitrogen. Use the pKₐ of the conjugate acid to compare basicity in the same solvent.",
+        "Compare localized lone pairs with those delocalized into an aromatic ring or carbonyl group. Resonance makes aniline less basic than typical alkylamines and makes amide nitrogen especially weak as a base.",
+        "Direct alkylation can continue to further substituted amines or quaternary ammonium salts. Reductive amination makes a C–N bond through a carbonyl-derived imine or iminium intermediate.",
+        "Recognize the different roles of amines, amides and aryl diazonium species. Choose routes based on the carbon skeleton and the desired substitution pattern at nitrogen."
+      ],
+      "questions": [
+        {
+          "prompt": "Which is usually more basic in water, aniline or cyclohexylamine?",
+          "answer": "Cyclohexylamine. Aniline's lone pair is delocalized into its aromatic ring."
+        }
+      ]
+    },
+    {
+      "number": 23,
+      "slug": "organometallic-compounds",
+      "title": "Organometallic compounds",
+      "module": "Carbonyl and nitrogen chemistry",
+      "markdown": "chapters/23-organometallic-compounds.md",
+      "prerequisites": [
+        3,
+        11,
+        19,
+        20
+      ],
+      "objective": "Choose a carbon–metal reagent or a coupling strategy by the bond to form and the required selectivity.",
+      "takeaways": [
+        "Carbon–metal bonds are polarized in common Grignard and organolithium reagents. They react as carbon nucleophiles and can be quenched by acidic protons.",
+        "Distinguish addition to a carbonyl from transition-metal-catalyzed coupling. Addition retains the carbonyl oxygen as an alcohol after workup, whereas coupling joins carbon fragments through partner-specific reactive handles.",
+        "Organocuprates are often useful for conjugate addition to α,β-unsaturated carbonyl compounds. Compare the β position with the carbonyl carbon before drawing the new bond.",
+        "Use oxidative addition, transmetalation and reductive elimination as a framework for a typical Suzuki coupling. Track which two carbon fragments are ultimately joined."
+      ],
+      "questions": [
+        {
+          "prompt": "Where does the new carbon bond form in a 1,4-addition to cyclohex-2-en-1-one?",
+          "answer": "At C3, the β-carbon. Protonation and tautomerization give the carbonyl product."
+        }
+      ]
+    },
+    {
+      "number": 24,
+      "slug": "carbohydrates",
+      "title": "Carbohydrates",
+      "module": "Biomolecules and materials",
+      "markdown": "chapters/24-carbohydrates.md",
+      "prerequisites": [
+        5,
+        12,
+        19
+      ],
+      "objective": "Translate sugar stereochemistry across representations and track the anomeric carbon in reactions.",
+      "takeaways": [
+        "Distinguish aldoses from ketoses and assign D/L from the highest-numbered relevant stereocenter in a Fischer projection. D/L configuration does not determine the sign of optical rotation.",
+        "Ring formation gives a cyclic hemiacetal or hemiketal and creates an anomeric center. α and β anomers differ at that center and can interconvert through the open form when the center remains free.",
+        "Track the carbons connected in a glycosidic bond and whether the anomeric center is α or β. A free anomeric hemiacetal typically allows reducing-sugar behavior.",
+        "Compare oligosaccharides and polymers by linkage position, anomeric configuration and branching. Those structural choices affect their properties."
+      ],
+      "questions": [
+        {
+          "prompt": "If a disaccharide has both anomeric carbons locked in its glycosidic linkage, is it usually reducing?",
+          "answer": "No. Neither anomeric center is free to open to the carbonyl form used in a typical reducing-sugar test."
+        }
+      ]
+    },
+    {
+      "number": 25,
+      "slug": "amino-acids-and-proteins",
+      "title": "Amino acids, peptides and proteins",
+      "module": "Biomolecules and materials",
+      "markdown": "chapters/25-amino-acids-and-proteins.md",
+      "prerequisites": [
+        3,
+        5,
+        20,
+        22
+      ],
+      "objective": "Predict amino-acid charge and connect peptide bonding to protein structure.",
+      "takeaways": [
+        "Compare the solution pH with the pKₐ of each ionizable group. Track the amino group, carboxyl group and any ionizable side chain to compute the net charge.",
+        "The isoelectric point is the pH where the average net charge is zero. Use the pKₐ values that bracket the neutral charge state when making a simple estimate.",
+        "A peptide bond is an amide linkage. Its resonance favors planarity, and sequences are conventionally read from the N terminus to the C terminus.",
+        "Distinguish sequence, local secondary structure, overall folding, and assembly of multiple subunits. Hydrogen bonding, hydrophobic effects, ionic interactions and disulfide bonds can all contribute."
+      ],
+      "questions": [
+        {
+          "prompt": "What is the approximate net charge on glycine near neutral pH?",
+          "answer": "Zero. Its ammonium group is mostly +1 and its carboxylate group is mostly −1, giving a zwitterion."
+        }
+      ]
+    },
+    {
+      "number": 26,
+      "slug": "lipids",
+      "title": "Lipids",
+      "module": "Biomolecules and materials",
+      "markdown": "chapters/26-lipids.md",
+      "prerequisites": [
+        8,
+        12,
+        20
+      ],
+      "objective": "Explain lipid behavior from hydrocarbon tails, polar head groups and hydrolyzable bonds.",
+      "takeaways": [
+        "Compare saturated chains with chains that contain cis double bonds. Cis kinks tend to reduce packing efficiency and lower melting points when chain lengths are comparable.",
+        "Triacylglycerols are glycerol triesters of fatty acids. Basic hydrolysis releases glycerol and fatty-acid carboxylate salts.",
+        "Phospholipids can be amphiphilic, with polar heads and nonpolar tails. Their organization in water helps explain bilayer formation.",
+        "Identify differences among fatty acids, waxes, glycerol lipids and steroids by locating the major structural features and functional groups."
+      ],
+      "questions": [
+        {
+          "prompt": "Why does a cis-unsaturated lipid often melt at a lower temperature than its saturated analogue?",
+          "answer": "The cis double bond introduces a kink. Tails pack less efficiently, which generally weakens intermolecular attraction in the solid."
+        }
+      ]
+    },
+    {
+      "number": 27,
+      "slug": "synthetic-polymers",
+      "title": "Synthetic polymers",
+      "module": "Biomolecules and materials",
+      "markdown": "chapters/27-synthetic-polymers.md",
+      "prerequisites": [
+        6,
+        8,
+        10,
+        20
+      ],
+      "objective": "Read repeat units and connect polymerization mechanisms to material structure.",
+      "takeaways": [
+        "Recover plausible monomers by identifying the repeat unit, backbone linkage and functional groups that could have generated it.",
+        "In chain-growth polymerization, monomer adds at an active chain end. Radical polymerization is one example and can be analyzed with initiation, propagation and termination.",
+        "In step-growth polymerization, functional groups on molecules of many sizes can react with one another. Polyesters and polyamides are familiar examples.",
+        "Compare molecular weight, branching, cross-links and tacticity. These features affect the ability of chains to pack or move and therefore influence bulk material properties. Copolymer properties also depend on how the different repeat units are arranged.",
+        "To reason about recycling, identify the resin, whether it can be remelted, and whether its chemistry permits conversion to suitable smaller molecules."
+      ],
+      "questions": [
+        {
+          "prompt": "Which functional groups would you look for in a common step-growth route to a polyester?",
+          "answer": "Two or more alcohol groups on one monomer and two or more carboxylic acid groups or activated acid derivatives on the other can form repeated ester links."
+        }
+      ]
+    }
+  ]
+}
