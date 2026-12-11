@@ -432,6 +432,366 @@ mech('benzyne', 'Benzyne: chlorobenzene + NaNH₂', 18, 'Aromatic', [
     [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a1', 'N2'), ('a2', 'Hn')])
 ], 'Elimination–addition: a strong base makes benzyne, then the nucleophile adds. No electron-withdrawing group is needed.')
 
+# ---------- Sprint 4: the carbonyl block (chapters 19 and 20, nitriles) ----------
+def h3o(h='Ha', o='Ow', x=345, y=62):
+    """A hydronium ion whose proton h is about to be taken: atoms and bonds."""
+    return ([A(h, 'H', x, y), A(o, 'O', x + 62, y - 8, 1, '+'), A(o + '1', 'H', x + 98, y - 38), A(o + '2', 'H', x + 98, y + 22)],
+            [(h, o), (o, o + '1'), (o, o + '2')])
+
+# 26 Hydrate (acid catalyzed)
+w1, wb1 = h3o()
+mech('hydrate', 'Hydrate formation (acid catalyzed)', 19, 'Carbonyl', [
+  step('Step 1 of 3: acid protonates the carbonyl oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 180, 180), *w1],
+    [('C', 'O', 2), ('C', 'M1'), ('C', 'M2'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'An oxygen lone pair takes a proton from hydronium. The positive charge makes the carbonyl carbon a much stronger electrophile, so even a weak nucleophile such as water can add.'),
+  step('Step 2 of 3: water adds to the carbonyl carbon.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ha', 'H', 290, 45), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 180, 180),
+     A('Wo', 'O', 120, 110, 2), A('Wa', 'H', 95, 70), A('Wb', 'H', 70, 140)],
+    [('C', 'O', 2), ('O', 'Ha'), ('C', 'M1'), ('C', 'M2'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Wo', 'C'), ('b:C-O', 'O')],
+    'A water lone pair bonds to the carbonyl carbon, and the C=O π electrons move onto the protonated oxygen, which becomes a neutral OH.'),
+  step('Step 3 of 3: lose a proton.',
+    [A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('Wo', 'O', 165, 125, 1, '+'), A('Wa', 'H', 150, 75), A('Wb', 'H', 120, 160), A('Bw', 'H₂O', 60, 50, 2)],
+    [('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('C', 'Wo'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Bw', 'Wa'), ('b:Wo-Wa', 'Wo')],
+    'Another water takes a proton from the oxonium ion. The acid catalyst is given back.'),
+  step('Product: propane-2,2-diol, the hydrate of acetone.',
+    [A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210), A('Wo', 'HO', 165, 125, 2)],
+    [('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('C', 'Wo')])
+], 'Protonate, add water, deprotonate. Every step is reversible, and for most ketones the equilibrium lies on the ketone side.')
+
+# 27 Acetal (acid catalyzed, seven arrow steps)
+w1, wb1 = h3o()
+w2, wb2 = h3o('Hb', 'Ox', 330, 70)
+mech('acetal', 'Acetal formation: acetone + methanol', 19, 'Carbonyl', [
+  step('Step 1 of 7: protonate the carbonyl oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 180, 180), *w1],
+    [('C', 'O', 2), ('C', 'M1'), ('C', 'M2'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Acid makes the carbonyl carbon more electrophilic, because methanol is a weak nucleophile.'),
+  step('Step 2 of 7: methanol adds.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ha', 'H', 290, 45), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('Om', 'O', 125, 115, 2), A('Hm', 'H', 105, 70), A('Cm', 'CH₃', 60, 140)],
+    [('C', 'O', 2), ('O', 'Ha'), ('C', 'M1'), ('C', 'M2'), ('Om', 'Hm'), ('Om', 'Cm')],
+    [('lp:Om', 'C'), ('b:C-O', 'O')],
+    'The methanol oxygen bonds to the carbonyl carbon; the π electrons go to the protonated oxygen.'),
+  step('Step 3 of 7: lose a proton to make the hemiacetal.',
+    [A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('Om', 'O', 165, 125, 1, '+'), A('Hm', 'H', 150, 75), A('Cm', 'CH₃', 105, 165), A('Bo', 'HOCH₃', 60, 50, 2)],
+    [('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('C', 'Om'), ('Om', 'Hm'), ('Om', 'Cm')],
+    [('lp:Bo', 'Hm'), ('b:Om-Hm', 'Om')],
+    'A solvent methanol removes the proton. The hemiacetal (one OH and one OCH₃ on the same carbon) is only halfway.'),
+  step('Step 4 of 7: protonate the OH so it can leave as water.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Ho', 'H', 200, 45), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('Om', 'O', 165, 125, 2), A('Cm', 'CH₃', 105, 165), *w2],
+    [('C', 'O'), ('O', 'Ho'), ('C', 'M1'), ('C', 'M2'), ('C', 'Om'), ('Om', 'Cm'), *wb2],
+    [('lp:O', 'Hb'), ('b:Hb-Ox', 'Ox')],
+    'Hydroxide is a poor leaving group; water is a good one.'),
+  step('Step 5 of 7: water leaves, pushed out by the OCH₃ lone pair.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ho', 'H', 200, 45), A('Hb', 'H', 285, 45), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('Om', 'O', 165, 125, 2), A('Cm', 'CH₃', 105, 165)],
+    [('C', 'O'), ('O', 'Ho'), ('O', 'Hb'), ('C', 'M1'), ('C', 'M2'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:Om', 'b:C-Om'), ('b:C-O', 'O')],
+    'The OCH₃ oxygen forms a π bond to carbon as water departs. The result, an oxocarbenium ion, is a carbocation with every atom keeping an octet.'),
+  step('Step 6 of 7: a second methanol adds.',
+    [A('C', 'C', 240, 140), A('Om', 'O', 165, 125, 1, '+'), A('Cm', 'CH₃', 105, 165), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('On', 'O', 300, 70, 2), A('Hn', 'H', 345, 40), A('Cn', 'CH₃', 375, 95)],
+    [('C', 'Om', 2), ('Om', 'Cm'), ('C', 'M1'), ('C', 'M2'), ('On', 'Hn'), ('On', 'Cn')],
+    [('lp:On', 'C'), ('b:C-Om', 'Om')],
+    'The oxocarbenium carbon is strongly electrophilic, and methanol adds to it just as in step 2.'),
+  step('Step 7 of 7: lose the last proton.',
+    [A('C', 'C', 240, 140), A('Om', 'O', 165, 125, 2), A('Cm', 'CH₃', 105, 165), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('On', 'O', 265, 75, 1, '+'), A('Hn', 'H', 320, 55), A('Cn', 'CH₃', 230, 30), A('Bo', 'HOCH₃', 410, 50, 2)],
+    [('C', 'Om'), ('Om', 'Cm'), ('C', 'M1'), ('C', 'M2'), ('C', 'On'), ('On', 'Hn'), ('On', 'Cn')],
+    [('lp:Bo', 'Hn'), ('b:On-Hn', 'On')],
+    'Deprotonation gives the neutral acetal and returns the acid catalyst.'),
+  step('Product: 2,2-dimethoxypropane, an acetal (and water).',
+    [A('C', 'C', 240, 140), A('Om', 'O', 165, 125, 2), A('Cm', 'CH₃', 105, 165), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 240, 210),
+     A('On', 'O', 265, 75, 2), A('Cn', 'CH₃', 230, 30)],
+    [('C', 'Om'), ('Om', 'Cm'), ('C', 'M1'), ('C', 'M2'), ('C', 'On'), ('On', 'Cn')])
+], 'Seven steps, all reversible: add an alcohol (via the hemiacetal), lose water through an oxocarbenium ion, add a second alcohol. Removing water pushes it to the acetal; excess water with acid runs it backward.')
+
+# 28 Imine
+w1, wb1 = h3o('Ha', 'Ow', 330, 60)
+mech('imine', 'Imine formation: acetone + methylamine', 19, 'Carbonyl', [
+  step('Step 1 of 5: the amine adds to the carbonyl carbon.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 185, 190),
+     A('N', 'N', 115, 125, 1), A('Hn1', 'H', 120, 75), A('Hn2', 'H', 90, 170), A('Cn', 'CH₃', 50, 115)],
+    [('C', 'O', 2), ('C', 'M1'), ('C', 'M2'), ('N', 'Hn1'), ('N', 'Hn2'), ('N', 'Cn')],
+    [('lp:N', 'C'), ('b:C-O', 'O')],
+    'The nitrogen lone pair attacks the carbonyl carbon, and the π electrons move onto oxygen.'),
+  step('Step 2 of 5: move a proton from nitrogen to oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 3, '-'), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 0, '+'), A('Hn1', 'H', 175, 75), A('Hn2', 'H', 145, 175), A('Cn', 'CH₃', 95, 110)],
+    [('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Hn1'), ('N', 'Hn2'), ('N', 'Cn')],
+    [('lp:O', 'Hn1'), ('b:N-Hn1', 'N')],
+    'The proton moves from the positive nitrogen to the negative oxygen. (In solution a solvent molecule carries it across.) The neutral product is a carbinolamine.'),
+  step('Step 3 of 5: protonate the OH.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 2), A('Hn1', 'H', 200, 40), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 1), A('Hn2', 'H', 145, 175), A('Cn', 'CH₃', 95, 110), *w1],
+    [('C', 'O'), ('O', 'Hn1'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Hn2'), ('N', 'Cn'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Mild acid turns the OH into a water leaving group. Too much acid would protonate the amine instead and stop step 1, which is why imines form best near pH 4 to 5.'),
+  step('Step 4 of 5: the nitrogen lone pair pushes out water.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 1, '+'), A('Hn1', 'H', 200, 40), A('Ha', 'H', 285, 40), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 1), A('Hn2', 'H', 145, 175), A('Cn', 'CH₃', 95, 110)],
+    [('C', 'O'), ('O', 'Hn1'), ('O', 'Ha'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Hn2'), ('N', 'Cn')],
+    [('lp:N', 'b:C-N'), ('b:C-O', 'O')],
+    'Nitrogen forms a π bond to carbon as water leaves, giving an iminium ion.'),
+  step('Step 5 of 5: remove the N–H proton.',
+    [A('C', 'C', 240, 140), A('N', 'N', 165, 125, 0, '+'), A('Hn2', 'H', 145, 175), A('Cn', 'CH₃', 120, 70), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 280, 85),
+     A('Bw', 'H₂O', 60, 200, 2)],
+    [('C', 'N', 2), ('N', 'Hn2'), ('N', 'Cn'), ('C', 'M1'), ('C', 'M2')],
+    [('lp:Bw', 'Hn2'), ('b:N-Hn2', 'N')],
+    'Water takes the proton from nitrogen. A primary amine still has this N–H to lose, so a neutral C=N forms.'),
+  step('Product: N-methylpropan-2-imine (and water).',
+    [A('C', 'C', 240, 140), A('N', 'N', 165, 125, 1), A('Cn', 'CH₃', 120, 70), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 280, 85)],
+    [('C', 'N', 2), ('N', 'Cn'), ('C', 'M1'), ('C', 'M2')])
+], 'Add the amine, shift a proton, lose water, deprotonate. Like acetal formation, it is reversible and runs backward in aqueous acid.')
+
+# 29 Enamine
+w1, wb1 = h3o('Ha', 'Ow', 330, 60)
+mech('enamine', 'Enamine formation: acetone + dimethylamine', 19, 'Carbonyl', [
+  step('Step 1 of 5: the secondary amine adds.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 2), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 185, 190),
+     A('N', 'N', 115, 125, 1), A('Hn', 'H', 120, 75), A('Na', 'CH₃', 50, 110), A('Nb', 'CH₃', 85, 175)],
+    [('C', 'O', 2), ('C', 'M1'), ('C', 'M2'), ('N', 'Hn'), ('N', 'Na'), ('N', 'Nb')],
+    [('lp:N', 'C'), ('b:C-O', 'O')],
+    'Exactly as with a primary amine: the nitrogen adds to the carbonyl carbon.'),
+  step('Step 2 of 5: move the proton from nitrogen to oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 3, '-'), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 0, '+'), A('Hn', 'H', 175, 75), A('Na', 'CH₃', 100, 105), A('Nb', 'CH₃', 125, 180)],
+    [('C', 'O'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Hn'), ('N', 'Na'), ('N', 'Nb')],
+    [('lp:O', 'Hn'), ('b:N-Hn', 'N')],
+    'Now nitrogen has used its only N–H. That decides how this mechanism ends.'),
+  step('Step 3 of 5: protonate the OH.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 2), A('Hn', 'H', 200, 40), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 1), A('Na', 'CH₃', 100, 105), A('Nb', 'CH₃', 125, 180), *w1],
+    [('C', 'O'), ('O', 'Hn'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Na'), ('N', 'Nb'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'The OH becomes a water leaving group.'),
+  step('Step 4 of 5: water leaves, giving an iminium ion.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 70, 1, '+'), A('Hn', 'H', 200, 40), A('Ha', 'H', 285, 40), A('M1', 'CH₃', 300, 180), A('M2', 'CH₃', 225, 210),
+     A('N', 'N', 165, 125, 1), A('Na', 'CH₃', 100, 105), A('Nb', 'CH₃', 125, 180)],
+    [('C', 'O'), ('O', 'Hn'), ('O', 'Ha'), ('C', 'M1'), ('C', 'M2'), ('C', 'N'), ('N', 'Na'), ('N', 'Nb')],
+    [('lp:N', 'b:C-N'), ('b:C-O', 'O')],
+    'The nitrogen lone pair forms the C=N⁺ π bond as water departs.'),
+  step('Step 5 of 5: with no N–H left, lose a proton from the α-carbon.',
+    [A('C', 'C', 240, 140), A('N', 'N', 165, 125, 0, '+'), A('Na', 'CH₃', 100, 95), A('Nb', 'CH₃', 125, 185), A('M1', 'CH₂', 300, 180), A('Hx', 'H', 355, 210),
+     A('M2', 'CH₃', 280, 80), A('Bw', 'H₂O', 430, 200, 2)],
+    [('C', 'N', 2), ('N', 'Na'), ('N', 'Nb'), ('C', 'M1'), ('M1', 'Hx'), ('C', 'M2')],
+    [('lp:Bw', 'Hx'), ('b:M1-Hx', 'b:C-M1'), ('b:C-N', 'N')],
+    'Water removes a hydrogen from the carbon next to the iminium carbon. Those electrons form a C=C, and the C=N π electrons return to nitrogen.'),
+  step('Product: N,N-dimethylprop-1-en-2-amine, an enamine (and water).',
+    [A('C', 'C', 240, 140), A('N', 'N', 165, 125, 1), A('Na', 'CH₃', 100, 95), A('Nb', 'CH₃', 125, 185), A('M1', 'CH₂', 300, 180), A('M2', 'CH₃', 280, 80)],
+    [('C', 'N'), ('N', 'Na'), ('N', 'Nb'), ('C', 'M1', 2), ('C', 'M2')])
+], 'The same path as imine formation until the last step. A secondary amine has no N–H left to lose, so a C–H next door gives up its proton instead: C=C–N, an enamine.')
+
+# 30 LiAlH4 reduces an ester
+w1, wb1 = h3o('Ha', 'Ow', 320, 55)
+mech('lahester', 'LiAlH₄ reduces methyl acetate', 20, 'Carbonyl', [
+  step('Step 1 of 4: the first hydride adds.',
+    [A('Al', 'H₃Al', 70, 140, 0, '-'), A('Hh', 'H', 150, 140), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180),
+     A('Om', 'O', 225, 210, 2), A('Cm', 'CH₃', 290, 235)],
+    [('Al', 'Hh'), ('C', 'O', 2), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')],
+    [('b:Al-Hh', 'C'), ('b:C-O', 'O')],
+    'The Al–H electrons carry a hydride to the ester carbonyl carbon; the π electrons go to oxygen. (Li⁺ helps by holding the oxygen.)'),
+  step('Step 2 of 4: the tetrahedral intermediate collapses, and methoxide leaves.',
+    [A('Hh', 'H', 180, 140), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 3, '-'), A('Me', 'CH₃', 300, 180), A('Om', 'O', 225, 210, 2), A('Cm', 'CH₃', 290, 235)],
+    [('C', 'Hh'), ('C', 'O'), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:O', 'b:C-O'), ('b:C-Om', 'Om')],
+    'Unlike a ketone, an ester carbon carries a leaving group. The C=O re-forms and pushes out methoxide, leaving an aldehyde.'),
+  step('Step 3 of 4: a second hydride adds to the aldehyde.',
+    [A('Al', 'H₃Al', 70, 200, 0, '-'), A('Hh2', 'H', 150, 190), A('Hh', 'H', 180, 120), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180)],
+    [('Al', 'Hh2'), ('C', 'Hh'), ('C', 'O', 2), ('C', 'Me')],
+    [('b:Al-Hh2', 'C'), ('b:C-O', 'O')],
+    'The aldehyde is more reactive than the ester it came from, so it is reduced at once. That is why LiAlH₄ cannot stop at the aldehyde.'),
+  step('Step 4 of 4: aqueous acid workup.',
+    [A('Hh2', 'H', 190, 185), A('Hh', 'H', 180, 120), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 3, '-'), A('Me', 'CH₃', 300, 180), *w1],
+    [('C', 'Hh2'), ('C', 'Hh'), ('C', 'O'), ('C', 'Me'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Water or dilute acid, added only after the hydride is used up, protonates the alkoxide.'),
+  step('Products: ethanol (and methanol from the OCH₃ group).',
+    [A('Hh2', 'H', 190, 185), A('Hh', 'H', 180, 120), A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('Me', 'CH₃', 300, 180)],
+    [('C', 'Hh2'), ('C', 'Hh'), ('C', 'O'), ('C', 'Me')])
+], 'Hydride, loss of the alkoxy group, a second hydride, then workup: an ester becomes a primary alcohol.')
+
+# 31 Fischer esterification
+w1, wb1 = h3o('Ha', 'Ow', 330, 60)
+mech('fischer', 'Fischer esterification: acetic acid + methanol', 20, 'Acyl substitution', [
+  step('Step 1 of 5: protonate the carbonyl oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('Oh', 'O', 175, 180, 2), A('Ho', 'H', 130, 215), *w1],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Oh'), ('Oh', 'Ho'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Sulfuric acid (as H₃O⁺ or ROH₂⁺) protonates the C=O, not the OH: that cation is shared with the other oxygen by resonance.'),
+  step('Step 2 of 5: methanol adds.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ha', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('Oh', 'O', 175, 180, 2), A('Ho', 'H', 130, 215),
+     A('Om', 'O', 120, 100, 2), A('Hm', 'H', 105, 55), A('Cm', 'CH₃', 55, 120)],
+    [('C', 'O', 2), ('O', 'Ha'), ('C', 'Me'), ('C', 'Oh'), ('Oh', 'Ho'), ('Om', 'Hm'), ('Om', 'Cm')],
+    [('lp:Om', 'C'), ('b:C-O', 'O')],
+    'The alcohol oxygen bonds to the activated carbonyl carbon, giving a tetrahedral intermediate.'),
+  step('Step 3 of 5: shift a proton to the OH that will leave.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Ha', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('Oh', 'O', 175, 180, 2), A('Ho', 'H', 130, 215),
+     A('Om', 'O', 160, 110, 1, '+'), A('Hm', 'H', 130, 150), A('Cm', 'CH₃', 120, 65)],
+    [('C', 'O'), ('O', 'Ha'), ('C', 'Me'), ('C', 'Oh'), ('Oh', 'Ho'), ('C', 'Om'), ('Om', 'Hm'), ('Om', 'Cm')],
+    [('lp:Oh', 'Hm'), ('b:Om-Hm', 'Om')],
+    'The proton moves from the added methanol to one of the OH groups. (Solvent molecules carry it across.) That OH is now water, a good leaving group.'),
+  step('Step 4 of 5: water leaves.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Ha', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('Oh', 'O', 175, 185, 1, '+'), A('Ho', 'H', 130, 215), A('Hm', 'H', 150, 230),
+     A('Om', 'O', 160, 110, 2), A('Cm', 'CH₃', 120, 65)],
+    [('C', 'O'), ('O', 'Ha'), ('C', 'Me'), ('C', 'Oh'), ('Oh', 'Ho'), ('Oh', 'Hm'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:O', 'b:C-O'), ('b:C-Oh', 'Oh')],
+    'An OH lone pair re-forms the C=O π bond as water departs.'),
+  step('Step 5 of 5: lose the proton from the carbonyl oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ha', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('Om', 'O', 160, 110, 2), A('Cm', 'CH₃', 120, 65),
+     A('Bw', 'H₂O', 380, 40, 2)],
+    [('C', 'O', 2), ('O', 'Ha'), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')],
+    [('lp:Bw', 'Ha'), ('b:O-Ha', 'O')],
+    'Removing the proton gives the neutral ester and regenerates the acid catalyst.'),
+  step('Products: methyl acetate and water.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('Om', 'O', 160, 110, 2), A('Cm', 'CH₃', 120, 65)],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Om'), ('Om', 'Cm')])
+], 'Acid-catalyzed addition–elimination. Every step is reversible; excess alcohol or removing water drives it to the ester.')
+
+# 32 Amide hydrolysis in acid
+w1, wb1 = h3o('Ha', 'Ow', 330, 60)
+mech('amideacid', 'Amide hydrolysis in acid: acetamide', 20, 'Acyl substitution', [
+  step('Step 1 of 5: protonate the carbonyl oxygen.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 175, 180, 1), *w1],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'N'), *wb1],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Amides are protonated on oxygen, not nitrogen: the nitrogen lone pair is tied up by resonance with the C=O.'),
+  step('Step 2 of 5: water adds.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Ha', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 175, 185, 1),
+     A('Wo', 'O', 120, 105, 2), A('Wa', 'H', 85, 140), A('Wb', 'H', 100, 60)],
+    [('C', 'O', 2), ('O', 'Ha'), ('C', 'Me'), ('C', 'N'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Wo', 'C'), ('b:C-O', 'O')],
+    'Water adds to the activated carbonyl carbon.'),
+  step('Step 3 of 5: move a proton onto nitrogen.',
+    [A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 175, 195, 1),
+     A('Wo', 'O', 160, 110, 1, '+'), A('Wa', 'H', 140, 155), A('Wb', 'H', 125, 70)],
+    [('C', 'O'), ('C', 'Me'), ('C', 'N'), ('C', 'Wo'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:N', 'Wa'), ('b:Wo-Wa', 'Wo')],
+    'In the tetrahedral intermediate the nitrogen is an ordinary amine, so it is now the most basic site. Protonating it turns NH₂ into NH₃, a leaving group.'),
+  step('Step 4 of 5: ammonia leaves.',
+    [A('C', 'C', 240, 140), A('O', 'OH', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₃', 175, 195, 0, '+'), A('Wo', 'OH', 160, 110, 2)],
+    [('C', 'O'), ('C', 'Me'), ('C', 'N'), ('C', 'Wo')],
+    [('lp:O', 'b:C-O'), ('b:C-N', 'N')],
+    'An OH lone pair re-forms the C=O, and neutral ammonia departs.'),
+  step('Step 5 of 5: ammonia takes the proton, and the reaction is over.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 1, '+'), A('Hq', 'H', 290, 45), A('Me', 'CH₃', 300, 180), A('Wo', 'OH', 160, 110, 2), A('N', 'NH₃', 370, 60, 1)],
+    [('C', 'O', 2), ('O', 'Hq'), ('C', 'Me'), ('C', 'Wo')],
+    [('lp:N', 'Hq'), ('b:O-Hq', 'O')],
+    'Ammonia is far more basic than the carboxylic acid, so it ends up as NH₄⁺. Ammonium cannot add back to the acid, so the hydrolysis cannot reverse.'),
+  step('Products: acetic acid and ammonium ion.',
+    [A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('Wo', 'OH', 160, 110, 2), A('X', 'NH₄⁺', 380, 60)],
+    [('C', 'O', 2), ('C', 'Me'), ('C', 'Wo')])
+], 'Amides are the least reactive acyl derivatives, so this needs strong acid and long heating. Protonating the leaving nitrogen, then trapping it as NH₄⁺, drives it to completion.')
+
+# 33 Amide hydrolysis in base
+mech('amidebase', 'Amide hydrolysis in base: acetamide', 20, 'Acyl substitution', [
+  step('Step 1 of 3: hydroxide adds.',
+    [A('Oh', 'O', 110, 95, 3, '-'), A('Hh', 'H', 75, 60), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 175, 185, 1)],
+    [('Oh', 'Hh'), ('C', 'O', 2), ('C', 'Me'), ('C', 'N')],
+    [('lp:Oh', 'C'), ('b:C-O', 'O')],
+    'Hydroxide adds to the amide carbonyl. This is slow: the nitrogen lone pair makes an amide carbonyl the least electrophilic of the acyl derivatives.'),
+  step('Step 2 of 3: the C=O re-forms and the nitrogen leaves.',
+    [A('Oh', 'O', 165, 105, 2), A('Hh', 'H', 130, 70), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 3, '-'), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 190, 200, 1)],
+    [('Oh', 'Hh'), ('C', 'Oh'), ('C', 'O'), ('C', 'Me'), ('C', 'N')],
+    [('lp:O', 'b:C-O'), ('b:C-N', 'N')],
+    'Amide ion, NH₂⁻, is a terrible leaving group, so this step is hard and usually goes back. It needs heat, and in practice the nitrogen picks up a proton from water as it leaves.'),
+  step('Step 3 of 3: the irreversible acid–base step.',
+    [A('Oh', 'O', 165, 105, 2), A('Hh', 'H', 115, 75), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₂', 45, 60, 2, '-')],
+    [('Oh', 'Hh'), ('C', 'Oh'), ('C', 'O', 2), ('C', 'Me')],
+    [('lp:N', 'Hh'), ('b:Oh-Hh', 'Oh')],
+    'The strong base takes the acid proton at once. The carboxylate that forms is not electrophilic, which pulls the whole sequence forward.'),
+  step('Products: acetate and ammonia (acid workup gives acetic acid).',
+    [A('Oh', 'O', 165, 105, 3, '-'), A('C', 'C', 240, 140), A('O', 'O', 240, 72, 2), A('Me', 'CH₃', 300, 180), A('N', 'NH₃', 60, 60, 1)],
+    [('C', 'Oh'), ('C', 'O', 2), ('C', 'Me')])
+], 'Addition–elimination in base. The final deprotonation to a carboxylate makes it irreversible, as in saponification.')
+
+# 34 Nitrile hydrolysis (acid), to the amide
+w1, wb1 = h3o('Ha', 'Ow', 300, 60)
+w2, wb2 = h3o('Hb', 'Ox', 330, 175)
+mech('nitrile', 'Nitrile hydrolysis in acid: acetonitrile', 20, 'Carbonyl', [
+  step('Step 1 of 5: protonate the nitrile nitrogen.',
+    [A('Me', 'H₃C', 120, 140), A('C', 'C', 200, 140), A('N', 'N', 270, 140, 1), A('Ha', 'H', 330, 140), A('Ow', 'O', 395, 140, 1, '+'), A('Ow1', 'H', 430, 110), A('Ow2', 'H', 430, 170)],
+    [('Me', 'C'), ('C', 'N', 3), ('Ha', 'Ow'), ('Ow', 'Ow1'), ('Ow', 'Ow2')],
+    [('lp:N', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'A nitrile is a very weak base, but strong acid protonates it, making the carbon electrophilic enough for water to attack.'),
+  step('Step 2 of 5: water adds to the nitrile carbon.',
+    [A('Me', 'H₃C', 120, 140), A('C', 'C', 200, 140), A('N', 'N', 270, 140, 0, '+'), A('Ha', 'H', 330, 140),
+     A('Wo', 'O', 200, 60, 2), A('Wa', 'H', 160, 30), A('Wb', 'H', 245, 30)],
+    [('Me', 'C'), ('C', 'N', 3), ('N', 'Ha'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Wo', 'C'), ('b:C-N', 'N')],
+    'Water bonds to carbon, and one C≡N π bond moves onto nitrogen.'),
+  step('Step 3 of 5: water takes a proton from the added oxygen.',
+    [A('Me', 'H₃C', 120, 150), A('C', 'C', 200, 140), A('N', 'N', 270, 165, 1), A('Ha', 'H', 325, 190),
+     A('Wo', 'O', 200, 70, 1, '+'), A('Wa', 'H', 150, 45), A('Wb', 'H', 245, 40), A('Bw', 'H₂O', 80, 40, 2)],
+    [('Me', 'C'), ('C', 'N', 2), ('N', 'Ha'), ('C', 'Wo'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Bw', 'Wa'), ('b:Wo-Wa', 'Wo')],
+    'The neutral product has an OH on a C=N carbon: an imidic acid, the enol-like tautomer of an amide.'),
+  step('Step 4 of 5: tautomerize, part 1. Protonate nitrogen.',
+    [A('Me', 'H₃C', 120, 150), A('C', 'C', 200, 140), A('N', 'N', 270, 165, 1), A('Ha', 'H', 300, 215),
+     A('Wo', 'O', 200, 70, 2), A('Wb', 'H', 245, 40), *w2],
+    [('Me', 'C'), ('C', 'N', 2), ('N', 'Ha'), ('C', 'Wo'), ('Wo', 'Wb'), *wb2],
+    [('lp:N', 'Hb'), ('b:Hb-Ox', 'Ox')],
+    'The imidic acid nitrogen takes a proton from hydronium. The cation is shared with oxygen by resonance.'),
+  step('Step 5 of 5: tautomerize, part 2. Remove the O–H proton.',
+    [A('Me', 'H₃C', 120, 150), A('C', 'C', 200, 140), A('N', 'N', 270, 165, 0, '+'), A('Ha', 'H', 300, 215), A('Hb', 'H', 320, 135),
+     A('Wo', 'O', 200, 70, 2), A('Wb', 'H', 245, 40), A('Bw', 'H₂O', 330, 40, 2)],
+    [('Me', 'C'), ('C', 'N', 2), ('N', 'Ha'), ('N', 'Hb'), ('C', 'Wo'), ('Wo', 'Wb')],
+    [('lp:Bw', 'Wb'), ('b:Wo-Wb', 'b:C-Wo'), ('b:C-N', 'N')],
+    'Water removes the O–H proton. Those electrons form the C=O π bond, and the C=N π electrons return to nitrogen: the much more stable amide.'),
+  step('Product: acetamide. Hot aqueous acid carries on to acetic acid and NH₄⁺.',
+    [A('Me', 'H₃C', 120, 150), A('C', 'C', 200, 140), A('N', 'N', 270, 165, 1), A('Ha', 'H', 300, 215), A('Hb', 'H', 320, 135), A('Wo', 'O', 200, 70, 2)],
+    [('Me', 'C'), ('C', 'N'), ('N', 'Ha'), ('N', 'Hb'), ('C', 'Wo', 2)])
+], 'Protonate, add water, tautomerize: a nitrile becomes an amide, which then hydrolyzes like any amide.')
+
+# 35 Grignard + nitrile, then hydrolysis of the imine
+w1, wb1 = h3o('Ha', 'Ow', 330, 60)
+w2, wb2 = h3o('Hb', 'Ox', 330, 175)
+mech('grignitrile', 'Grignard + nitrile: making a ketone', 20, 'Carbonyl', [
+  step('Step 1 of 6: the Grignard carbon adds to the nitrile carbon.',
+    [A('Mg', 'BrMg', 60, 95), A('Cg', 'H₃C', 140, 140), A('C', 'C', 260, 140), A('N', 'N', 260, 65, 1), A('Et', 'CH₂CH₃', 300, 205)],
+    [('Mg', 'Cg'), ('C', 'N', 3), ('C', 'Et')],
+    [('b:Cg-Mg', 'C'), ('b:C-N', 'N')],
+    'The carbanion-like carbon attacks the electrophilic nitrile carbon, and one π bond moves to nitrogen. The negatively charged imine salt does not react with a second Grignard, so only one adds.'),
+  step('Step 2 of 6: aqueous acid workup protonates nitrogen.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('N', 'N', 260, 72, 2, '-'), A('Et', 'CH₂CH₃', 300, 205), *w1],
+    [('Cg', 'C'), ('C', 'N', 2), ('C', 'Et'), *wb1],
+    [('lp:N', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'This gives a neutral imine. In aqueous acid, an imine is hydrolyzed: the rest is imine formation run backward.'),
+  step('Step 3 of 6: protonate the imine to an iminium ion.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('N', 'N', 260, 72, 1), A('Ha', 'H', 220, 35), A('Et', 'CH₂CH₃', 300, 205), *w2],
+    [('Cg', 'C'), ('C', 'N', 2), ('N', 'Ha'), ('C', 'Et'), *wb2],
+    [('lp:N', 'Hb'), ('b:Hb-Ox', 'Ox')],
+    'Protonated, the C=N carbon is electrophilic enough for water.'),
+  step('Step 4 of 6: water adds to the iminium carbon.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('N', 'N', 260, 72, 0, '+'), A('Ha', 'H', 220, 35), A('Hb', 'H', 300, 35), A('Et', 'CH₂CH₃', 300, 205),
+     A('Wo', 'O', 360, 130, 2), A('Wa', 'H', 395, 95), A('Wb', 'H', 400, 165)],
+    [('Cg', 'C'), ('C', 'N', 2), ('N', 'Ha'), ('N', 'Hb'), ('C', 'Et'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:Wo', 'C'), ('b:C-N', 'N')],
+    'Water bonds to carbon and the C=N π electrons return to nitrogen.'),
+  step('Step 5 of 6: shift a proton from oxygen to nitrogen.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('N', 'N', 260, 72, 1), A('Ha', 'H', 220, 35), A('Hb', 'H', 300, 35), A('Et', 'CH₂CH₃', 300, 205),
+     A('Wo', 'O', 335, 140, 1, '+'), A('Wa', 'H', 360, 95), A('Wb', 'H', 385, 170)],
+    [('Cg', 'C'), ('C', 'N'), ('N', 'Ha'), ('N', 'Hb'), ('C', 'Et'), ('C', 'Wo'), ('Wo', 'Wa'), ('Wo', 'Wb')],
+    [('lp:N', 'Wa'), ('b:Wo-Wa', 'Wo')],
+    'Moving the proton (through the solvent) makes nitrogen an NH₃⁺ group, a good leaving group, and the oxygen lone pair can then push it out.'),
+  step('Step 6 of 6: ammonia leaves, and the C=O forms.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('N', 'NH₃', 260, 65, 0, '+'), A('Et', 'CH₂CH₃', 300, 205), A('Wo', 'O', 335, 140, 2), A('Wb', 'H', 385, 170)],
+    [('Cg', 'C'), ('C', 'N'), ('C', 'Et'), ('C', 'Wo'), ('Wo', 'Wb')],
+    [('lp:Wo', 'b:C-Wo'), ('b:C-N', 'N')],
+    'The oxygen lone pair forms the C=O π bond as ammonia departs. A last proton transfer from the oxygen (to ammonia or water) gives the neutral ketone.'),
+  step('Products: butan-2-one and ammonium ion.',
+    [A('Cg', 'H₃C', 190, 140), A('C', 'C', 260, 140), A('Et', 'CH₂CH₃', 300, 205), A('Wo', 'O', 335, 140, 2), A('X', 'NH₄⁺', 260, 50)],
+    [('Cg', 'C'), ('C', 'Wo', 2), ('C', 'Et')])
+], 'One Grignard adds to the nitrile; aqueous acid hydrolyzes the imine. Net: R–C≡N + R′MgBr gives the ketone R–CO–R′.')
+
 # Sanity checks: every arrow names atoms and bonds that exist in its step.
 for mm in M:
     for s in mm['steps']:

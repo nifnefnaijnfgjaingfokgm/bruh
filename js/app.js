@@ -231,6 +231,7 @@ function chPracticeRow(n) {
     pr.length ? `<a class="btn" href="#/rxn/predict/${n}">🧪 Predict the product (${pr.length})</a>` : '',
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
+    n === 19 || n === 20 ? `<a class="btn" href="#/roles">⚗ Reagent roles</a>` : '',
     n === 16 || n === 17 ? `<a class="btn" href="#/mo">π MO builder</a>` : '',
     n === 6 || n === 16 ? `<a class="btn" href="#/energy">📈 Energy diagrams</a>` : '',
     `<button class="btn" data-chquiz="${n}">📝 Quiz me on this topic</button>`,
@@ -276,7 +277,7 @@ function reagentTable(list, hl = esc) {
     `<tr><td><b>${hl(r.r)}</b></td><td>${linkMols(hl(r.does))}</td><td><a href="#/ch/${r.ch}">${r.ch}</a></td></tr>`).join('')}</tbody></table></div>`;
 }
 pages.reagents = () => `<h1>Reagents</h1><p>${reagents.length} reagents and what they do, linked to their topics. Each one is also a review card.</p>
-  <div class="row"><input type="text" id="rq" placeholder="Filter: e.g. NaBH4, ozonolysis, anti-Markovnikov" autocomplete="off" style="flex:1"><a class="btn pri" href="#/review/deck/reagent">Review reagents</a></div>
+  <div class="row"><input type="text" id="rq" placeholder="Filter: e.g. NaBH4, ozonolysis, anti-Markovnikov" autocomplete="off" style="flex:1"><a class="btn pri" href="#/review/deck/reagent">Review reagents</a><a class="btn" href="#/roles">⚗ Reagent roles drill</a></div>
   <div id="rt">${reagentTable(reagents)}</div>`;
 pages.reagents.after = () => {
   const sub = s => s.replace(/[₀-₉]/g, c => '0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)]).toLowerCase();
@@ -728,7 +729,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   ${S.own.length ? `<p class="muted">${S.own.length} card${S.own.length > 1 ? 's' : ''} of your own. <a href="#/review/deck/own">Review them</a> · <button class="link" id="ownclear">Delete my cards</button></p>` : ''}
   <h2 id="checks">Accuracy and how content is checked</h2>
   <p>The content was written for this site from standard organic chemistry, but <b>no chemist has reviewed it yet</b>. What a machine checks when the content is built, and again on every upload before the site changes:</p>
-  <ul>${Object.entries({ 'Arrow pushing': CHECKS.Mechanism, 'Predict the product': CHECKS.Predict, Syntheses: CHECKS.Synthesis, Rankings: CHECKS.Ranking, 'Naming and drawing': CHECKS.Name, 'Topic questions and cards': CHECKS.Card }).map(([k, v]) => `<li><b>${k}.</b> ${esc(v.replace(/^Machine-checked: /, ''))}</li>`).join('')}</ul>
+  <ul>${Object.entries({ 'Arrow pushing': CHECKS.Mechanism, 'Predict the product': CHECKS.Predict, Syntheses: CHECKS.Synthesis, Rankings: CHECKS.Ranking, 'Naming and drawing': CHECKS.Name, 'Aromatic or not?': CHECKS.Aromatic, 'Energy diagrams': CHECKS.Energy, 'Reagent roles': CHECKS.Reagent, 'Topic questions and cards': CHECKS.Card }).map(([k, v]) => `<li><b>${k}.</b> ${esc(v.replace(/^Machine-checked: /, ''))}</li>`).join('')}</ul>
   <p>Known limits: stereochemistry is not checked in most product problems (each one says so); pKa and bond energies are rounded textbook values; only the major product is accepted unless a problem lists alternatives.</p>
   <p>If something looks wrong, use a <b>Flag a mistake</b> link. Flags stay in this browser until you send them: copy them, or open a GitHub issue with them filled in (you see it before anything is sent, and need a GitHub account).</p>
   <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
@@ -1443,6 +1444,68 @@ pages.aromatic.after = () => {
   const n = $('#aronext'); if (n) { n.onclick = () => { aro.i++; aro.pick = null; aro.pi = null; show(); }; n.focus(); }
 };
 
+// ---- Reagent roles: name the role, choose the reagent, or predict what it does (roles and conditions in reagents.json) ----
+let rr = null; // { mode, scope, qs, i, score, pick }
+const RRMODES = [['mix', 'Mixed'], ['role', 'Name the role'], ['pick', 'Choose the reagent'], ['does', 'Predict the transformation']];
+const RRSCOPE = [['org2', 'Org II (topics 16–25)'], ['all', 'All reagents']];
+const rrPool = scope => reagents.filter(r => r.role && (scope === 'all' || (r.ch >= 16 && r.ch <= 25)));
+function rrQuestions(mode, scope, n = 12) {
+  const pool = rrPool(scope), seen = S.rr || {};
+  // Unseen and last-missed reagents first, then the rest.
+  const order = [...shuffle(pool.filter(r => !seen[r.r])), ...shuffle(pool.filter(r => seen[r.r]))].slice(0, n);
+  const roles = [...new Set(pool.map(x => x.role))];
+  return order.map((r, k) => {
+    const m = mode === 'mix' ? ['role', 'pick', 'does'][k % 3] : mode;
+    if (m === 'role') return { m, r, right: r.role, opts: shuffle([r.role, ...shuffle(roles.filter(x => x !== r.role)).slice(0, 3)]) };
+    // Distractors: two with the same role where possible (the tempting ones), then any others; never the same text.
+    const val = x => m === 'pick' ? x.r : x.does, used = new Set([r.r, r.does]), dist = [];
+    const take = (list, upTo) => { for (const x of list) { if (dist.length >= upTo) return; if (used.has(x.r) || used.has(x.does)) continue; used.add(x.r); used.add(x.does); dist.push(val(x)); } };
+    const same = shuffle(pool.filter(x => x.role === r.role)), other = shuffle(pool.filter(x => x.role !== r.role));
+    take(same, 2); take(other, 3); take(same, 3);
+    return { m, r, right: val(r), opts: shuffle([val(r), ...dist]) };
+  });
+}
+pages.roles = () => {
+  if (!reagents?.length) return `<h1>⚗ Reagent roles</h1><p class="muted">Loading…</p>`;
+  const head = `<h1>⚗ Reagent roles</h1>`;
+  if (!rr?.qs) {
+    const m = rr?.mode || 'mix', sc = rr?.scope || 'org2';
+    return `${head}${hySays('Every reagent has a job: hydride source, oxidant, base, carbon nucleophile… Know the job and you can predict the product.', 'happy', 64)}
+      <div class="card"><p class="q">What to practice</p>
+        <div class="choices">${RRMODES.map(([k, l]) => `<button data-rrmode="${k}" class="${k === m ? 'right' : ''}" aria-pressed="${k === m}">${l}</button>`).join('')}</div>
+        <div class="choices">${RRSCOPE.map(([k, l]) => `<button data-rrscope="${k}" class="${k === sc ? 'right' : ''}" aria-pressed="${k === sc}">${l} (${rrPool(k).length})</button>`).join('')}</div>
+        <div class="row"><button class="pri" id="rrgo">Start 12 questions</button><a class="btn" href="#/reagents">Reagent table</a></div>
+        <p class="muted ins-small">Name the role: what job does the reagent do? Choose the reagent: which one makes this change? Predict the transformation: what does this reagent do? Each answer shows the usual conditions.</p></div>`;
+  }
+  if (rr.i >= rr.qs.length) return `${head}${hySays(`${rr.score} of ${rr.qs.length} right.`, rr.score === rr.qs.length ? 'wow' : 'happy', 64)}
+    <div class="row"><button class="pri" id="rragain">Go again</button><button id="rrsetup">Change settings</button><a class="btn" href="#/reagents">Reagent table</a></div>`;
+  const q = rr.qs[rr.i], done = rr.pick != null, ok = rr.pick === q.right, r = q.r;
+  const prompt = q.m === 'role' ? `What role does <b>${esc(r.r)}</b> play?` : q.m === 'pick' ? `Which reagent does this? <span class="rrdoes">${esc(r.does)}</span>` : `What does <b>${esc(r.r)}</b> do?`;
+  return `<p class="crumbs"><a href="#/reagents">Reagents</a> · Reagent roles · ${rr.i + 1} of ${rr.qs.length} · ${RRMODES.find(x => x[0] === q.m)[1]}</p>
+    <div class="card"><p class="q">${prompt}</p>
+      <div class="choices rrchoices">${q.opts.map((o, k) => `<button data-rr="${k}"${done ? ' disabled' : ''} class="${done && o === q.right ? 'right' : done && o === rr.pick ? 'wrong' : ''}">${esc(o)}</button>`).join('')}</div>
+      ${done ? `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right.' : '✗ Not quite.'} <b>${esc(r.r)}</b>: ${esc(r.role.toLowerCase())}. ${esc(r.does)}</p>
+        <p class="ins-small">Conditions: ${esc(r.conditions)} <a href="#/ch/${r.ch}">Topic ${r.ch}</a></p>
+        <div class="row"><button class="pri" id="rrnext">Next →</button>${flagButton('Reagent roles: ' + r.r)}</div>` : ''}</div>`;
+};
+pages.roles.after = () => {
+  app.querySelectorAll('[data-rrmode]').forEach(b => b.onclick = () => { rr = { ...rr, mode: b.dataset.rrmode }; show(); });
+  app.querySelectorAll('[data-rrscope]').forEach(b => b.onclick = () => { rr = { ...rr, scope: b.dataset.rrscope }; show(); });
+  const go = $('#rrgo'); if (go) { go.onclick = () => { const mode = rr?.mode || 'mix', scope = rr?.scope || 'org2'; rr = { mode, scope, qs: rrQuestions(mode, scope), i: 0, score: 0, pick: null }; show(); }; return; }
+  const ag = $('#rragain'); if (ag) ag.onclick = () => { rr = { ...rr, qs: rrQuestions(rr.mode, rr.scope), i: 0, score: 0, pick: null }; show(); };
+  const su = $('#rrsetup'); if (su) su.onclick = () => { rr = { mode: rr.mode, scope: rr.scope }; show(); };
+  const q = rr?.qs?.[rr.i]; if (!q) return;
+  app.querySelectorAll('[data-rr]').forEach(b => b.onclick = () => {
+    if (rr.pick != null) return;
+    rr.pick = q.opts[Number(b.dataset.rr)]; const ok = rr.pick === q.right;
+    if (ok) rr.score++;
+    S.rr ||= {}; S.rr[q.r.r] = ok; save();
+    Log.add({ id: `rr:${q.m}:${reagentId(q.r.r)}`, kind: 'rr', score: ok, given: rr.pick, want: q.right });
+    show();
+  });
+  const n = $('#rrnext'); if (n) { n.onclick = () => { rr.i++; rr.pick = null; show(); }; n.focus(); }
+};
+
 // ---- MO builder: fill the π molecular orbitals of a conjugated system (Hückel energies, generated) ----
 // Linear chain of n p orbitals: E = α + 2β·cos(kπ/(n+1)). Ring of n: E = α + 2β·cos(2πk/n) (the Frost circle).
 // β is negative, so a larger cosine means a lower (more bonding) orbital. Nothing here is stored content.
@@ -1764,6 +1827,8 @@ function describeItem(itemId) {
     f.push(['deck:why', 'ranking reasons', 'deck']); return { features: f }; }
   if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
   if (itemId.startsWith('en:')) { topic(16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
+  if (itemId.startsWith('rr:')) { const r = reagents.find(x => reagentId(x.r) === itemId.split(':')[2]); if (r) { topic(r.ch); f.push(['role:' + r.role, `reagent roles: ${r.role.toLowerCase()}`, 'reagrole']); }
+    f.push(['deck:rr', 'reagent roles', 'deck']); return { features: f }; }
   if (itemId.startsWith('aro:')) { topic(17); f.push(['deck:aro', 'aromatic or not', 'deck']); const a = NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0]); if (a) f.push(['aro:' + a.answer, `${a.answer} rings`, 'aroclass']); return { features: f }; }
   const n = nameOf(itemId);
   if (n) { topic(n.ch); f.push(['sk:' + n.skill, `naming and drawing: ${n.skill}`, 'naming']); return { features: f }; }
@@ -1783,6 +1848,7 @@ function itemLabel(itemId) {
   if (itemId.startsWith('en:')) return 'Energy diagram: ' + (NOTES.energy?.find(x => x.id === itemId.slice(3))?.title || itemId.slice(3));
   if (itemId.startsWith('aro:')) return 'Aromatic? ' + (NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0])?.name || itemId.slice(4));
   if (itemId.startsWith('pka:')) return 'pKa: ' + itemId.slice(4);
+  if (itemId.startsWith('rr:')) { const r = reagents.find(x => reagentId(x.r) === itemId.split(':')[2]); return cut('Reagent roles: ' + (r ? r.r : itemId.slice(3))); }
   const c = cardOf(itemId); if (!c) return itemId;
   if (c.kind === 'mech') return `${c.m.title}, step ${c.i + 1}`;
   if (c.kind === 'rxn') return `${c.x.sname} + ${c.x.reagents}`;
@@ -1795,6 +1861,7 @@ function itemHref(itemId) {
   if (itemId.startsWith('name:')) return '#/mol/' + encodeURIComponent(itemId.slice(5));
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? '#/rank/' + encodeURIComponent(set.cat) : null; }
   if (itemId.startsWith('aro:')) return '#/aromatic';
+  if (itemId.startsWith('rr:')) return '#/roles';
   if (itemId.startsWith('mo:')) return '#/mo';
   if (itemId.startsWith('en:')) return '#/energy';
   const c = cardOf(itemId); if (!c) return null;
@@ -1835,9 +1902,9 @@ function practiceItems(items) {
 }
 let insMod = null;
 const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: '',
-  family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
+  family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', reagrole: 'Reagent roles', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
   kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis',
-    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel' },
+    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles' },
   intro: 'What your mistakes have in common: topics, mechanism and reaction types, ranking categories, naming skills, time of day and more, from every answer you give (reviews, arrow pushing, rankings, reactions, naming, drawing and games).',
   examples: 'groups you miss more often than your mix of exercises predicts (elimination mechanisms, say, or one topic), reagents you mix up, the pairs you rank upside down',
   isItem: x => reagents.some(r => r.r === x), itemOf: x => reagents.some(r => r.r === x) ? reagentId(x) : null, compare: compareReagents, extras: insightsExtras, practice: practiceItems });
@@ -1856,6 +1923,7 @@ const CHECKS = {
   Draw: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
   Energy: 'Machine-checked: every answer is computed from the diagram itself (highest peak, valleys, lower barrier, lower product). The energies are illustrative.',
   Aromatic: 'Partly machine-checked: every ring written in aromatic notation is marked aromatic. The rest, and the reasons, were written for this site and have not been reviewed by a chemist.',
+  Reagent: 'Partly machine-checked: every reagent has one of a fixed list of roles and its usual conditions, and wrong choices never repeat the right answer. The roles and descriptions were written for this site and have not been reviewed by a chemist.',
   Card: 'Written for this site. Text answers can\'t be machine-checked, and no chemist has reviewed them yet.',
   Topic: 'Written for this site. No chemist has reviewed it yet.',
 };
@@ -1894,7 +1962,7 @@ function issueLink(list) {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'],
+const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -1938,7 +2006,7 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
   if (['ch', 'mech', 'rank', 'rxn'].includes(name) && args[0] && args[1] !== 'watch') {

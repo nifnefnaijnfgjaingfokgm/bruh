@@ -332,3 +332,6 @@ dialog.finder li small{color:var(--muted);margin-left:.4rem}
 .ensvg .enpt.pick circle{fill:var(--acc2)}
 .ensvg .enpt.right circle{fill:var(--acc);stroke:var(--acc)}
 .ensvg .enring{fill:none!important;stroke:var(--acc2)!important;stroke-dasharray:3 3}
+/* Reagent roles drill: long answers read as a list. */
+.rrchoices{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;margin:.6rem 0}.rrchoices button{text-align:left;white-space:normal}
+.rrdoes{display:block;font-weight:400;margin-top:.4rem}

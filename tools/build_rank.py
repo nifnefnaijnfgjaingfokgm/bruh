@@ -243,6 +243,23 @@ r('Diels–Alder', 'Fastest diene first (same dienophile).', [
   ('cyclopentadiene', 'locked s-cis'), ('2,3-dimethyl-1,3-butadiene', 'donors, mostly s-cis'), ('1,3-butadiene', 's-cis part of the time'), ('(Z)-1,3-pentadiene', 's-cis is crowded')],
   'The diene must be s-cis to react. A ring that holds it s-cis is fastest, and electron-donating groups on C2 and C3 help further. In (Z)-1,3-pentadiene, the methyl bumps into the hydrogen at C1 in the s-cis shape, so it reacts slowly.')
 
+# ---------- Sprint 4: carbonyls (appended so earlier ids stay the same) ----------
+r('Carbonyls', 'Most basic nitrogen first: amine, aromatic amine, amide, nitrile.', [
+  ('CH₃CH₂NH₂ (ethylamine)', 'pKaH ≈ 10.7'), ('pyridine', 'pKaH ≈ 5.2'), ('CH₃CONH₂ (acetamide)', 'pKaH ≈ −0.5'), ('CH₃C≡N (acetonitrile)', 'pKaH ≈ −10')],
+  'An sp³ amine nitrogen holds its lone pair loosely. In pyridine the lone pair sits in an sp² orbital, held closer. An amide nitrogen shares its lone pair with the C=O (and amides protonate on oxygen). A nitrile lone pair is in an sp orbital, 50% s, and is barely basic at all.')
+r('Carbonyls', 'Highest C=O stretching frequency first (IR).', [
+  ('CH₃COCl (acid chloride)', '≈ 1800 cm⁻¹'), ('CH₃COOCH₃ (ester)', '≈ 1740 cm⁻¹'), ('(CH₃)₂C=O (ketone)', '≈ 1715 cm⁻¹'), ('CH₃CONH₂ (amide)', '≈ 1660 cm⁻¹')],
+  'The more a neighboring atom donates into the carbonyl by resonance, the more single-bond character the C=O has, and the lower it stretches. Chlorine donates least and withdraws inductively, so the acid chloride C=O is the stiffest; nitrogen donates most.')
+r('Carbonyls', 'Most acidic first: substituted benzoic acids.', [
+  ('4-nitrobenzoic acid', 'pKa ≈ 3.4'), ('4-chlorobenzoic acid', 'pKa ≈ 4.0'), ('benzoic acid', 'pKa ≈ 4.2'), ('4-methoxybenzoic acid', 'pKa ≈ 4.5')],
+  'Electron-withdrawing groups pull density away from the carboxylate and stabilize it, so the acid is stronger. A para methoxy group donates by resonance and makes the acid slightly weaker than benzoic acid.')
+r('Carbonyls', 'Best leaving group from a tetrahedral intermediate first.', [
+  ('Cl⁻ (from an acid chloride)', 'HCl pKa ≈ −7'), ('CH₃COO⁻ (from an anhydride)', 'CH₃COOH pKa ≈ 4.8'), ('CH₃O⁻ (from an ester)', 'CH₃OH pKa ≈ 15.5'), ('NH₂⁻ (from an amide)', 'NH₃ pKa ≈ 38')],
+  'A good leaving group is a weak base, so look at the pKa of its conjugate acid. This order is also why acid chlorides make anhydrides, esters and amides, and never the reverse.')
+r('Carbonyls', 'Most reactive toward a nucleophile first: substituted benzaldehydes.', [
+  ('4-nitrobenzaldehyde', 'strong withdrawing group'), ('4-chlorobenzaldehyde', 'weak withdrawing group'), ('benzaldehyde', 'reference'), ('4-methoxybenzaldehyde', 'donating group')],
+  'A para nitro group pulls density out of the ring and away from the carbonyl carbon, making it more electrophilic. A para methoxy group donates into the ring and on to the C=O by resonance, so its carbonyl is the least electrophilic.')
+
 json.dump(R, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 from collections import Counter
 print(len(R), 'sets', dict(Counter(x['cat'] for x in R)))

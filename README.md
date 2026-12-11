@@ -77,6 +77,19 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Aromatic or not?** (`#/aromatic`): 22 rings to sort into aromatic, antiaromatic and nonaromatic.
 - **Grouped menu and Ctrl+K:** the menu is grouped (study, drills, look-up, you); Ctrl+K, ⌘K or / opens a finder from any page.
 
+## Features added (v7)
+
+- **Izzy the isomer mentor** replaces Hy the hydride as the mascot.
+- **π MO builder** (`#/mo`): fill the π molecular orbitals of allyl ions, butadiene, hexatriene and cyclic systems (Frost circles), then mark the HOMO and LUMO. The energies are generated from the Hückel formulas, not stored.
+- **Energy diagrams** (`#/energy`): tap the rate-determining step, the intermediates and the kinetic or thermodynamic product, and answer Hammond questions. Profiles are in `data/notes.json`.
+- **Foundations and aromatic content:** 1,2 versus 1,4 addition, nitration, SNAr and benzyne mechanisms; Diels–Alder, Birch reduction and electrophilic substitution problems; new rankings and guide sections for topics 16 to 18.
+
+## Features added (v8)
+
+- **Carbonyl block (topics 19 and 20, nitriles):** 10 new mechanisms (hydrate, acetal in seven steps, imine, enamine, LiAlH₄ reduction of an ester, Fischer esterification, amide hydrolysis in acid and in base, nitrile hydrolysis, Grignard plus nitrile), each with its conditions and "why not"; 28 new predict-the-product problems and 5 new syntheses (protecting a ketone, acid to amine, nitrile to ketone, acid to aldehyde, ester to a tertiary alcohol); 5 new carbonyl rankings with reasons; new guide sections and flashcards, including nitriles.
+- **Reagent roles** (`#/roles`): name a reagent's role, choose the reagent for a change, or predict what a reagent does. Every reagent in `data/reagents.json` now has a `role` (one of 13) and its usual `conditions`; 29 Org II reagents were added (106 in all).
+- **Coverage checks:** the tests count the carbonyl block against its targets (15 mechanisms, 39 problems, 9 syntheses), check that "Step k of n" labels match the steps, and that every carbonyl product is neutral and drawable with the sketcher.
+
 ## Tests and publishing
 
 `tests/` runs on GitHub on every upload (`.github/workflows/check.yml`), and the site is published only if they pass. Open `tests/index.html` on a local server to run the same tests in a browser. Besides the code, they check the data: arrows land on real atoms and bonds, each step's arrows make the bonds the next picture shows, ranking values run in the answer's order, syntheses end at their target.

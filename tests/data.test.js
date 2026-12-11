@@ -169,3 +169,47 @@ test('data: aromatic π counts agree with the answers', async () => {
   const notes = await load('../data/notes.json');
   for (const a of notes.aromatic) if (a.pi != null && a.answer !== 'nonaromatic') eq(a.pi % 4 === 2 ? 'aromatic' : 'antiaromatic', a.answer, a.id + ': 4n + 2 or 4n');
 });
+
+// Sprint 4: the carbonyl block (topics 19 and 20, nitriles) and the reagent roles drill.
+test('data: the carbonyl block meets its coverage targets', async () => {
+  const [m, rx] = await Promise.all([load('../data/mechanisms.json'), load('../data/reactions.json')]);
+  const carb = x => x.ch === 19 || x.ch === 20;
+  ok(m.filter(carb).length >= 15, `carbonyl mechanisms: ${m.filter(carb).length} of 15`);
+  ok(rx.predict.filter(carb).length >= 39, `carbonyl predict-the-product problems: ${rx.predict.filter(carb).length} of 39`);
+  ok(rx.synth.filter(carb).length >= 9, `carbonyl syntheses: ${rx.synth.filter(carb).length} of 9`);
+});
+
+test('data: carbonyl products are neutral and can be drawn with the sketcher (C N O F Cl Br S)', async () => {
+  const rx = await load('../data/reactions.json'), bad = [];
+  const drawable = s => !/[[\]+]/.test(s) && /^(?:Cl|Br|[CNOSFcnos0-9=#()/\\@-])+$/.test(s);
+  for (const x of rx.predict.filter(x => x.ch === 19 || x.ch === 20)) for (const s of [x.product, ...x.alts]) if (!drawable(s)) bad.push(`${x.id}: ${s}`);
+  for (const x of rx.synth.filter(x => x.ch === 19 || x.ch === 20)) for (const st of x.steps) if (st.mid && !drawable(st.mid)) bad.push(`${x.id}: ${st.mid}`);
+  eq(bad, []);
+});
+
+test('data: "Step k of n" in a mechanism matches its steps', async () => {
+  const m = await load('../data/mechanisms.json'), bad = [];
+  for (const x of m) {
+    const n = x.steps.filter(s => s.arrows.length).length;
+    x.steps.forEach((s, i) => { const k = s.note.match(/^Step (\d+) of (\d+)/); if (k && (+k[1] !== i + 1 || +k[2] !== n)) bad.push(`${x.id} step ${i + 1}: "${k[0]}"`); });
+  }
+  eq(bad, []);
+});
+
+const ROLES = ['Hydride reducing agent', 'Other reducing agent', 'Oxidizing agent', 'Strong base', 'Carbon nucleophile', 'Heteroatom nucleophile', 'Electrophile',
+  'Acid or acid catalyst', 'Activating agent (makes a leaving group)', 'Protecting group (on or off)', 'Radical reagent', 'Cycloaddition partner', 'Metal catalyst for coupling'];
+test('data: every reagent has a known role and its usual conditions, for the reagent roles drill', async () => {
+  const g = await load('../data/reagents.json');
+  ok(g.length >= 100, `${g.length} reagents`);
+  eq(g.filter(x => !ROLES.includes(x.role)).map(x => x.r), [], 'reagents without a known role');
+  eq(g.filter(x => !(typeof x.conditions === 'string' && x.conditions.length >= 8)).map(x => x.r), [], 'reagents without conditions');
+  const org2 = g.filter(x => x.ch >= 16 && x.ch <= 25);
+  ok(org2.length >= 50 && new Set(org2.map(x => x.role)).size >= 6, 'enough Org II reagents and roles for four-way choices');
+});
+
+test('data: every carbonyl ranking has its reasons for rank-and-justify', async () => {
+  const [r, notes] = await Promise.all([load('../data/rankings.json'), load('../data/notes.json')]);
+  const k = r.filter(x => x.cat === 'Carbonyls');
+  ok(k.length >= 9, `${k.length} carbonyl rankings`);
+  eq(k.filter(x => !notes.rankwhy[x.id]).map(x => x.id), [], 'carbonyl rankings without reasons');
+});
