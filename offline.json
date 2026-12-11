@@ -1,6 +1,5 @@
 [
 "./",
-".git",
 "data/aliases.json",
 "data/bio.json",
 "data/build.json",
@@ -13,6 +12,7 @@
 "data/rankings.json",
 "data/reactions.json",
 "data/reagents.json",
+"data/spectra.json",
 "data/synth.json",
 "guide/README.md",
 "guide/chapters/01-electrons-and-bonds.md",
@@ -63,10 +63,14 @@
 "js/pad.js",
 "js/prefs.js",
 "js/sketch.js",
+"js/spec.js",
+"js/specpage.js",
 "js/store.js",
 "js/synth.js",
 "manifest.webmanifest",
 "style.css",
 "sw.js",
-"vendor/3Dmol-min.js"
+"vendor/3Dmol-min.js",
+"vendor/RDKit_minimal.js",
+"vendor/RDKit_minimal.wasm"
 ]

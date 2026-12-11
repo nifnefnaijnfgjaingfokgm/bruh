@@ -18,6 +18,7 @@ async function currentIds() {
   for (const m of mechs) m.steps.forEach((s, i) => { if (s.arrows.length) ids.add(cardId(`mech:${m.id}:${i}`)); });
   for (const x of [...rx.predict, ...rx.synth]) ids.add(cardId('rxn:' + x.id));
   for (const x of ranks) ids.add(cardId('rank:' + x.id));
+  for (const x of (await load('../data/spectra.json')).filter(x => x.use === 'puzzle')) ids.add(cardId('sid:' + x.id));
   return ids;
 }
 

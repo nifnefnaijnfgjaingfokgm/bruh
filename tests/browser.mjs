@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { SITE_CHECKS } from './site.mjs';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url)), PORT = 8398, BASE = `http://127.0.0.1:${PORT}/`;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8', '.tsv': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8', '.tsv': 'text/plain; charset=utf-8', '.wasm': 'application/wasm' };
 const server = createServer(async (req, res) => {
   let path = decodeURIComponent(new URL(req.url, BASE).pathname);
   if (path.endsWith('/')) path += 'index.html';

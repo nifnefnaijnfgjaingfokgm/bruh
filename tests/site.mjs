@@ -1,8 +1,8 @@
 // What tests/browser.mjs checks on this site: the pages to open, and a simulated answer log for Insights.
 export const SITE_CHECKS = {
-  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
+  pages: ['#/spec', '#/spec/nmr', '#/spec/count', '#/spec/count/draw', '#/spec/ir', '#/spec/ms', '#/spec/sid', '#/spec/sid/butanal', '#/ch/14', '#/ch/15', '#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
   // Checked at a phone width (375 px) for sideways scrolling, and in every theme for errors.
-  narrow: ['#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
+  narrow: ['#/spec', '#/spec/nmr', '#/spec/count', '#/spec/ir', '#/spec/ms', '#/spec/sid/propiophenone', '#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
   themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about'] },
   // Clicks through the synthesis studio, the notebook and open retrosynthesis; returns what went wrong.
   interact: async page => {
@@ -50,6 +50,29 @@ export const SITE_CHECKS = {
   // Things to do on the new pages, with a real browser: make a study plan, start a mock exam, import a course map, build a molecule.
   flows: async (page, check) => {
     const go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    // Spectra: RDKit.js loads on these pages only, never on the home page.
+    {
+      const p2 = await page.context().newPage(), asked = [];
+      p2.on('request', r => asked.push(r.url()));
+      await p2.goto(page.url().replace(/#.*/, '')); await p2.waitForTimeout(1500);
+      check(!asked.some(u => /RDKit/i.test(u)), 'home page does not load RDKit.js');
+      await p2.evaluate(() => { location.hash = '#/spec/count'; });
+      await p2.waitForSelector('[data-ch]', { timeout: 30000 }).catch(() => {});
+      check(asked.some(u => /RDKit_minimal\.wasm/.test(u)), 'spectra pages load RDKit.js');
+      await p2.close();
+    }
+    await go('#/spec/count'); await page.waitForSelector('[data-ch]', { timeout: 30000 }).catch(() => {});
+    await page.click('[data-ch="2"]'); await page.click('[data-cc="2"]'); await page.waitForTimeout(200);
+    check(/¹H signal/.test(await page.textContent('#app')), 'signal count: answering shows the counts');
+    await go('#/spec/nmr'); await page.waitForSelector('[data-nmr]', { timeout: 30000 }).catch(() => {});
+    await page.click('[data-nmr="0"]'); await page.waitForTimeout(150); await page.click('[data-nl="0"]'); await page.waitForTimeout(150);
+    check(!!(await page.$('#app .ok')), 'NMR assignment: the right letter for a peak is accepted');
+    await go('#/spec/ms'); await page.waitForSelector('[data-ms]', { timeout: 30000 }).catch(() => {});
+    await page.click('[data-ms]'); await page.waitForTimeout(150);
+    check(!!(await page.$('#msnext')), 'mass spec: an answer shows the explanation');
+    await go('#/spec/sid/butanal'); await page.waitForSelector('#sidhint', { timeout: 30000 }).catch(() => {});
+    for (let k = 0; k < 4; k++) { await page.click('#sidhint'); await page.waitForTimeout(100); }
+    check(/butanal/.test(await page.textContent('#sidfb')), 'structure ID: the hint ladder ends with the answer');
     await go('#/plan');
     const date = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); return d.toLocaleDateString('en-CA'); });
     await page.fill('#pldate', date); await page.click('#plf button.pri');

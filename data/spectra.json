@@ -1,0 +1,762 @@
+[
+ {
+  "id": "ethanol",
+  "name": "ethanol",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)O",
+  "key": "LFQSCWFLJHTTHZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "bromoethane",
+  "name": "bromoethane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "BrCC",
+  "key": "RDHPKYGYEGBMSE-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1-bromopropane",
+  "name": "1-bromopropane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "BrCCC",
+  "key": "CYNYIHKIEHGYOZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "2-bromopropane",
+  "name": "2-bromopropane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "BrC(C)C",
+  "key": "NAMYKGVDVNBCFQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1-chloro-2-methylpropane",
+  "name": "1-chloro-2-methylpropane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "ClCC(C)C",
+  "key": "QTBFPMKWQKYFLR-UHFFFAOYSA-N"
+ },
+ {
+  "id": "tert-butanol",
+  "name": "2-methylpropan-2-ol",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC(C)(C)O",
+  "key": "DKGAVHZHDRPRBM-UHFFFAOYSA-N"
+ },
+ {
+  "id": "ethyl-acetate",
+  "name": "ethyl acetate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)(=O)OCC",
+  "key": "XEKOWRVHYACXOJ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "methyl-acetate",
+  "name": "methyl acetate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)(=O)OC",
+  "key": "KXKVLQRXCPHEJC-UHFFFAOYSA-N"
+ },
+ {
+  "id": "butanone",
+  "name": "butan-2-one",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC(CC)=O",
+  "key": "ZWEHNKRNPOVVGH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propanal",
+  "name": "propanal",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(CC)=O",
+  "key": "NBBJYMSMWIIQGU-UHFFFAOYSA-N"
+ },
+ {
+  "id": "acetaldehyde",
+  "name": "acetaldehyde",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)=O",
+  "key": "IKHGUXGNUITLKF-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propanoic-acid",
+  "name": "propanoic acid",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(CC)(=O)O",
+  "key": "XBDQKXXYIPTUBI-UHFFFAOYSA-N"
+ },
+ {
+  "id": "diethyl-ether",
+  "name": "ethoxyethane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)OCC",
+  "key": "RTZKZFJDLAIYFH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "anisole",
+  "name": "methoxybenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "COC1=CC=CC=C1",
+  "key": "RDOXTESZEPMUJZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "toluene",
+  "name": "toluene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC1=CC=CC=C1",
+  "key": "YXFVVABEGXRONW-UHFFFAOYSA-N"
+ },
+ {
+  "id": "ethylbenzene",
+  "name": "ethylbenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)C1=CC=CC=C1",
+  "key": "YNQLUTRBYVCPMQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "cumene",
+  "name": "(propan-2-yl)benzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC(C)C1=CC=CC=C1",
+  "key": "RWGFKTVRMDUZSP-UHFFFAOYSA-N"
+ },
+ {
+  "id": "p-cresol",
+  "name": "4-methylphenol",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC1=CC=C(C=C1)O",
+  "key": "IWDCLRJOBJJRNH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-chlorotoluene",
+  "name": "1-chloro-4-methylbenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "ClC1=CC=C(C=C1)C",
+  "key": "NPDACUSDTOMAMK-UHFFFAOYSA-N"
+ },
+ {
+  "id": "acetophenone",
+  "name": "1-phenylethan-1-one",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C1(=CC=CC=C1)C(C)=O",
+  "key": "KWOLFJPFCHCOCG-UHFFFAOYSA-N"
+ },
+ {
+  "id": "benzaldehyde",
+  "name": "benzaldehyde",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C1=CC=CC=C1)=O",
+  "key": "HUMNYLRZRPPJDN-UHFFFAOYSA-N"
+ },
+ {
+  "id": "methyl-benzoate",
+  "name": "methyl benzoate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C1=CC=CC=C1)(=O)OC",
+  "key": "QPJVMBTYPHYUOC-UHFFFAOYSA-N"
+ },
+ {
+  "id": "ethyl-benzoate",
+  "name": "ethyl benzoate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C1=CC=CC=C1)(=O)OCC",
+  "key": "MTZQAGJQAFMTAQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "benzoic-acid",
+  "name": "benzoic acid",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C1=CC=CC=C1)(=O)O",
+  "key": "WPYMKLBDIGXBTP-UHFFFAOYSA-N"
+ },
+ {
+  "id": "styrene",
+  "name": "ethenylbenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(=C)C1=CC=CC=C1",
+  "key": "PPBRXRYQALVLMV-UHFFFAOYSA-N"
+ },
+ {
+  "id": "ethyl-crotonate",
+  "name": "ethyl (E)-but-2-enoate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(\\C=C\\C)(=O)OCC",
+  "key": "ZFDIRQKJPRINOQ-HWKANZROSA-N"
+ },
+ {
+  "id": "propanenitrile",
+  "name": "propanenitrile",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(CC)#N",
+  "key": "FVSKHRXBFJPNKK-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1-nitropropane",
+  "name": "1-nitropropane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "[N+](=O)([O-])CCC",
+  "key": "JSZOAYXJRCEYSX-UHFFFAOYSA-N"
+ },
+ {
+  "id": "triethylamine",
+  "name": "N,N-diethylethanamine",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)N(CC)CC",
+  "key": "ZMANZCXQSJIPKH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propylamine",
+  "name": "propan-1-amine",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(CC)N",
+  "key": "WGYKZJWCGVVSQN-UHFFFAOYSA-N"
+ },
+ {
+  "id": "n-ethylacetamide",
+  "name": "N-ethylacetamide",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(C)NC(C)=O",
+  "key": "PMDCZENCAXMSOU-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,1-dichloroethane",
+  "name": "1,1-dichloroethane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "ClC(C)Cl",
+  "key": "SCYULBFZEHDVBN-UHFFFAOYSA-N"
+ },
+ {
+  "id": "pentan-3-one",
+  "name": "pentan-3-one",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CCC(CC)=O",
+  "key": "FDPIMTJIUBPUKL-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-methylpentan-2-one",
+  "name": "4-methylpentan-2-one",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC(CC(C)=O)C",
+  "key": "NTIZESTWPVYFNL-UHFFFAOYSA-N"
+ },
+ {
+  "id": "isobutyraldehyde",
+  "name": "2-methylpropanal",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC(C=O)C",
+  "key": "AMIMRNSIRUDHCM-UHFFFAOYSA-N"
+ },
+ {
+  "id": "mtbe",
+  "name": "2-methoxy-2-methylpropane",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "COC(C)(C)C",
+  "key": "BZLVMXJERCGZMT-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,4-dimethoxybenzene",
+  "name": "1,4-dimethoxybenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "COC1=CC=C(C=C1)OC",
+  "key": "OHBQPCCCRFSCAX-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-nitrotoluene",
+  "name": "1-methyl-4-nitrobenzene",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "CC1=CC=C(C=C1)[N+](=O)[O-]",
+  "key": "ZPTVNYMJQHSSEA-UHFFFAOYSA-N"
+ },
+ {
+  "id": "benzyl-alcohol",
+  "name": "phenylmethanol",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C1(=CC=CC=C1)CO",
+  "key": "WVDDGKGOMKODPV-UHFFFAOYSA-N"
+ },
+ {
+  "id": "methyl-propanoate",
+  "name": "methyl propanoate",
+  "use": "nmr",
+  "ch": 15,
+  "smiles": "C(CC)(=O)OC",
+  "key": "RJUFJBKOKNCXHH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propan-1-ol",
+  "name": "propan-1-ol",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CC)O",
+  "key": "BDERNNFJNOPAEC-UHFFFAOYSA-N"
+ },
+ {
+  "id": "butanal",
+  "name": "butanal",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CCC)=O",
+  "key": "ZTQSAGDEMFDKMZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "3-methylbutan-2-one",
+  "name": "3-methylbutan-2-one",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC(C(C)=O)C",
+  "key": "SYBYTAAJFKOIEJ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "isopropyl-acetate",
+  "name": "propan-2-yl acetate",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(C)(=O)OC(C)C",
+  "key": "JMMWKPVZQRWMSS-UHFFFAOYSA-N"
+ },
+ {
+  "id": "ethyl-propanoate",
+  "name": "ethyl propanoate",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CC)(=O)OCC",
+  "key": "FKRCODPIKNYEAC-UHFFFAOYSA-N"
+ },
+ {
+  "id": "isobutyric-acid",
+  "name": "2-methylpropanoic acid",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC(C(=O)O)C",
+  "key": "KQNPFQTWMSNSAP-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1-chlorobutane",
+  "name": "1-chlorobutane",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "ClCCCC",
+  "key": "VFWCMGCRMGJXDK-UHFFFAOYSA-N"
+ },
+ {
+  "id": "tert-butyl-bromide",
+  "name": "2-bromo-2-methylpropane",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "BrC(C)(C)C",
+  "key": "RKSOPLXZQNSWAS-UHFFFAOYSA-N"
+ },
+ {
+  "id": "butanenitrile",
+  "name": "butanenitrile",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CCC)#N",
+  "key": "KVNRLNFWIYMESJ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "diisopropyl-ether",
+  "name": "2-(propan-2-yloxy)propane",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC(C)OC(C)C",
+  "key": "ZAFNJMIOTHYJRJ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propylbenzene",
+  "name": "propylbenzene",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CC)C1=CC=CC=C1",
+  "key": "ODLMAHJVESYWTB-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propiophenone",
+  "name": "1-phenylpropan-1-one",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C1(=CC=CC=C1)C(CC)=O",
+  "key": "KRIOVPPHQSLHCZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-methylbenzaldehyde",
+  "name": "4-methylbenzaldehyde",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC1=CC=C(C=O)C=C1",
+  "key": "FXLOVSHXALFLKQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-methoxyacetophenone",
+  "name": "1-(4-methoxyphenyl)ethan-1-one",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "COC1=CC=C(C=C1)C(C)=O",
+  "key": "NTPLXRHDUXRPNE-UHFFFAOYSA-N"
+ },
+ {
+  "id": "phenyl-acetate",
+  "name": "phenyl acetate",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(C)(=O)OC1=CC=CC=C1",
+  "key": "IPBVNPXQWQGGJP-UHFFFAOYSA-N"
+ },
+ {
+  "id": "phenylacetic-acid",
+  "name": "2-phenylacetic acid",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C1(=CC=CC=C1)CC(=O)O",
+  "key": "WLJVXDMOQOGPHL-UHFFFAOYSA-N"
+ },
+ {
+  "id": "but-1-yne",
+  "name": "but-1-yne",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C#CCC",
+  "key": "KDKYADYSIPSCCQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "propanamide",
+  "name": "propanamide",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CC)(=O)N",
+  "key": "QLNJFJADRCOGBJ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "butylamine",
+  "name": "butan-1-amine",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(CCC)N",
+  "key": "HQABUPZFAYXKJW-UHFFFAOYSA-N"
+ },
+ {
+  "id": "pentan-2-one",
+  "name": "pentan-2-one",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC(CCC)=O",
+  "key": "XNLICIUVMPYHGG-UHFFFAOYSA-N"
+ },
+ {
+  "id": "4-bromoethylbenzene",
+  "name": "1-bromo-4-ethylbenzene",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "BrC1=CC=C(C=C1)CC",
+  "key": "URFPRAHGGBYNPW-UHFFFAOYSA-N"
+ },
+ {
+  "id": "3-chloropropanoic-acid",
+  "name": "3-chloropropanoic acid",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "ClCCC(=O)O",
+  "key": "QEYMMOKECZBKAC-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,3-dichloropropane",
+  "name": "1,3-dichloropropane",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "ClCCCCl",
+  "key": "YHRUOJUYPBUZOS-UHFFFAOYSA-N"
+ },
+ {
+  "id": "isobutanol",
+  "name": "2-methylpropan-1-ol",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "CC(CO)C",
+  "key": "ZXEKIIBDNHEJCQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "tert-butylbenzene",
+  "name": "tert-butylbenzene",
+  "use": "puzzle",
+  "ch": 15,
+  "smiles": "C(C)(C)(C)C1=CC=CC=C1",
+  "key": "YTZKOQUCBOVLHL-UHFFFAOYSA-N"
+ },
+ {
+  "id": "p-xylene",
+  "name": "1,4-dimethylbenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC1=CC=C(C=C1)C",
+  "key": "URLKBWYHVLBVBO-UHFFFAOYSA-N"
+ },
+ {
+  "id": "o-xylene",
+  "name": "1,2-dimethylbenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC1=C(C=CC=C1)C",
+  "key": "CTQNGGLPUBDAKN-UHFFFAOYSA-N"
+ },
+ {
+  "id": "m-xylene",
+  "name": "1,3-dimethylbenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC1=CC(=CC=C1)C",
+  "key": "IVSZLXZYQVIEFR-UHFFFAOYSA-N"
+ },
+ {
+  "id": "mesitylene",
+  "name": "1,3,5-trimethylbenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC1=CC(=CC(=C1)C)C",
+  "key": "AUHZEENZYGFFBQ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "neopentane",
+  "name": "2,2-dimethylpropane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(C)(C)C",
+  "key": "CRSOQBOWXPBRES-UHFFFAOYSA-N"
+ },
+ {
+  "id": "2,3-dimethylbutane",
+  "name": "2,3-dimethylbutane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(C)C(C)C",
+  "key": "ZFFMLCVRJBZUDZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "2,2-dimethylbutane",
+  "name": "2,2-dimethylbutane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(C)(CC)C",
+  "key": "HNRMPXKDFBEGFZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "cyclohexane",
+  "name": "cyclohexane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1CCCCC1",
+  "key": "XDTMQSROBMDMFD-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,4-dioxane",
+  "name": "1,4-dioxane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "O1CCOCC1",
+  "key": "RYHBNJHYFVUHQT-UHFFFAOYSA-N"
+ },
+ {
+  "id": "naphthalene",
+  "name": "naphthalene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1=CC=CC2=CC=CC=C12",
+  "key": "UFWIBTONFRDIAS-UHFFFAOYSA-N"
+ },
+ {
+  "id": "cis-2-butene",
+  "name": "(Z)-but-2-ene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C\\C=C/C",
+  "key": "IAQRGUVFOMOMEM-ARJAWSKDSA-N"
+ },
+ {
+  "id": "isobutylene",
+  "name": "2-methylprop-1-ene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(=C)C",
+  "key": "VQTUBCCKSQIDNK-UHFFFAOYSA-N"
+ },
+ {
+  "id": "but-1-ene",
+  "name": "but-1-ene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C=CCC",
+  "key": "VXNZUUAINFGPBY-UHFFFAOYSA-N"
+ },
+ {
+  "id": "vinyl-chloride",
+  "name": "chloroethene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClC=C",
+  "key": "BZHJMEDXRYGGRV-UHFFFAOYSA-N"
+ },
+ {
+  "id": "o-dichlorobenzene",
+  "name": "1,2-dichlorobenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClC1=C(C=CC=C1)Cl",
+  "key": "RFFLAFLAYFXFSW-UHFFFAOYSA-N"
+ },
+ {
+  "id": "m-dichlorobenzene",
+  "name": "1,3-dichlorobenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClC1=CC(=CC=C1)Cl",
+  "key": "ZPQOPVIELGIULI-UHFFFAOYSA-N"
+ },
+ {
+  "id": "p-dichlorobenzene",
+  "name": "1,4-dichlorobenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClC1=CC=C(C=C1)Cl",
+  "key": "OCJBOOLMMGQPQU-UHFFFAOYSA-N"
+ },
+ {
+  "id": "pentane",
+  "name": "pentane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CCCCC",
+  "key": "OFBQJSOFQDEBGM-UHFFFAOYSA-N"
+ },
+ {
+  "id": "isopentane",
+  "name": "2-methylbutane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(C)CC",
+  "key": "QWTDNUCVQCZILF-UHFFFAOYSA-N"
+ },
+ {
+  "id": "3-methylpentane",
+  "name": "3-methylpentane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(CC)CC",
+  "key": "PFEOZHBOMNWTJB-UHFFFAOYSA-N"
+ },
+ {
+  "id": "cyclopentanone",
+  "name": "cyclopentanone",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1(CCCC1)=O",
+  "key": "BGTOWKSIORTVQH-UHFFFAOYSA-N"
+ },
+ {
+  "id": "acetone",
+  "name": "propan-2-one",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(C)=O",
+  "key": "CSCPPACGZOOCGX-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,2-dichloroethane",
+  "name": "1,2-dichloroethane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClCCCl",
+  "key": "WSLDOOZREJYCGB-UHFFFAOYSA-N"
+ },
+ {
+  "id": "methylcyclohexane",
+  "name": "methylcyclohexane",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC1CCCCC1",
+  "key": "UAEPNZWRGJTJPN-UHFFFAOYSA-N"
+ },
+ {
+  "id": "2-butanol",
+  "name": "butan-2-ol",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CC(CC)O",
+  "key": "BTANRVKWQNVYAZ-UHFFFAOYSA-N"
+ },
+ {
+  "id": "heptan-4-one",
+  "name": "heptan-4-one",
+  "use": "count",
+  "ch": 15,
+  "smiles": "CCCC(CCC)=O",
+  "key": "HCFAJYNVAYBARA-UHFFFAOYSA-N"
+ },
+ {
+  "id": "benzene",
+  "name": "benzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1=CC=CC=C1",
+  "key": "UHOVQNZJYSORNB-UHFFFAOYSA-N"
+ },
+ {
+  "id": "1,2,4-trichlorobenzene",
+  "name": "1,2,4-trichlorobenzene",
+  "use": "count",
+  "ch": 15,
+  "smiles": "ClC1=C(C=C(C=C1)Cl)Cl",
+  "key": "PBKONEOXTCPAFI-UHFFFAOYSA-N"
+ },
+ {
+  "id": "dimethyl-terephthalate",
+  "name": "dimethyl benzene-1,4-dicarboxylate",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1(=CC=C(C=C1)C(=O)OC)C(=O)OC",
+  "key": "WOZVHXUHUFLZGK-UHFFFAOYSA-N"
+ },
+ {
+  "id": "cyclohexanone",
+  "name": "cyclohexanone",
+  "use": "count",
+  "ch": 15,
+  "smiles": "C1(CCCCC1)=O",
+  "key": "JHIVVAPYMSGYDF-UHFFFAOYSA-N"
+ }
+]

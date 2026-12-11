@@ -43,6 +43,7 @@ def all_ids():
     rx = rd('data/reactions.json')
     ids |= {card_id('rxn:' + x['id']) for x in rx['predict'] + rx['synth']}
     ids |= {card_id('rank:' + x['id']) for x in rd('data/rankings.json')}
+    ids |= {card_id('sid:' + x['id']) for x in rd('data/spectra.json') if x['use'] == 'puzzle'}
     return sorted(ids)
 
 if __name__ == '__main__':

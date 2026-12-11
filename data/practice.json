@@ -79,5 +79,21 @@
  [26, "What structure defines a steroid?", "Four fused rings: three six-membered and one five-membered."],
  [27, "How do chain-growth and step-growth polymerization differ?", "Chain growth adds monomers one at a time to a reactive chain end (radical or ionic). In step growth any two molecules with matching groups can react, so long chains appear only at very high conversion."],
  [27, "What is the repeat unit of polystyrene?", "–CH₂–CH(C₆H₅)–."],
- [27, "Which two monomers make nylon 6,6?", "Hexane-1,6-diamine and hexanedioic (adipic) acid, joined by amide bonds."]
+ [27, "Which two monomers make nylon 6,6?", "Hexane-1,6-diamine and hexanedioic (adipic) acid, joined by amide bonds."],
+ [14, "A compound C₄H₈O shows a strong IR band at 1715 cm⁻¹ and nothing above 3000 cm⁻¹. Which functional group, and what does the formula allow?", "A ketone. The formula has one degree of unsaturation, used by the C=O, so there are no rings or C=C. Butan-2-one fits."],
+ [14, "An IR spectrum shows a broad band at 3350 cm⁻¹ and a strong band near 1050 cm⁻¹, but nothing at 1650–1820 cm⁻¹. What group is present?", "An alcohol: broad O–H stretch and C–O stretch, with no carbonyl."],
+ [14, "How would you tell methyl benzoate from 4-methylbenzoic acid by IR alone?", "The acid has a very broad O–H band from 2500 to 3300 cm⁻¹ and its C=O near 1690; the ester has no O–H and its C=O is higher, near 1720, with a strong C–O band near 1270."],
+ [14, "A molecular ion appears at m/z 73. What does that say about nitrogen?", "The mass is odd, so the molecule has an odd number of N atoms (most likely one)."],
+ [14, "The molecular-ion region shows peaks at m/z 112, 114 and 116 in a 9 : 6 : 1 ratio. What does that suggest?", "Two chlorine atoms."],
+ [14, "Ethyl propanoate (M = 102) shows a strong peak at m/z 57. What was lost, and what ion forms?", "45, an ethoxy radical (·OCH₂CH₃), leaving the acylium ion CH₃CH₂C≡O⁺ at 57."],
+ [14, "Why is the molecular ion of an alcohol often weak or missing?", "Alcohols lose water (M − 18) and break next to the C–O carbon easily, so little M⁺· survives."],
+ [14, "How many degrees of unsaturation does C₉H₁₀O₂ have, and what might they be?", "Five. A benzene ring (four) plus one C=O, as in ethyl benzoate or phenylacetic acid methyl ester."],
+ [15, "How many ¹H NMR signals does ethyl acetate give, and what are they?", "Three: a 3H singlet near 2.0 (CH₃ on C=O), a 2H quartet near 4.1 (O–CH₂) and a 3H triplet near 1.2 (CH₃ of the ethyl)."],
+ [15, "Predict the ¹H NMR of 2-bromopropane.", "Two signals: a 1H septet near 4.2 ppm (CHBr) and a 6H doublet near 1.7 ppm (two CH₃)."],
+ [15, "A C₄H₁₀O compound shows a 9H singlet at 1.3 ppm and a 1H broad singlet. What is it?", "2-Methylpropan-2-ol (tert-butanol): a tert-butyl group on an O–H."],
+ [15, "Why does the CH₃ of acetone appear at 2.2 ppm but the CH₃ of ethane at 0.9 ppm?", "The neighboring C=O withdraws electron density and its π electrons deshield nearby H, moving the signal downfield."],
+ [15, "How many ¹³C signals does pentan-3-one give?", "Three: the C=O, the two equivalent CH₂ carbons, and the two equivalent CH₃ carbons."],
+ [15, "A C₈H₁₀ compound shows signals at 7.2 (5H, multiplet), 2.6 (2H, quartet) and 1.2 (3H, triplet) ppm. What is it?", "Ethylbenzene: a monosubstituted ring (5H) and an ethyl group on the ring (quartet near 2.6, triplet)."],
+ [15, "Distinguish propanal from acetone by ¹H NMR.", "Propanal has an aldehyde H at 9–10 ppm plus an ethyl pattern; acetone has a single 6H singlet near 2.2 ppm."],
+ [15, "Which is further downfield: the CH₂ in CH₃CH₂Cl or the CH₂ in ClCH₂Cl? Why?", "ClCH₂Cl (about 5.3 ppm versus 3.5): two electronegative atoms pull more electron density away than one."]
 ]

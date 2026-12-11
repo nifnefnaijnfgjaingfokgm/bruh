@@ -36,6 +36,7 @@ Then open http://localhost:8330/.
 | `js/build.js` | Build a molecule |
 | `guide/` | The study guide: `index.json`, `flashcards.tsv`, chapters, glossary, quick reference |
 | `vendor/3Dmol-min.js` | 3Dmol.js 3.0.0 (BSD-3-Clause, see `vendor/3Dmol-LICENSE.txt`) |
+| `vendor/RDKit_minimal.js`, `.wasm` | RDKit.js 2026.9.3 (BSD-3-Clause, see `vendor/RDKit-LICENSE.txt`); loaded only on the Spectra pages |
 
 ## Paid tiers later
 
@@ -120,6 +121,14 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Open retrosynthesis** (`#/retro`): 8 targets under a constraint (for example "starting materials of 4 carbons or fewer" or "start from toluene"). Pick a start, then add transformation cards from the reagent catalog and draw each intermediate. Each drawing is checked by InChIKey against the accepted routes (12 in all; several per target where they exist). A route that is not in the key is "not in our key", never wrong, and can be flagged.
 - **Synthesis notebook** (`#/notebook`, `js/notebook.js`): save a target, its disconnections, the route (reagent, product, mechanism family and mechanism per step) and a strategy note. Entries link to the matching mechanisms and reagents, download as Markdown, print, and can become review cards. They are stored in this browser under `hydride-seek-notebook` and travel in the progress file.
 - Data: `data/synth.json`, built by `tools/build_synth.py` (families, stereochemistry, reasons and disconnections for all 84 steps; the open retrosynthesis key with InChIKeys from PubChem). The tests check every step's choices, that backward decoys are never a real precursor, and that every open route ends at its target, uses offered cards and meets its constraint.
+
+## Features added (v12, sprint 6)
+
+- **Spectra** (`#/spec`, `js/specpage.js`, `js/spec.js`): ¹H NMR assignment (40 structures: tap a peak, then the letter of the H that cause it, with a close-up of each multiplet and feedback that names the rule: integration, n+1 or shift region); **How many signals?** (¹H and ¹³C by symmetry for 95 structures, or any structure you draw); **IR: find the band** (tap the telling band, then name the group); **Mass spec** (nitrogen rule, Cl and Br isotope patterns, degrees of unsaturation, common losses; generated, so there is no end to them); **Structure ID puzzles** (25: formula, IR, ¹H and ¹³C; draw the structure, checked by InChI in the browser; hints go unsaturation → IR groups → NMR pieces → answer). Tried puzzles join your reviews.
+- **Teaching spectra, not measured ones.** Every spectrum is worked out from the structure with standard tables: ¹H shifts from CH₃/CH₂/CH–X values with β, benzene-ring and alkene increments; first-order n+1 splitting; ¹³C shifts from type tables and ring increments; IR bands from a table of group positions; nominal masses and isotope ratios. They are labeled "first-order and approximate". No spectra were copied from SDBS or any other database.
+- **RDKit.js** reads structures, finds symmetry classes and functional groups, draws the molecules and gives InChI, all offline once it has loaded. It loads only on the Spectra pages (and for a puzzle card in a review), never on the home page.
+- **Data:** `data/spectra.json`, built by `tools/build_spectra.py`: names only; OPSIN (EMBL-EBI) gives each structure, and the tests check with RDKit that the SMILES gives the same InChIKey. Topics 14 and 15 gained guide sections (IR regions and carbonyl types, four mass-spec checks, counting signals, shift and ¹³C tables, splitting, a structure-solving routine), 31 cards and 16 practice questions.
+- **Insights** sees each spectroscopy skill separately (for example "IR: carbonyl type" or "MS: Cl and Br patterns").
 
 ## Tests and publishing
 

@@ -83,3 +83,34 @@ What does DCC do in peptide synthesis?	It activates the carboxylic acid as an O-
 What does one cycle of Edman degradation remove and identify?	The N-terminal residue only, as its phenylthiohydantoin (PTH) derivative, leaving the rest of the peptide intact for the next cycle.	organic-chemistry ch-25 amino-acids-and-proteins
 Where do trypsin and chymotrypsin cut a peptide?	Trypsin after Lys and Arg; chymotrypsin after Phe, Tyr and Trp. Neither cuts when the next residue is proline.	organic-chemistry ch-25 amino-acids-and-proteins
 How do you estimate the pI of aspartic acid?	Average the two acidic pKa values, the α-COOH and the side-chain COOH, which flank the neutral form: about (2.0 + 3.7) ÷ 2 ≈ 2.8.	organic-chemistry ch-25 amino-acids-and-proteins
+Where does a ketone C=O stretch appear in the IR, and how does conjugation move it?	Near 1715 cm⁻¹. Conjugation with a C=C or a benzene ring lowers it by about 20–30 cm⁻¹ (acetophenone is near 1685).	organic-chemistry ch-14 ir-and-mass-spectrometry
+Rank the C=O stretches of an acid chloride, an ester, a ketone and an amide, highest first.	Acid chloride (about 1800) > ester (about 1740) > ketone (about 1715) > amide (about 1650–1690).	organic-chemistry ch-14 ir-and-mass-spectrometry
+Why does an amide C=O absorb at a lower wavenumber than a ketone C=O?	The nitrogen lone pair donates into the carbonyl, giving the C–O bond partial single-bond character, so the bond is less stiff.	organic-chemistry ch-14 ir-and-mass-spectrometry
+What IR feature sets a carboxylic acid apart from an alcohol?	A very broad O–H band from about 2500 to 3300 cm⁻¹ that runs under the C–H bands, together with a C=O near 1710.	organic-chemistry ch-14 ir-and-mass-spectrometry
+Which two weak IR bands point to an aldehyde rather than a ketone?	A C–H pair near 2720 and 2820 cm⁻¹, next to a C=O band near 1725.	organic-chemistry ch-14 ir-and-mass-spectrometry
+How do a primary and a secondary amine differ in the N–H region of the IR?	A primary amine (NH₂) shows two N–H bands near 3300–3400 cm⁻¹; a secondary amine shows one.	organic-chemistry ch-14 ir-and-mass-spectrometry
+Where does a nitrile absorb in the IR?	Near 2250 cm⁻¹ (C≡N), a medium, sharp band in an otherwise empty region.	organic-chemistry ch-14 ir-and-mass-spectrometry
+Why might an internal alkyne show no C≡C band at all?	IR absorption needs a change in dipole; a symmetric or nearly symmetric C≡C stretch barely changes the dipole.	organic-chemistry ch-14 ir-and-mass-spectrometry
+C–H bands just above 3000 cm⁻¹ versus just below: what is the difference?	Above 3000: H on sp² carbon (alkene or aromatic). Below 3000: H on sp³ carbon.	organic-chemistry ch-14 ir-and-mass-spectrometry
+State the nitrogen rule.	With the usual isotopes, a molecule with an odd nominal mass has an odd number of nitrogen atoms; an even mass means zero or an even number.	organic-chemistry ch-14 ir-and-mass-spectrometry
+What M : M+2 ratio does one chlorine atom give? One bromine?	Chlorine about 3 : 1 (³⁵Cl and ³⁷Cl). Bromine about 1 : 1 (⁷⁹Br and ⁸¹Br).	organic-chemistry ch-14 ir-and-mass-spectrometry
+What does a loss of 18 from the molecular ion usually mean?	Loss of water, typical of alcohols.	organic-chemistry ch-14 ir-and-mass-spectrometry
+A methyl ester's spectrum shows a big peak at M − 31. What left?	A methoxy radical, ·OCH₃, leaving an acylium ion R–C≡O⁺.	organic-chemistry ch-14 ir-and-mass-spectrometry
+What fragment ions do m/z 43 and m/z 77 often stand for?	43: CH₃CO⁺ (acylium) or C₃H₇⁺. 77: C₆H₅⁺ (phenyl cation) from a benzene ring.	organic-chemistry ch-14 ir-and-mass-spectrometry
+How many degrees of unsaturation does C₇H₇NO have?	Five: (2·7 + 2 + 1 − 7) / 2 = 5. Oxygen doesn't count.	organic-chemistry ch-14 ir-and-mass-spectrometry
+Why do the two =CH₂ hydrogens of propene give separate signals?	One is cis to the CH₃ and the other trans; no symmetry swaps them, so they are not equivalent.	organic-chemistry ch-15 nmr
+How do you test whether two H on one carbon are equivalent?	Replace each in turn with a test atom Z. Identical or mirror-image products: equivalent. Diastereomers: diastereotopic, and they may give two signals.	organic-chemistry ch-15 nmr
+Where do H on a carbon bonded to oxygen appear in ¹H NMR?	About 3.3–4.5 ppm; an ester's O–CH₂ is near 4.1.	organic-chemistry ch-15 nmr
+Where do aldehyde H and carboxylic acid O–H appear?	Aldehyde H at 9–10 ppm; carboxylic acid O–H at 10–13 ppm, usually broad.	organic-chemistry ch-15 nmr
+Why do benzene-ring H appear so far downfield (6.5–8.5 ppm)?	The ring's circulating π electrons create a field that adds to the applied field at the ring's edge, deshielding those H.	organic-chemistry ch-15 nmr
+Integrals of 2 : 3 in a compound with 10 H: how many H per signal?	4H and 6H. Integrals give a ratio; scale it to the formula's H count.	organic-chemistry ch-15 nmr
+What does the n+1 rule say?	A first-order signal with n equivalent neighboring H (usually three bonds away) is split into n+1 lines.	organic-chemistry ch-15 nmr
+What line heights does a quartet have?	1 : 3 : 3 : 1, from Pascal's triangle.	organic-chemistry ch-15 nmr
+What pair of signals marks an ethyl group?	A 2H quartet and a 3H triplet with the same coupling constant.	organic-chemistry ch-15 nmr
+Why is an alcohol O–H usually a singlet that doesn't split its neighbors?	It exchanges between molecules faster than the NMR measurement, so its coupling averages out.	organic-chemistry ch-15 nmr
+What splitting pattern does the CH₂ of 1-bromopropane show, first-order?	A sextet: five neighboring H (3 + 2) with similar J give 5 + 1 = 6 lines.	organic-chemistry ch-15 nmr
+Typical ¹H coupling constants: trans alkene, cis alkene, ortho ring H?	Trans 12–18 Hz, cis 6–12 Hz, ortho ring H 7–9 Hz.	organic-chemistry ch-15 nmr
+What ¹H pattern shows a para-disubstituted benzene ring with two different groups?	Two 2H doublets in the aromatic region.	organic-chemistry ch-15 nmr
+Why can't you count carbons from peak heights in a routine ¹³C spectrum?	Peak heights depend on relaxation and on the decoupling (NOE), not just on the number of carbons.	organic-chemistry ch-15 nmr
+Where do ketone and ester C=O carbons appear in ¹³C NMR?	Ketones and aldehydes at 190–220 ppm; esters, acids and amides at 160–185 ppm.	organic-chemistry ch-15 nmr
+A ¹H spectrum shows a 9H singlet near 1.3 ppm. What group?	A tert-butyl group: nine equivalent H with no neighboring H.	organic-chemistry ch-15 nmr
