@@ -154,8 +154,8 @@ export function render(which, B, ctx) {
   return `<p class="crumbs"><a href="#/ch/${d.ch}">Topic ${d.ch}</a> · ${d.title.slice(2)} · ${st.i + 1} of ${LEN}</p>
     ${st.i === 0 && !done ? `<p class="muted ins-small">${d.intro}</p>` : ''}
     <div class="card">${q.pic ? `<figure class="biofig">${picture(q.pic)}</figure>` : ''}<p class="q">${esc(q.q)}</p>${body}
-      ${done ? `<p class="${right ? 'ok' : 'no'}">${right ? '✓ Right.' : `✗ ${q.number ? `It's ${q.answer.toFixed(2)}.` : `It's ${esc(String(q.answer))}.`}`} ${esc(q.why)}</p>
-        <div class="row"><button class="pri" id="bionext">Next →</button>${flagButton(`${d.check} ${q.id}`)}</div>` : ''}</div>
+      ${done ? `<p id="biores" class="${right ? 'ok' : 'no'}">${right ? '✓ Right.' : `✗ ${q.number ? `It's ${q.answer.toFixed(2)}.` : `It's ${esc(String(q.answer))}.`}`} ${esc(q.why)}</p>
+        <div class="row"><button class="pri" id="bionext" aria-describedby="biores">Next →</button>${flagButton(`${d.check} ${q.id}`)}</div>` : ''}</div>
     ${which === 'amino' ? `<p class="note">${esc(B.cite)}</p>` : ''}`;
 }
 export function after(which, B, ctx) {

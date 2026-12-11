@@ -1,0 +1,445 @@
+{
+ "rankCh": {
+  "Physical properties": 1,
+  "Acidity": 3,
+  "Basicity": 3,
+  "Stability": 8,
+  "Nucleophiles": 7,
+  "Leaving groups": 7,
+  "Carbocations": 7,
+  "SN1, SN2, E1, E2": 7,
+  "Radicals": 10,
+  "Oxidation level": 12,
+  "Diels–Alder": 16,
+  "Aromatic rings": 18,
+  "Carbonyls": 20,
+  "α-H acidity": 21,
+  "Amine basicity": 22
+ },
+ "maps": [
+  {
+   "format": "isomentor-course-map",
+   "version": 1,
+   "id": "sample-org1",
+   "title": "Sample: Organic chemistry I (this site’s order)",
+   "sample": true,
+   "lessons": [
+    {
+     "id": "t1",
+     "title": "Topic 1: Electrons, bonds and molecular properties",
+     "chapters": [
+      1
+     ],
+     "mechanisms": [],
+     "rankings": [
+      "Physical properties"
+     ]
+    },
+    {
+     "id": "t2",
+     "title": "Topic 2: Molecular representations",
+     "chapters": [
+      2
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t3",
+     "title": "Topic 3: Acids and bases",
+     "chapters": [
+      3
+     ],
+     "mechanisms": [],
+     "rankings": [
+      "Acidity",
+      "Basicity"
+     ]
+    },
+    {
+     "id": "t4",
+     "title": "Topic 4: Alkanes and cycloalkanes",
+     "chapters": [
+      4
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t5",
+     "title": "Topic 5: Stereoisomerism",
+     "chapters": [
+      5
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t6",
+     "title": "Topic 6: Chemical reactions and curved arrows",
+     "chapters": [
+      6
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t7",
+     "title": "Topic 7: Alkyl halides, substitution and elimination",
+     "chapters": [
+      7
+     ],
+     "mechanisms": [
+      "sn2",
+      "sn1",
+      "e2"
+     ],
+     "rankings": [
+      "Carbocations",
+      "Leaving groups",
+      "Nucleophiles",
+      "SN1, SN2, E1, E2"
+     ]
+    },
+    {
+     "id": "t8",
+     "title": "Topic 8: Reactions of alkenes",
+     "chapters": [
+      8
+     ],
+     "mechanisms": [
+      "hbr",
+      "br2",
+      "hydroboration"
+     ],
+     "rankings": [
+      "Stability"
+     ]
+    },
+    {
+     "id": "t9",
+     "title": "Topic 9: Alkynes",
+     "chapters": [
+      9
+     ],
+     "mechanisms": [
+      "tautomer"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t10",
+     "title": "Topic 10: Radical reactions",
+     "chapters": [
+      10
+     ],
+     "mechanisms": [],
+     "rankings": [
+      "Radicals"
+     ]
+    },
+    {
+     "id": "t11",
+     "title": "Topic 11: Multistep synthesis",
+     "chapters": [
+      11
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t12",
+     "title": "Topic 12: Alcohols and phenols",
+     "chapters": [
+      12
+     ],
+     "mechanisms": [
+      "e1"
+     ],
+     "rankings": [
+      "Oxidation level"
+     ]
+    },
+    {
+     "id": "t13",
+     "title": "Topic 13: Ethers, epoxides, thiols and sulfides",
+     "chapters": [
+      13
+     ],
+     "mechanisms": [
+      "epoxide"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t14",
+     "title": "Topic 14: Infrared spectroscopy and mass spectrometry",
+     "chapters": [
+      14
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t15",
+     "title": "Topic 15: Nuclear magnetic resonance spectroscopy",
+     "chapters": [
+      15
+     ],
+     "mechanisms": [],
+     "rankings": []
+    }
+   ],
+   "exams": [
+    {
+     "title": "Exam 1 (topics 1–5)",
+     "lessons": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5"
+     ]
+    },
+    {
+     "title": "Exam 2 (topics 6–10)",
+     "lessons": [
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10"
+     ]
+    },
+    {
+     "title": "Final (topics 1–15)",
+     "lessons": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8",
+      "t9",
+      "t10",
+      "t11",
+      "t12",
+      "t13",
+      "t14",
+      "t15"
+     ]
+    }
+   ]
+  },
+  {
+   "format": "isomentor-course-map",
+   "version": 1,
+   "id": "sample-org2",
+   "title": "Sample: Organic chemistry II (this site’s order)",
+   "sample": true,
+   "lessons": [
+    {
+     "id": "t16",
+     "title": "Topic 16: Conjugated π systems and pericyclic reactions",
+     "chapters": [
+      16
+     ],
+     "mechanisms": [
+      "diels",
+      "conj14"
+     ],
+     "rankings": [
+      "Diels–Alder"
+     ]
+    },
+    {
+     "id": "t17",
+     "title": "Topic 17: Aromatic compounds",
+     "chapters": [
+      17
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t18",
+     "title": "Topic 18: Aromatic substitution reactions",
+     "chapters": [
+      18
+     ],
+     "mechanisms": [
+      "eas",
+      "acylium",
+      "nitration",
+      "snar",
+      "benzyne"
+     ],
+     "rankings": [
+      "Aromatic rings"
+     ]
+    },
+    {
+     "id": "t19",
+     "title": "Topic 19: Aldehydes and ketones",
+     "chapters": [
+      19
+     ],
+     "mechanisms": [
+      "nabh4",
+      "cyanohydrin",
+      "wittig",
+      "hydrate",
+      "acetal",
+      "imine",
+      "enamine"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t20",
+     "title": "Topic 20: Carboxylic acids and their derivatives",
+     "chapters": [
+      20
+     ],
+     "mechanisms": [
+      "acylsub",
+      "saponification",
+      "lahester",
+      "fischer",
+      "amideacid",
+      "amidebase",
+      "nitrile",
+      "grignitrile"
+     ],
+     "rankings": [
+      "Carbonyls"
+     ]
+    },
+    {
+     "id": "t21",
+     "title": "Topic 21: Enols and enolates",
+     "chapters": [
+      21
+     ],
+     "mechanisms": [
+      "aldol",
+      "alkylation",
+      "decarboxylation",
+      "claisen",
+      "dieckmann",
+      "michael",
+      "robinson",
+      "e1cb",
+      "haloform"
+     ],
+     "rankings": [
+      "α-H acidity"
+     ]
+    },
+    {
+     "id": "t22",
+     "title": "Topic 22: Amines",
+     "chapters": [
+      22
+     ],
+     "mechanisms": [
+      "hofelim",
+      "redamin"
+     ],
+     "rankings": [
+      "Amine basicity"
+     ]
+    },
+    {
+     "id": "t23",
+     "title": "Topic 23: Organometallic compounds",
+     "chapters": [
+      23
+     ],
+     "mechanisms": [
+      "grignard"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t24",
+     "title": "Topic 24: Carbohydrates",
+     "chapters": [
+      24
+     ],
+     "mechanisms": [
+      "glycoside",
+      "mutarot"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t25",
+     "title": "Topic 25: Amino acids, peptides and proteins",
+     "chapters": [
+      25
+     ],
+     "mechanisms": [
+      "dcc"
+     ],
+     "rankings": []
+    },
+    {
+     "id": "t26",
+     "title": "Topic 26: Lipids",
+     "chapters": [
+      26
+     ],
+     "mechanisms": [],
+     "rankings": []
+    },
+    {
+     "id": "t27",
+     "title": "Topic 27: Synthetic polymers",
+     "chapters": [
+      27
+     ],
+     "mechanisms": [],
+     "rankings": []
+    }
+   ],
+   "exams": [
+    {
+     "title": "Exam 1 (topics 16–18)",
+     "lessons": [
+      "t16",
+      "t17",
+      "t18"
+     ]
+    },
+    {
+     "title": "Exam 2 (topics 19–21)",
+     "lessons": [
+      "t19",
+      "t20",
+      "t21"
+     ]
+    },
+    {
+     "title": "Final (topics 16–27)",
+     "lessons": [
+      "t16",
+      "t17",
+      "t18",
+      "t19",
+      "t20",
+      "t21",
+      "t22",
+      "t23",
+      "t24",
+      "t25",
+      "t26",
+      "t27"
+     ]
+    }
+   ]
+  }
+ ]
+}

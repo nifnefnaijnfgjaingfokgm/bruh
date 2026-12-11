@@ -1,7 +1,32 @@
 // What tests/browser.mjs checks on this site: the pages to open, and a simulated answer log for Insights.
 export const SITE_CHECKS = {
-  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about'],
+  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks'],
+  // Checked at a phone width (375 px) for sideways scrolling, and in every theme for errors.
+  narrow: ['#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21'],
+  themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about'] },
   insightsText: ['Rankings put the wrong way round'],
+  // Things to do on the new pages, with a real browser: make a study plan, start a mock exam, import a course map, build a molecule.
+  flows: async (page, check) => {
+    const go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    await go('#/plan');
+    const date = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 10); return d.toLocaleDateString('en-CA'); });
+    await page.fill('#pldate', date); await page.click('#plf button.pri');
+    await page.waitForSelector('.planday', { timeout: 10000 }).catch(() => {});
+    check((await page.$$('.planday')).length === 10, 'study plan: 10 days before an exam 10 days away');
+    check(/BEGIN:VCALENDAR/.test(await page.evaluate(async () => { const m = await import(new URL('js/course.js', location.href).href); return m.toICS([{ date: '2027-01-01', blocks: [{ label: 'x', mins: 1 }], mins: 1 }], '20270101T000000Z'); })), 'study plan: calendar file');
+    await go('#/mock'); await page.click('#mkf button.pri'); await page.waitForTimeout(800);
+    check((await page.evaluate(() => location.hash)) === '#/review/practice' && /Mock exam, form A/.test(await page.textContent('#app')), 'mock exam: form A starts in the review screen');
+    await go('#/course');
+    await page.setInputFiles('#cimp', { name: 'my-course.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Test course', lessons: [{ id: 'a', title: 'Dienes', chapters: [16], mechanisms: ['diels'] }, { id: 'b', title: 'Enolates', chapters: [21, 99] }], exams: [{ title: 'Exam 1', lessons: ['a', 'b'] }] })) });
+    await page.waitForTimeout(800);
+    const ct = await page.textContent('#app');
+    check(/Imported “Test course”/.test(ct) && (await page.$$('.lesson')).length === 2 && /isn’t on this site/.test(ct), 'course map: import, with a note about topic 99');
+    await go('#/build'); await page.selectOption('#bparent', 'benzene'); await page.waitForTimeout(200); await page.selectOption('#badd', '1:OH'); await page.waitForTimeout(300);
+    check(/phenol/.test(await page.textContent('#bout')), 'build a molecule: benzene + OH is phenol');
+    await go('#/mech/sn2');
+    const kb = await page.evaluate(() => { const el = document.querySelector('svg.mech [data-k]'); return !!el && el.getAttribute('tabindex') === '0' && !!el.getAttribute('aria-label'); });
+    check(kb, 'arrow pushing: sources can be reached from the keyboard');
+  },
   weakness: /acidity/i,
   weakOn: ['#/', '#todayweak p'],
   // 900 answers over 8 days on the rankings and some reagents; the acidity rankings are missed far more often.

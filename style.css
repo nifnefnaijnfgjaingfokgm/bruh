@@ -1,9 +1,9 @@
 /* Themes. Notebook (light) and Fume hood (dark) follow the system; Litmus and Chalkboard are picked by hand. */
-:root,[data-theme=notebook]{--bg:#f6f1e4;--card:#fffdf6;--ink:#1d2b3a;--muted:#5f6b74;--line:#d9d0bc;--acc:#2f6f5e;--acc2:#c98a17;--on-acc:#fff;--bad:#b23b3b;--good:#2f7d46;--mark:#fff1a8;--hl:#ffe98a;
+:root,[data-theme=notebook]{--bg:#f6f1e4;--card:#fffdf6;--ink:#1d2b3a;--muted:#5f6b74;--line:#d9d0bc;--acc:#2f6f5e;--acc2:#8f610c;--on-acc:#fff;--bad:#b23b3b;--good:#2f7d46;--mark:#fff1a8;--hl:#ffe98a;
   --paper:linear-gradient(#d8e3ea 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#d8e3ea 1px,transparent 1px) 0 0/24px 24px;--head:"Iowan Old Style","Palatino Linotype",Georgia,serif;--hand:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;--glow:none}
 [data-theme=fumehood]{--bg:#10171a;--card:#172226;--ink:#e3ece8;--muted:#93a6a0;--line:#2b3c3f;--acc:#5fd3b0;--acc2:#ffb84d;--on-acc:#0b1513;--bad:#ff8a80;--good:#7fe0a0;--mark:#3b3413;--hl:#5b4a12;
   --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 64v33' fill='none' stroke='%23213236' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/56px 97px;--glow:0 0 18px rgba(95,211,176,.18)}
-[data-theme=litmus]{--bg:#fbf3fb;--card:#fff;--ink:#2b1f3a;--muted:#6f6280;--line:#e7d6ee;--acc:#7b3fbf;--acc2:#e0457b;--on-acc:#fff;--bad:#c0392b;--good:#1f8a70;--mark:#ffe0f0;--hl:#ffd1e8;
+[data-theme=litmus]{--bg:#fbf3fb;--card:#fff;--ink:#2b1f3a;--muted:#6f6280;--line:#e7d6ee;--acc:#7b3fbf;--acc2:#c42e63;--on-acc:#fff;--bad:#c0392b;--good:#187a62;--mark:#ffe0f0;--hl:#ffd1e8;
   --paper:linear-gradient(115deg,rgba(224,69,123,.07),rgba(123,63,191,.07) 45%,rgba(43,108,214,.07)) fixed;--glow:none}
 [data-theme=chalkboard]{--bg:#1f3a2e;--card:#244536;--ink:#f1f0e6;--muted:#b7c6b4;--line:#3c5e4c;--acc:#f7e27a;--acc2:#ff9fb3;--on-acc:#1f3a2e;--bad:#ff9f9f;--good:#a8f0b8;--mark:#4d5b2a;--hl:#5c6b2a;
   --paper:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.05),transparent 40%),radial-gradient(ellipse at 80% 70%,rgba(255,255,255,.04),transparent 45%);--head:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;--glow:none}
@@ -272,7 +272,7 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;padding:.05rem .4rem;
 /* more themes */
 [data-theme=blueprint]{--bg:#0e2a47;--card:#123459;--ink:#e8f1fb;--muted:#9db6d1;--line:#2d5680;--acc:#7cc4ff;--acc2:#ffd166;--on-acc:#06203a;--bad:#ff9a8a;--good:#8fe3a8;--mark:#1f4a73;--hl:#2a5d8c;--glow:none;--head:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
   --paper:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px) 0 0/100px 100px,linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px) 0 0/100px 100px}
-[data-theme=periodic]{--bg:#fdf8f0;--card:#fff;--ink:#222;--muted:#5f5a52;--line:#e5dccb;--acc:#c2410c;--acc2:#1971c2;--on-acc:#fff;--bad:#c92a2a;--good:#2b8a3e;--mark:#fff3bf;--hl:#ffe066;--glow:none;
+[data-theme=periodic]{--bg:#fdf8f0;--card:#fff;--ink:#222;--muted:#5f5a52;--line:#e5dccb;--acc:#c2410c;--acc2:#1971c2;--on-acc:#fff;--bad:#c92a2a;--good:#237a34;--mark:#fff3bf;--hl:#ffe066;--glow:none;
   --paper:radial-gradient(circle,#e9dfcc 1.2px,transparent 1.3px) 0 0/18px 18px}
 [data-theme=contrast]{--bg:#fff;--card:#fff;--ink:#000;--muted:#2b2b2b;--line:#000;--acc:#0038b8;--acc2:#9a3412;--on-acc:#fff;--bad:#a00000;--good:#005a00;--mark:#ffff00;--hl:#ffff00;--glow:none;--paper:none}
 [data-theme=contrast] .card,[data-theme=contrast] button,[data-theme=contrast] .btn,[data-theme=contrast] .tile{border-width:2px;border-color:#000}
@@ -344,3 +344,39 @@ dialog.finder li small{color:var(--muted);margin-left:.4rem}
 .biosvg .hwfront { stroke-width: 5; }
 .biosvg text { fill: currentColor; font-size: 15px; }
 .biosvg .fnum { font-size: 11px; opacity: .6; }
+
+/* Sprint 8: course map, study plan, mock exams, build a molecule, display settings, accessibility */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+svg.mech .hit:focus{outline:none}
+svg.mech circle.hit:focus-visible{fill:color-mix(in srgb,var(--acc2) 35%,transparent);stroke:var(--acc2);stroke-width:2.5}
+svg.mech line.hit:focus-visible{stroke:color-mix(in srgb,var(--acc2) 45%,transparent)}
+svg.mech .ksel{animation:none}
+svg.mech .chgring{display:none;fill:none;stroke:var(--acc2);stroke-width:1.4}
+.chg-ring svg.mech .chgring{display:inline}
+.chg-ring svg.mech .chg{font-size:12px}
+.lp-off svg.mech .lp{display:none}
+.cb-safe{--good:#0060a0;--bad:#a84300}
+.cb-safe.dark{--good:#56b4e9;--bad:#e69f00}
+.cb-safe svg.mech .arrow.bad path:first-child{stroke-dasharray:6 4}
+.lessons,.plandays{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.lesson .ltitle{flex:1;min-width:12rem;font:inherit;font-weight:600;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.lesson input[type=date],.exams input[type=date],.settings input[type=date]{font:inherit;padding:.2rem .3rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.lesson .bar{margin:0}
+.exams li{margin:.4rem 0}
+.planday h3{margin:.1rem 0 .3rem}
+.planday.today{border-color:var(--acc)}
+.planday ul{margin:.2rem 0;padding-left:1.2rem}
+.planday li{margin:.2rem 0}
+pre.code{white-space:pre-wrap;overflow-wrap:anywhere;font:.8rem/1.4 ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.5rem}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:1em;padding:.1rem .6rem;background:var(--card);margin:.1rem 0}
+.buildout{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
+.buildout figure{margin:0}
+.buildout .molimg,.whatcan img{background:#fff;border-radius:10px}
+.buildout h2{margin-top:0;overflow-wrap:anywhere}
+.whatcan{margin-top:1rem}
+.props dd{overflow-wrap:anywhere}
+select,input,textarea{max-width:100%}
+.settings label>select{min-width:0;flex:1 1 10rem}
+.lesson .row>label{flex-wrap:wrap}
+#ownf .row>label{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0;max-width:100%}
+#ownf .row>label>select{min-width:0;flex:1 1 8rem;width:100%}

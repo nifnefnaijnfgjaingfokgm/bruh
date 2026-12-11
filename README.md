@@ -31,6 +31,9 @@ Then open http://localhost:8330/.
 | `js/md.js` | Markdown renderer for the guide's files |
 | `js/store.js` | Progress and the review schedule |
 | `js/mol.js` | Name → structure → 3D lookups |
+| `js/course.js` | Course maps, the study plan and mock exams |
+| `js/groups.js` | SMILES reader: formulas, functional groups, text alternatives |
+| `js/build.js` | Build a molecule |
 | `guide/` | The study guide: `index.json`, `flashcards.tsv`, chapters, glossary, quick reference |
 | `vendor/3Dmol-min.js` | 3Dmol.js 3.0.0 (BSD-3-Clause, see `vendor/3Dmol-LICENSE.txt`) |
 
@@ -96,6 +99,17 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Amines and biomolecules (topics 22, 24, 25):** Hofmann elimination, reductive amination, glycoside formation through an oxocarbenium ion, mutarotation and DCC peptide coupling mechanisms; 13 new problems and 3 amine syntheses; guide sections on Michael and Robinson, Hofmann elimination, mutarotation, peptide synthesis (DCC, Boc and Fmoc) and Edman degradation; 22 flashcards.
 - **Sugars** (`#/sugars`) and **Amino acids and peptides** (`#/amino`) drills: Fischer and Haworth projections, D and L, anomers, epimers, reducing sugars and glycosidic links; amino acid codes and classes, charge at a pH, isoelectric points (within ±0.1), peptide ends, trypsin and chymotrypsin cuts and Edman degradation. Data in `data/bio.json`, built by `tools/build_bio.py`; pKa values from Wikipedia's "Proteinogenic amino acid" table (CC BY-SA 4.0), and every pI is computed from them.
 - **Rankings:** 3 α-H acidity and 4 amine basicity sets with reasons, appended so earlier ids stay the same.
+
+## Features added (v10)
+
+- **Course map** (`#/course`): a course map is a JSON file listing a course's lessons in order (topics, mechanisms, ranking categories and optional dates) and the lessons each exam covers. Two generic samples follow this site's own topic order (`data/course-maps.json`, built by `tools/build_course.py`). You can import your own map file, edit dates and lessons, and download it again; it stays in your browser and in the progress backup, and is never uploaded. A real course's map is kept as a private file of your own, not in this repository.
+- **Study plan** (`#/plan`): set an exam, its date and the minutes you have a day. The plan mixes the reviews the scheduler says will come due, everything in range you haven't tried, and Insights weak spots, in daily blocks with direct links; the last two days are kept for review and the two mock forms. It's worked out again from today each time, so skipped days move forward. Blocks can be moved or dropped, and the plan downloads as a calendar file (`.ics`).
+- **Mock exams** (`#/mock`): a blueprint of six question types and points (mechanism steps, products with stereochemistry first, rankings, syntheses, reagents and concepts; 100 points) drawn from the exam's range, timed or untimed. Form A and form B share no item and no mechanism. Results give the full key, a score per question type, and missed items come back in review.
+- **What can I do with this?** On the Molecules page: the formula, the functional groups found in the structure (`js/groups.js`, a small SMILES reader with its own rules, tested against hand-written answers), stated stereocenters, and links to the topics and drills for each group.
+- **Build a molecule** (`#/build`): pick a parent chain or ring, then add groups at numbered positions; the structure and IUPAC name update as you build. A curated set of 132 molecules (`data/build.json`, built by `tools/build_molbuild.py`; every name is read by OPSIN, and the tests check each molecule's groups appear in its structure).
+- **Chemistry display** (About): hide lone pairs, circle formal charges, color-blind-safe arrow and answer colors (blue and orange, wrong arrows dashed), hide the 3D model.
+- **Accessibility:** arrow pushing from the keyboard (Tab to a lone pair or bond, Enter, Tab to the target, Enter; each spot is named and each arrow read out), text alternatives for every structure picture (name, formula in words and SMILES), right-or-wrong messages announced to screen readers, focus colors fixed in three themes, and an accessibility statement on About. The tests check WCAG AA contrast in all seven themes, keyboard arrow pushing, a 375 px screen on 21 pages, and every theme.
+- Not done yet: signal counts and R/S checks on the Molecules page (they need RDKit, planned with spectroscopy), spectra peak tables (no spectra yet), and implicit hydrogens on skeletal structures.
 
 ## Tests and publishing
 

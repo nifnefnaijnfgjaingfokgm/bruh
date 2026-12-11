@@ -1,0 +1,1869 @@
+{
+"groups": {
+"methyl": "methyl (CH₃)",
+"ethyl": "ethyl (CH₂CH₃)",
+"Cl": "chloro (Cl)",
+"Br": "bromo (Br)",
+"OH": "hydroxy (OH)",
+"oxo": "C=O at this carbon",
+"NH2": "amino (NH₂)",
+"acid": "this carbon becomes COOH",
+"ene": "C=C starting here",
+"yne": "C≡C starting here",
+"NO2": "nitro (NO₂)",
+"OMe": "methoxy (OCH₃)",
+"CHO": "formyl (CHO)",
+"COOH": "carboxy (COOH)",
+"CN": "cyano (C≡N)",
+"acetyl": "acetyl (COCH₃)",
+"vinyl": "ethenyl (CH=CH₂)"
+},
+"parents": [
+"propane",
+"butane",
+"pentane",
+"hexane",
+"cyclopentane",
+"cyclohexane",
+"benzene"
+],
+"mols": [
+{
+"name": "propane",
+"parent": "propane",
+"groups": [],
+"smiles": "CCC",
+"key": "ATUOYWHBWRKTHZ-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1-chloropropane",
+"parent": "propane",
+"groups": [
+[
+1,
+"Cl"
+]
+],
+"smiles": "ClCCC",
+"key": "SNMVRZFUUCLYTO-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-chloropropane",
+"parent": "propane",
+"groups": [
+[
+2,
+"Cl"
+]
+],
+"smiles": "ClC(C)C",
+"key": "ULYZAYCEDJDHCC-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "1-bromopropane",
+"parent": "propane",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrCCC",
+"key": "CYNYIHKIEHGYOZ-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-bromopropane",
+"parent": "propane",
+"groups": [
+[
+2,
+"Br"
+]
+],
+"smiles": "BrC(C)C",
+"key": "NAMYKGVDVNBCFQ-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "propan-1-ol",
+"parent": "propane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C(CC)O",
+"key": "BDERNNFJNOPAEC-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "propan-2-ol",
+"parent": "propane",
+"groups": [
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(C)O",
+"key": "KFZMGEQAYNKOFK-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "propanal",
+"parent": "propane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C(CC)=O",
+"key": "NBBJYMSMWIIQGU-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "propan-2-one",
+"parent": "propane",
+"groups": [
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(C)=O",
+"key": "CSCPPACGZOOCGX-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "propan-1-amine",
+"parent": "propane",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "C(CC)N",
+"key": "WGYKZJWCGVVSQN-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "propan-2-amine",
+"parent": "propane",
+"groups": [
+[
+2,
+"NH2"
+]
+],
+"smiles": "CC(C)N",
+"key": "JJWLVOIRVHMVIS-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "propanoic acid",
+"parent": "propane",
+"groups": [
+[
+1,
+"acid"
+]
+],
+"smiles": "C(CC)(=O)O",
+"key": "XBDQKXXYIPTUBI-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "prop-1-ene",
+"parent": "propane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C=CC",
+"key": "QQONPFPTGQHPMA-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "prop-1-yne",
+"parent": "propane",
+"groups": [
+[
+1,
+"yne"
+]
+],
+"smiles": "C#CC",
+"key": "MWWATHDPGQKSAR-UHFFFAOYSA-N",
+"ch": 9
+},
+{
+"name": "2-methylpropane",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC(C)C",
+"key": "NNPPMTNAJDCUHE-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "2-methylpropan-1-ol",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+1,
+"OH"
+]
+],
+"smiles": "CC(CO)C",
+"key": "ZXEKIIBDNHEJCQ-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "2-methylpropan-2-ol",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(C)(C)O",
+"key": "DKGAVHZHDRPRBM-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "2-bromo-2-methylpropane",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"Br"
+]
+],
+"smiles": "BrC(C)(C)C",
+"key": "RKSOPLXZQNSWAS-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-methylpropanal",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+1,
+"oxo"
+]
+],
+"smiles": "CC(C=O)C",
+"key": "AMIMRNSIRUDHCM-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "2-methylpropanoic acid",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+1,
+"acid"
+]
+],
+"smiles": "CC(C(=O)O)C",
+"key": "KQNPFQTWMSNSAP-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "2-methylprop-1-ene",
+"parent": "propane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+1,
+"ene"
+]
+],
+"smiles": "CC(=C)C",
+"key": "VQTUBCCKSQIDNK-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "butane",
+"parent": "butane",
+"groups": [],
+"smiles": "CCCC",
+"key": "IJDNQMDRQITEOD-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1-chlorobutane",
+"parent": "butane",
+"groups": [
+[
+1,
+"Cl"
+]
+],
+"smiles": "ClCCCC",
+"key": "VFWCMGCRMGJXDK-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-chlorobutane",
+"parent": "butane",
+"groups": [
+[
+2,
+"Cl"
+]
+],
+"smiles": "ClC(C)CC",
+"key": "BSPCSKHALVHRSR-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "1-bromobutane",
+"parent": "butane",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrCCCC",
+"key": "MPPPKRYCTPRNTB-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-bromobutane",
+"parent": "butane",
+"groups": [
+[
+2,
+"Br"
+]
+],
+"smiles": "BrC(C)CC",
+"key": "UPSXAPQYNGXVBF-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "butan-1-ol",
+"parent": "butane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C(CCC)O",
+"key": "LRHPLDYGYMQRHN-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "butan-2-ol",
+"parent": "butane",
+"groups": [
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(CC)O",
+"key": "BTANRVKWQNVYAZ-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "butanal",
+"parent": "butane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C(CCC)=O",
+"key": "ZTQSAGDEMFDKMZ-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "butan-2-one",
+"parent": "butane",
+"groups": [
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(CC)=O",
+"key": "ZWEHNKRNPOVVGH-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "butan-1-amine",
+"parent": "butane",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "C(CCC)N",
+"key": "HQABUPZFAYXKJW-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "butan-2-amine",
+"parent": "butane",
+"groups": [
+[
+2,
+"NH2"
+]
+],
+"smiles": "CC(CC)N",
+"key": "BHRZNVHARXXAHW-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "butanoic acid",
+"parent": "butane",
+"groups": [
+[
+1,
+"acid"
+]
+],
+"smiles": "C(CCC)(=O)O",
+"key": "FERIUCNNQQJTOY-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "but-1-ene",
+"parent": "butane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C=CCC",
+"key": "VXNZUUAINFGPBY-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "but-2-ene",
+"parent": "butane",
+"groups": [
+[
+2,
+"ene"
+]
+],
+"smiles": "CC=CC",
+"key": "IAQRGUVFOMOMEM-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "but-1-yne",
+"parent": "butane",
+"groups": [
+[
+1,
+"yne"
+]
+],
+"smiles": "C#CCC",
+"key": "KDKYADYSIPSCCQ-UHFFFAOYSA-N",
+"ch": 9
+},
+{
+"name": "but-2-yne",
+"parent": "butane",
+"groups": [
+[
+2,
+"yne"
+]
+],
+"smiles": "CC#CC",
+"key": "XNMQEEKYCVKGBD-UHFFFAOYSA-N",
+"ch": 9
+},
+{
+"name": "buta-1,3-diene",
+"parent": "butane",
+"groups": [
+[
+1,
+"ene"
+],
+[
+3,
+"ene"
+]
+],
+"smiles": "C=CC=C",
+"key": "KAKZBPTYRLMSJV-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "2-methylbutane",
+"parent": "butane",
+"groups": [
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC(C)CC",
+"key": "QWTDNUCVQCZILF-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "2-methylbutan-2-ol",
+"parent": "butane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(C)(CC)O",
+"key": "MSXVEPNJUHWQHW-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "3-methylbutan-2-one",
+"parent": "butane",
+"groups": [
+[
+3,
+"methyl"
+],
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(C(C)=O)C",
+"key": "SYBYTAAJFKOIEJ-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "3-methylbutanoic acid",
+"parent": "butane",
+"groups": [
+[
+3,
+"methyl"
+],
+[
+1,
+"acid"
+]
+],
+"smiles": "CC(CC(=O)O)C",
+"key": "GWYFCOCPABKNJV-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "2-methylbut-2-ene",
+"parent": "butane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"ene"
+]
+],
+"smiles": "CC(C)=CC",
+"key": "BKOOMYPCSUNDGP-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "2,3-dimethylbutane",
+"parent": "butane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+3,
+"methyl"
+]
+],
+"smiles": "CC(C)C(C)C",
+"key": "ZFFMLCVRJBZUDZ-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "2,2-dimethylbutane",
+"parent": "butane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC(C)(CC)C",
+"key": "HNRMPXKDFBEGFZ-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "but-3-en-2-one",
+"parent": "butane",
+"groups": [
+[
+3,
+"ene"
+],
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(C=C)=O",
+"key": "FUSUHKVFWTUUBE-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "pentane",
+"parent": "pentane",
+"groups": [],
+"smiles": "CCCCC",
+"key": "OFBQJSOFQDEBGM-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1-bromopentane",
+"parent": "pentane",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrCCCCC",
+"key": "YZWKKMVJZFACSU-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "2-bromopentane",
+"parent": "pentane",
+"groups": [
+[
+2,
+"Br"
+]
+],
+"smiles": "BrC(C)CCC",
+"key": "LGAJYTCRJPCZRJ-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "3-bromopentane",
+"parent": "pentane",
+"groups": [
+[
+3,
+"Br"
+]
+],
+"smiles": "BrC(CC)CC",
+"key": "VTOQFOCYBTVOJZ-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "pentan-1-ol",
+"parent": "pentane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C(CCCC)O",
+"key": "AMQJEAYHLZJPGS-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "pentan-2-ol",
+"parent": "pentane",
+"groups": [
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(CCC)O",
+"key": "JYVLIDXNZAXMDK-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "pentan-3-ol",
+"parent": "pentane",
+"groups": [
+[
+3,
+"OH"
+]
+],
+"smiles": "CCC(CC)O",
+"key": "AQIXEPGDORPWBJ-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "pentanal",
+"parent": "pentane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C(CCCC)=O",
+"key": "HGBOYTHUEUWSSQ-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "pentan-2-one",
+"parent": "pentane",
+"groups": [
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(CCC)=O",
+"key": "XNLICIUVMPYHGG-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "pentan-3-one",
+"parent": "pentane",
+"groups": [
+[
+3,
+"oxo"
+]
+],
+"smiles": "CCC(CC)=O",
+"key": "FDPIMTJIUBPUKL-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "pentan-1-amine",
+"parent": "pentane",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "C(CCCC)N",
+"key": "DPBLXKKOBLCELK-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "pentanoic acid",
+"parent": "pentane",
+"groups": [
+[
+1,
+"acid"
+]
+],
+"smiles": "C(CCCC)(=O)O",
+"key": "NQPDZGIKBAWPEJ-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "pent-1-ene",
+"parent": "pentane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C=CCCC",
+"key": "YWAKXRMUMFPDSH-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "pent-2-ene",
+"parent": "pentane",
+"groups": [
+[
+2,
+"ene"
+]
+],
+"smiles": "CC=CCC",
+"key": "QMMOXUPEWRXHJS-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "2-methylpentane",
+"parent": "pentane",
+"groups": [
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC(C)CCC",
+"key": "AFABGHUZZDYHJO-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "3-methylpentane",
+"parent": "pentane",
+"groups": [
+[
+3,
+"methyl"
+]
+],
+"smiles": "CC(CC)CC",
+"key": "PFEOZHBOMNWTJB-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "4-methylpentan-2-one",
+"parent": "pentane",
+"groups": [
+[
+4,
+"methyl"
+],
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(CC(C)=O)C",
+"key": "NTIZESTWPVYFNL-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "2-methylpentan-2-ol",
+"parent": "pentane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(C)(CCC)O",
+"key": "WFRBDWRZVBPBDO-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "3-ethylpentane",
+"parent": "pentane",
+"groups": [
+[
+3,
+"ethyl"
+]
+],
+"smiles": "C(C)C(CC)CC",
+"key": "AORMDLNPRGXHHL-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "hexane",
+"parent": "hexane",
+"groups": [],
+"smiles": "CCCCCC",
+"key": "VLKZOEOYAKHREP-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1-chlorohexane",
+"parent": "hexane",
+"groups": [
+[
+1,
+"Cl"
+]
+],
+"smiles": "ClCCCCCC",
+"key": "MLRVZFYXUZQSRU-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "hexan-1-ol",
+"parent": "hexane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C(CCCCC)O",
+"key": "ZSIAUFGUXNUGDI-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "hexan-2-ol",
+"parent": "hexane",
+"groups": [
+[
+2,
+"OH"
+]
+],
+"smiles": "CC(CCCC)O",
+"key": "QNVRIHYSUZMSGM-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "hexan-3-ol",
+"parent": "hexane",
+"groups": [
+[
+3,
+"OH"
+]
+],
+"smiles": "CCC(CCC)O",
+"key": "ZOCHHNOQQHDWHG-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "hexanal",
+"parent": "hexane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C(CCCCC)=O",
+"key": "JARKCYVAAOWBJS-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "hexan-2-one",
+"parent": "hexane",
+"groups": [
+[
+2,
+"oxo"
+]
+],
+"smiles": "CC(CCCC)=O",
+"key": "QQZOPKMRPOGIEB-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "hexan-3-one",
+"parent": "hexane",
+"groups": [
+[
+3,
+"oxo"
+]
+],
+"smiles": "CCC(CCC)=O",
+"key": "PFCHFHIRKBAQGU-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "hexanoic acid",
+"parent": "hexane",
+"groups": [
+[
+1,
+"acid"
+]
+],
+"smiles": "C(CCCCC)(=O)O",
+"key": "FUZZWVXGSFPDMH-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "hex-1-ene",
+"parent": "hexane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C=CCCCC",
+"key": "LIKMAJRDDDTEIG-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "hex-2-ene",
+"parent": "hexane",
+"groups": [
+[
+2,
+"ene"
+]
+],
+"smiles": "CC=CCCC",
+"key": "RYPKRALMXUUNKS-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "hex-3-ene",
+"parent": "hexane",
+"groups": [
+[
+3,
+"ene"
+]
+],
+"smiles": "CCC=CCC",
+"key": "ZQDPJFUHLCOCRG-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "2-methylhexane",
+"parent": "hexane",
+"groups": [
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC(C)CCCC",
+"key": "GXDHCNNESPLIKD-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "3-methylhexane",
+"parent": "hexane",
+"groups": [
+[
+3,
+"methyl"
+]
+],
+"smiles": "CC(CC)CCC",
+"key": "VLJXXKKOSFGPHI-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "hexan-1-amine",
+"parent": "hexane",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "C(CCCCC)N",
+"key": "BMVXCPBXGZKUPN-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "cyclopentane",
+"parent": "cyclopentane",
+"groups": [],
+"smiles": "C1CCCC1",
+"key": "RGSFGYAAUTVSQA-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "cyclopentanol",
+"parent": "cyclopentane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C1(CCCC1)O",
+"key": "XCIXKGXIYUWCLL-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "cyclopentanone",
+"parent": "cyclopentane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C1(CCCC1)=O",
+"key": "BGTOWKSIORTVQH-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "methylcyclopentane",
+"parent": "cyclopentane",
+"groups": [
+[
+1,
+"methyl"
+]
+],
+"smiles": "CC1CCCC1",
+"key": "GDOPTJXRTPNYNR-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "bromocyclopentane",
+"parent": "cyclopentane",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrC1CCCC1",
+"key": "BRTFVKHPEHKBQF-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "cyclopentene",
+"parent": "cyclopentane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C1=CCCC1",
+"key": "LPIQUOYDBNQMRZ-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "cyclohexane",
+"parent": "cyclohexane",
+"groups": [],
+"smiles": "C1CCCCC1",
+"key": "XDTMQSROBMDMFD-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "cyclohexanol",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C1(CCCCC1)O",
+"key": "HPXRVTGHNJAIIH-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "cyclohexanone",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"oxo"
+]
+],
+"smiles": "C1(CCCCC1)=O",
+"key": "JHIVVAPYMSGYDF-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "chlorocyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"Cl"
+]
+],
+"smiles": "ClC1CCCCC1",
+"key": "UNFUYWDGSFDHCW-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "bromocyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrC1CCCCC1",
+"key": "AQNQQHJNRPDOQV-UHFFFAOYSA-N",
+"ch": 7
+},
+{
+"name": "methylcyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+]
+],
+"smiles": "CC1CCCCC1",
+"key": "UAEPNZWRGJTJPN-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "cyclohexanamine",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "C1(CCCCC1)N",
+"key": "PAFZNILMFXTMIY-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "cyclohexene",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"ene"
+]
+],
+"smiles": "C1=CCCCC1",
+"key": "HGCIXCUEYOPUTN-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "cyclohexanecarboxylic acid",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"COOH"
+]
+],
+"smiles": "C1(CCCCC1)C(=O)O",
+"key": "NZNMSOFKMUBTKW-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "1-methylcyclohexan-1-ol",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+1,
+"OH"
+]
+],
+"smiles": "CC1(CCCCC1)O",
+"key": "VTBOTOBFGSVRMA-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "2-methylcyclohexan-1-one",
+"parent": "cyclohexane",
+"groups": [
+[
+2,
+"methyl"
+],
+[
+1,
+"oxo"
+]
+],
+"smiles": "CC1C(CCCC1)=O",
+"key": "LFSAPCRASZRSKS-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "1,1-dimethylcyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+1,
+"methyl"
+]
+],
+"smiles": "CC1(CCCCC1)C",
+"key": "QEGNUYASOUJEHD-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1,2-dimethylcyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC1C(CCCC1)C",
+"key": "KVZJLSYJROEPSQ-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1,3-dimethylcyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+3,
+"methyl"
+]
+],
+"smiles": "CC1CC(CCC1)C",
+"key": "SGVUHPSBDNVHKL-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1,4-dimethylcyclohexane",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+4,
+"methyl"
+]
+],
+"smiles": "CC1CCC(CC1)C",
+"key": "QRMPKOFEUHIBNM-UHFFFAOYSA-N",
+"ch": 4
+},
+{
+"name": "1-methylcyclohexene",
+"parent": "cyclohexane",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+1,
+"ene"
+]
+],
+"smiles": "CC1=CCCCC1",
+"key": "CTMHWPIWNRWQEG-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "cyclohex-2-en-1-one",
+"parent": "cyclohexane",
+"groups": [
+[
+2,
+"ene"
+],
+[
+1,
+"oxo"
+]
+],
+"smiles": "C1(C=CCCC1)=O",
+"key": "FWFSEYBSWVRWGL-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "benzene",
+"parent": "benzene",
+"groups": [],
+"smiles": "C1=CC=CC=C1",
+"key": "UHOVQNZJYSORNB-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "methylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+]
+],
+"smiles": "CC1=CC=CC=C1",
+"key": "YXFVVABEGXRONW-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "ethylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"ethyl"
+]
+],
+"smiles": "C(C)C1=CC=CC=C1",
+"key": "YNQLUTRBYVCPMQ-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "phenol",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OH"
+]
+],
+"smiles": "C1(=CC=CC=C1)O",
+"key": "ISWSIDIOOBJBQZ-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "aniline",
+"parent": "benzene",
+"groups": [
+[
+1,
+"NH2"
+]
+],
+"smiles": "NC1=CC=CC=C1",
+"key": "PAYRUJLWNCNPSJ-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "benzoic acid",
+"parent": "benzene",
+"groups": [
+[
+1,
+"COOH"
+]
+],
+"smiles": "C(C1=CC=CC=C1)(=O)O",
+"key": "WPYMKLBDIGXBTP-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "benzaldehyde",
+"parent": "benzene",
+"groups": [
+[
+1,
+"CHO"
+]
+],
+"smiles": "C(C1=CC=CC=C1)=O",
+"key": "HUMNYLRZRPPJDN-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "chlorobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"Cl"
+]
+],
+"smiles": "ClC1=CC=CC=C1",
+"key": "MVPPADPHJFYWMZ-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "bromobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"Br"
+]
+],
+"smiles": "BrC1=CC=CC=C1",
+"key": "QARVLSVVCXYDNA-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "nitrobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"NO2"
+]
+],
+"smiles": "[N+](=O)([O-])C1=CC=CC=C1",
+"key": "LQNUZADURLCDLV-UHFFFAOYSA-N",
+"ch": 18
+},
+{
+"name": "methoxybenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OMe"
+]
+],
+"smiles": "COC1=CC=CC=C1",
+"key": "RDOXTESZEPMUJZ-UHFFFAOYSA-N",
+"ch": 13
+},
+{
+"name": "1-phenylethan-1-one",
+"parent": "benzene",
+"groups": [
+[
+1,
+"acetyl"
+]
+],
+"smiles": "C1(=CC=CC=C1)C(C)=O",
+"key": "KWOLFJPFCHCOCG-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "benzonitrile",
+"parent": "benzene",
+"groups": [
+[
+1,
+"CN"
+]
+],
+"smiles": "C(C1=CC=CC=C1)#N",
+"key": "JFDZBHWFFUWGJE-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "ethenylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"vinyl"
+]
+],
+"smiles": "C(=C)C1=CC=CC=C1",
+"key": "PPBRXRYQALVLMV-UHFFFAOYSA-N",
+"ch": 8
+},
+{
+"name": "1,2-dimethylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+2,
+"methyl"
+]
+],
+"smiles": "CC1=C(C=CC=C1)C",
+"key": "CTQNGGLPUBDAKN-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "1,3-dimethylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+3,
+"methyl"
+]
+],
+"smiles": "CC1=CC(=CC=C1)C",
+"key": "IVSZLXZYQVIEFR-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "1,4-dimethylbenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+4,
+"methyl"
+]
+],
+"smiles": "CC1=CC=C(C=C1)C",
+"key": "URLKBWYHVLBVBO-UHFFFAOYSA-N",
+"ch": 17
+},
+{
+"name": "1-methyl-2-nitrobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+2,
+"NO2"
+]
+],
+"smiles": "CC1=C(C=CC=C1)[N+](=O)[O-]",
+"key": "PLAZTCDQAHEYBI-UHFFFAOYSA-N",
+"ch": 18
+},
+{
+"name": "1-methyl-3-nitrobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+3,
+"NO2"
+]
+],
+"smiles": "CC1=CC(=CC=C1)[N+](=O)[O-]",
+"key": "QZYHIOPPLUPUJF-UHFFFAOYSA-N",
+"ch": 18
+},
+{
+"name": "1-methyl-4-nitrobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"methyl"
+],
+[
+4,
+"NO2"
+]
+],
+"smiles": "CC1=CC=C(C=C1)[N+](=O)[O-]",
+"key": "ZPTVNYMJQHSSEA-UHFFFAOYSA-N",
+"ch": 18
+},
+{
+"name": "2-chlorophenol",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OH"
+],
+[
+2,
+"Cl"
+]
+],
+"smiles": "ClC1=C(C=CC=C1)O",
+"key": "ISPYQTSUDJAMAB-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "4-bromophenol",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OH"
+],
+[
+4,
+"Br"
+]
+],
+"smiles": "BrC1=CC=C(C=C1)O",
+"key": "GZFGOTFRPZRKDS-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "4-methylphenol",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OH"
+],
+[
+4,
+"methyl"
+]
+],
+"smiles": "CC1=CC=C(C=C1)O",
+"key": "IWDCLRJOBJJRNH-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "4-nitrophenol",
+"parent": "benzene",
+"groups": [
+[
+1,
+"OH"
+],
+[
+4,
+"NO2"
+]
+],
+"smiles": "[N+](=O)([O-])C1=CC=C(C=C1)O",
+"key": "BTJIUGUIPKRLHP-UHFFFAOYSA-N",
+"ch": 12
+},
+{
+"name": "4-nitroaniline",
+"parent": "benzene",
+"groups": [
+[
+1,
+"NH2"
+],
+[
+4,
+"NO2"
+]
+],
+"smiles": "[N+](=O)([O-])C1=CC=C(N)C=C1",
+"key": "TYMLOMAKGOJONV-UHFFFAOYSA-N",
+"ch": 22
+},
+{
+"name": "3-nitrobenzoic acid",
+"parent": "benzene",
+"groups": [
+[
+1,
+"COOH"
+],
+[
+3,
+"NO2"
+]
+],
+"smiles": "[N+](=O)([O-])C=1C=C(C(=O)O)C=CC1",
+"key": "AFPHTEQTJZKQAQ-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "4-methoxybenzoic acid",
+"parent": "benzene",
+"groups": [
+[
+1,
+"COOH"
+],
+[
+4,
+"OMe"
+]
+],
+"smiles": "COC1=CC=C(C(=O)O)C=C1",
+"key": "ZEYHEAKUIGZSGI-UHFFFAOYSA-N",
+"ch": 20
+},
+{
+"name": "4-methoxybenzaldehyde",
+"parent": "benzene",
+"groups": [
+[
+1,
+"CHO"
+],
+[
+4,
+"OMe"
+]
+],
+"smiles": "COC1=CC=C(C=O)C=C1",
+"key": "ZRSNZINYAWTAHE-UHFFFAOYSA-N",
+"ch": 19
+},
+{
+"name": "1,3-dibromobenzene",
+"parent": "benzene",
+"groups": [
+[
+1,
+"Br"
+],
+[
+3,
+"Br"
+]
+],
+"smiles": "BrC1=CC(=CC=C1)Br",
+"key": "JSRLURSZEMLAFO-UHFFFAOYSA-N",
+"ch": 17
+}
+]
+}

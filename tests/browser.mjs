@@ -72,6 +72,45 @@ try {
       else console.log(`ok    ${hash} shows the weakness (${shown.trim().slice(0, 80)})`);
     }
     if (errors.length) errors.forEach(e => fail(e)); else console.log('ok    no errors on Insights');
+    // Optional: things to do on the site's own pages.
+    if (SITE_CHECKS.flows) {
+      errors.length = 0;
+      await SITE_CHECKS.flows(page, (cond, what) => cond ? console.log('ok    ' + what) : fail(what));
+      if (errors.length) errors.forEach(e => fail('flows: ' + e)); else console.log('ok    no errors in the flows');
+    }
+    await context.close();
+  }
+  // 4. A phone-width screen: no page should scroll sideways.
+  if (SITE_CHECKS.narrow) {
+    const context = await browser.newContext({ viewport: { width: 375, height: 760 } }), page = await context.newPage(), errors = [];
+    await context.route(u => !u.href.startsWith(BASE), r => r.abort());
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(BASE); await page.waitForTimeout(800);
+    const wide = [];
+    for (const h of SITE_CHECKS.narrow) {
+      await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(400);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 376) wide.push(`${h} (${w} px: ${await page.evaluate(() => [...document.querySelectorAll('#app *, header *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && ![...e.children].some(c => c.getBoundingClientRect().right > innerWidth + 1)).slice(0, 4).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '') + ' ' + Math.round(e.getBoundingClientRect().right)).join(', '))})`);
+    }
+    if (wide.length) fail('at 375 px these pages scroll sideways: ' + wide.join(', ')); else console.log(`ok    ${SITE_CHECKS.narrow.length} pages fit a 375 px screen`);
+    errors.forEach(e => fail('375 px: ' + e));
+    await context.close();
+  }
+  // 5. Every theme: the pages open without errors.
+  if (SITE_CHECKS.themes) {
+    const { key, names, pages } = SITE_CHECKS.themes;
+    const context = await browser.newContext(), page = await context.newPage(), errors = [];
+    await context.route(u => !u.href.startsWith(BASE), r => r.abort());
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    await page.goto(BASE);
+    for (const t of names) {
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, t]); await page.reload(); await page.waitForTimeout(500);
+      const got = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (got !== t) fail(`theme ${t} did not apply (got ${got})`);
+      for (const h of pages) { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(250); }
+    }
+    if (errors.length) errors.forEach(e => fail('themes: ' + e)); else console.log(`ok    ${names.length} themes, no errors`);
     await context.close();
   }
   await browser.close();

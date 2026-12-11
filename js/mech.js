@@ -67,8 +67,19 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     return `<g class="arrow ${cls}"><path d="M${p0.x} ${p0.y}Q${qx} ${qy} ${p1.x} ${p1.y}" fill="none" stroke-width="2.4" pathLength="1"/><path d="${head}"/></g>`;
   }
 
+  // Keyboard: Tab to an electron source (a lone pair or a bond) and press Enter, then Tab to the target (an atom or a
+  // bond) and press Enter. Escape cancels. Each place is announced by name; a live region says what was drawn.
+  let kSel = null, kFocus = null;
+  const nameOf = id => { const a = atoms[id]; const t = (a.t || 'C').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)); return `${t}, atom ${step.atoms.indexOf(a) + 1}`; };
+  const placeName = (k, kind) => kind === 'lp' ? `lone pair on ${nameOf(k.slice(3))}` : kind === 'bond' ? (([p, q]) => `bond between ${nameOf(p)} and ${nameOf(q)}`)(k.slice(2).split('-')) : nameOf(k);
+  const kb = (k, kind) => {
+    const can = solved ? false : kSel ? kind !== 'lp' && k !== kSel : kind !== 'atom';
+    return can ? ` tabindex="0" role="button" data-k="${k}" aria-label="${kSel ? 'Arrow to the ' : 'Start an arrow at the '}${placeName(k, kind)}"` : '';
+  };
   host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label || (interactive ? 'Mechanism step: drag from lone pairs or bonds to draw arrows' : 'Mechanism step')}"></svg>`;
   const svg = host.querySelector('svg');
+  const say = interactive ? Object.assign(document.createElement('p'), { className: 'sr-only' }) : null;
+  if (say) { say.setAttribute('aria-live', 'polite'); host.append(say); }
   function draw(preview) {
     let h = '', hA = '', hB = '', hL = '';
     for (const b of bonds) {
@@ -79,25 +90,28 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
       const offs = b.o === 1 ? [0] : b.o === 2 ? [-3.2, 3.2] : [-5.5, 0, 5.5];
       const dash = b.style === 'dash' ? ' stroke-dasharray="4 4"' : '';
       for (const o of offs) h += `<line x1="${x1 + nx * o}" y1="${y1 + ny * o}" x2="${x2 + nx * o}" y2="${y2 + ny * o}" class="bond"${dash}/>`;
-      if (interactive) hB += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-src="${b.k}" data-tgt="${b.k}"/>`;
+      if (interactive) hB += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit" data-src="${b.k}" data-tgt="${b.k}"${kb(b.k, 'bond')}/>`;
     }
     for (const a of step.atoms) {
       const an = anchor(a);
       if (labeled(a)) h += `<text x="${a.x + (an === 'start' ? -6.5 : an === 'end' ? 6.5 : 0)}" y="${a.y}" class="atom${a.hl ? ' hl' : ''}" text-anchor="${an}" dominant-baseline="central">${a.t}</text>`;
-      if (a.c) h += `<text x="${a.x + labelR(a) * 0.75 + 4}" y="${a.y - 13}" class="chg" text-anchor="middle">${a.c === '-' ? '−' : a.c}</text>`;
+      if (a.c) h += `<circle cx="${a.x + labelR(a) * 0.75 + 4}" cy="${a.y - 13}" r="7" class="chgring"/><text x="${a.x + labelR(a) * 0.75 + 4}" y="${a.y - 13}" class="chg" text-anchor="middle" dominant-baseline="central">${a.c === '-' ? '−' : a.c}</text>`;
       for (const p of lpPos[a.id] || []) {
         const ox = 3.2 * Math.cos(p.th + Math.PI / 2), oy = 3.2 * Math.sin(p.th + Math.PI / 2);
         h += `<circle cx="${p.x + ox}" cy="${p.y + oy}" r="2.1" class="lp"/><circle cx="${p.x - ox}" cy="${p.y - oy}" r="2.1" class="lp"/>`;
-        if (interactive) hL += `<circle cx="${p.x}" cy="${p.y}" r="9" class="hit lphit" data-src="lp:${a.id}"/>`;
+        if (interactive && p === lpPos[a.id][0]) hL += `<circle cx="${p.x}" cy="${p.y}" r="9" class="hit lphit" data-src="lp:${a.id}"${kb('lp:' + a.id, 'lp')}/>`;
+        else if (interactive) hL += `<circle cx="${p.x}" cy="${p.y}" r="9" class="hit lphit" data-src="lp:${a.id}"/>`;
       }
-      if (interactive) hA += `<circle cx="${a.x}" cy="${a.y}" r="${Math.max(11, labelR(a))}" class="hit" data-tgt="${a.id}"/>`;
+      if (interactive) hA += `<circle cx="${a.x}" cy="${a.y}" r="${Math.max(11, labelR(a))}" class="hit" data-tgt="${a.id}"${kb(a.id, 'atom')}/>`;
     }
     h += hA + hB + hL;
     drawn.forEach((ar, i) => { h += curve(ar[0], ar[1], marks ? (marks[i] ? 'good' : 'bad') : 'user'); });
     if (step.show) step.arrows.forEach(ar => { h += curve(ar[0], ar[1], 'shown'); });
     if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + (animate && i === shown - 1 ? ' anim' : '')); });
     if (preview) h += curve(preview.f, preview.p, 'preview');
+    if (kSel) { const p = pointOf(kSel); h += `<circle cx="${p.x}" cy="${p.y}" r="13" class="hintring ksel"/>`; }
     svg.innerHTML = h;
+    if (kFocus) { svg.querySelector(`[data-k="${kFocus}"]`)?.focus(); kFocus = null; }
   }
   draw();
 
@@ -124,6 +138,17 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
         return;
       }
       e.preventDefault(); svg.setPointerCapture(e.pointerId); drag = { f: src };
+    });
+    svg.addEventListener('keydown', e => {
+      const k = e.target.closest?.('[data-k]')?.dataset.k;
+      if (e.key === 'Escape' && kSel) { e.preventDefault(); e.stopPropagation(); kFocus = kSel; kSel = null; draw(); say.textContent = 'Arrow canceled.'; return; }
+      if (!k || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!kSel) { kSel = k; kFocus = null; draw(); say.textContent = `Arrow starts at the ${placeName(k, k.startsWith('lp:') ? 'lp' : 'bond')}. Now Tab to where the electrons go and press Enter; Escape cancels.`; svg.querySelector('[data-k]')?.focus(); return; }
+      const f = kSel, done = !drawn.some(d => arrowKey(d) === arrowKey([f, k])) && !(f.startsWith('lp:') && k === f.slice(3));
+      if (done) { drawn.push([f, k]); marks = null; }
+      kSel = null; kFocus = f; draw();
+      say.textContent = done ? `${drawn.length} arrow${drawn.length > 1 ? 's' : ''} drawn: ${describeArrow(step, [f, k])}` : 'That arrow is already drawn.';
     });
     svg.addEventListener('pointermove', e => { if (drag) draw({ f: drag.f, p: pt(e) }); });
     svg.addEventListener('pointerup', e => {

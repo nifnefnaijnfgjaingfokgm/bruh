@@ -282,3 +282,181 @@ test('data: amino acid drill: pKa values are cited, pI comes from them, and char
   let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 2000; i++) { const q = aminoQuestion(B, r); ok(q.number ? Number.isFinite(q.answer) : q.choices.includes(q.answer), 'question ' + q.id + ' has its answer'); }
 });
+
+// ---- Sprint 8: course maps, study plan, mock exams, functional groups, Build a molecule, contrast ----
+test('data: sample course maps cover the site in its own order and carry nothing private', async () => {
+  const D = await load('../data/course-maps.json'), guide = await load('../guide/index.json'), mechs = await load('../data/mechanisms.json'), ranks = await load('../data/rankings.json');
+  const { parseMap } = await import('../js/course.js');
+  const known = { chapters: new Set(guide.chapters.map(c => c.number)), mechs: new Set(mechs.map(m => m.id)), cats: new Set(ranks.map(r => r.cat)) };
+  eq(D.maps.length, 2, 'two samples');
+  const topics = D.maps.flatMap(m => m.lessons.flatMap(l => l.chapters));
+  eq(topics, guide.chapters.map(c => c.number), 'every topic once, in the site order');
+  eq([...new Set(D.maps.flatMap(m => m.lessons.flatMap(l => l.mechanisms)))].sort(), mechs.map(m => m.id).sort(), 'every mechanism is in a lesson');
+  eq(Object.keys(D.rankCh).sort(), [...known.cats].sort(), 'every ranking category has a topic');
+  for (const m of D.maps) {
+    const { problems } = parseMap(m, known); eq(problems, [], m.id + ' reads cleanly');
+    ok(m.sample && m.exams.length && m.exams.every(e => e.lessons.length), m.id + ' has exams that cover lessons');
+  }
+  ok(!/C342|Indiana|\bIU\b|Bloomington|syllabus|instructor/i.test(JSON.stringify(D)), 'no course-specific names in the samples');
+});
+
+test('course: imported maps are checked, and bad entries are left out with a note', async () => {
+  const { parseMap, examRange, topicRange } = await import('../js/course.js');
+  const known = { chapters: new Set([16, 17, 18]), mechs: new Set(['diels', 'eas']), cats: new Set(['Diels–Alder']) };
+  const { map, problems } = parseMap({ title: '  My   course ', lessons: [
+    { id: 'a', title: 'Dienes', date: '2027-01-12', chapters: [16, 99], mechanisms: ['diels', 'nope'], rankings: ['Diels–Alder'] },
+    { id: 'a', title: 'Benzene', date: '2027-02-30', chapters: ['17'] }, { title: '' }],
+    exams: [{ title: 'Exam 1', date: '2027-03-01', lessons: ['a', 'L2', 'zz'] }] }, known);
+  eq(map.title, 'My course');
+  eq(map.lessons.map(l => [l.id, l.title, l.date, l.chapters, l.mechanisms, l.rankings]), [['a', 'Dienes', '2027-01-12', [16], ['diels'], ['Diels–Alder']], ['L2', 'Benzene', '', [17], [], []], ['L3', 'Lesson 3', '', [], [], []]]);
+  eq(map.exams, [{ title: 'Exam 1', date: '2027-03-01', lessons: ['a', 'L2'] }]);
+  eq(problems.length, 5, 'topic 99, mechanism nope, the repeated id, the bad date and lesson zz: ' + problems.join(' | '));
+  let threw = 0; for (const bad of [null, [], {}, { lessons: [] }, 'x']) { try { parseMap(bad, known); } catch { threw++; } }
+  eq(threw, 5, 'files that are not course maps are refused');
+  const r = examRange(map, map.exams[0]); eq([[...r.chapters], [...r.mechs], [...r.cats]], [[16, 17], ['diels'], ['Diels–Alder']]);
+  const t = topicRange(19, 21, { Carbonyls: 20, Acidity: 3, 'α-H acidity': 21 }); eq([[...t.chapters], [...t.cats].sort()], [[19, 20, 21], ['Carbonyls', 'α-H acidity']]);
+});
+
+test('course: the study plan fits the minutes, keeps the last days for review, and respects drops and moves', async () => {
+  const { makePlan, toICS, addDays } = await import('../js/course.js');
+  const today = '2027-01-01', exam = '2027-01-11';
+  const fresh = [...Array(40)].map((_, k) => ({ key: 'f' + k, kind: k % 5 === 0 ? 'mech' : 'rxn', ch: 19 + (k % 3), mins: k % 5 === 0 ? 6 : 2, ids: ['f' + k], label: 'item ' + k }));
+  const reviews = [...Array(30)].map((_, k) => ({ id: 'r' + k, due: addDays('2026-12-30', k % 12) }));
+  const p = makePlan({ today, exam, minutes: 30, reviews, fresh, weak: ['w1', 'w2'], secsPerReview: 12 });
+  eq(p.span, 10); eq(p.days.length, 10); eq(p.days[0].date, today); eq(p.days[9].date, '2027-01-10');
+  const placed = p.days.flatMap(d => d.blocks.flatMap(b => b.keys || [])).filter(k => k.startsWith('f'));
+  eq(placed.length + p.unplaced.length, 40, 'each item once'); eq(new Set(placed).size, placed.length, 'no item twice');
+  eq(p.unplaced.length, 0, 'everything fits in 30 min a day');
+  ok(p.days.every(d => d.mins <= 30 + 6), 'no day goes far past the minutes: ' + p.days.map(d => d.mins));
+  ok(p.days.slice(-2).every(d => !d.blocks.some(b => ['rxn', 'mech'].includes(b.kind))), 'the last two days have no new material');
+  eq(p.days[0].blocks.find(b => b.kind === 'review').ids.length, 9, 'overdue reviews land on today');
+  ok(p.days[0].blocks.some(b => b.kind === 'weak'), 'weak spots first');
+  eq(p.days.flatMap(d => d.blocks).filter(b => b.kind === 'mock').map(b => b.form).sort(), ['A', 'B'], 'two mock exams');
+  const q = makePlan({ today, exam, minutes: 30, reviews, fresh, dropped: { f0: 1, f1: 1, 'mock:A': 1 }, moved: { f2: '2027-01-08' } });
+  ok(!q.days.some(d => d.blocks.some(b => b.keys?.includes('f0') || b.keys?.includes('f1'))), 'dropped items are gone');
+  ok(q.days[7].blocks.some(b => b.keys?.includes('f2')), 'a moved item is on its new day');
+  eq(q.days.flatMap(d => d.blocks).filter(b => b.kind === 'mock').length, 1, 'a dropped mock stays dropped');
+  // A skipped day: the same work, worked out from the next day, still all fits or is reported.
+  const s = makePlan({ today: '2027-01-02', exam, minutes: 30, reviews, fresh });
+  eq(s.days.flatMap(d => d.blocks.flatMap(b => b.keys || [])).filter(k => k.startsWith('f')).length + s.unplaced.length, 40);
+  const tight = makePlan({ today, exam, minutes: 10, fresh, mocks: false });
+  ok(tight.unplaced.length > 0, 'too little time is reported, not hidden');
+  eq(makePlan({ today, exam: today, minutes: 30, fresh }).days, [], 'no days when the exam is today');
+  const ics = toICS(p.days, '20270101T120000Z');
+  eq((ics.match(/BEGIN:VEVENT/g) || []).length, p.days.filter(d => d.blocks.length).length, 'one event a day');
+  ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n'), 'calendar file framing');
+  ok(ics.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75 * 3), 'lines are folded');
+  ok(ics.includes('DTSTART;VALUE=DATE:20270101') && ics.includes('DTEND;VALUE=DATE:20270102'), 'all-day events');
+});
+
+test('course: mock exam forms A and B share no item or mechanism, follow the blueprint and score by type', async () => {
+  const { buildForms, BLUEPRINT, blueprintMax, mockScore } = await import('../js/course.js');
+  eq(blueprintMax(), 100, 'a full form is out of 100 points');
+  const mechs = await load('../data/mechanisms.json'), rx = await load('../data/reactions.json'), ranks = await load('../data/rankings.json');
+  const inII = ch => ch >= 16 && ch <= 25;
+  const pools = {
+    mech: mechs.filter(m => inII(m.ch)).flatMap(m => m.steps.map((s, i) => ({ id: `${m.id}:${i}`, group: m.id, pri: m.steps.length >= 3 })).filter((_, i) => m.steps[i].arrows.length)),
+    prod: rx.predict.filter(x => inII(x.ch)).map(x => ({ id: x.id, group: x.id, pri: !!x.stereo })),
+    rank: ranks.filter(r => ['Aromatic rings', 'Carbonyls', 'α-H acidity', 'Amine basicity', 'Diels–Alder'].includes(r.cat)).map(r => ({ id: r.id, group: r.id })),
+    synth: rx.synth.filter(x => inII(x.ch)).map(x => ({ id: x.id, group: x.id })),
+    reag: [...Array(30)].map((_, k) => ({ id: 'g' + k, group: 'g' + k })), concept: [...Array(30)].map((_, k) => ({ id: 'q' + k, group: 'q' + k })),
+  };
+  const f = buildForms(pools, 'org2'), g = buildForms(pools, 'org2');
+  eq(f, g, 'the same range always gives the same forms');
+  const ids = x => x.map(i => i.id), groupOf = id => id.split(':')[0];
+  eq(ids(f.A).filter(id => ids(f.B).includes(id)), [], 'no shared items');
+  eq([...new Set(f.A.filter(x => x.sec === 'mech').map(x => groupOf(x.id)))].filter(m => f.B.some(x => x.sec === 'mech' && groupOf(x.id) === m)), [], 'no shared mechanism');
+  for (const s of BLUEPRINT) for (const form of [f.A, f.B]) eq(form.filter(x => x.sec === s.id).length, s.n, `${s.id}: ${s.n} items in each form`);
+  eq(new Set(f.A.filter(x => x.sec === 'mech').map(x => groupOf(x.id))).size, 4, 'four different mechanisms in form A');
+  const first = new Map([[f.A[0].id, [0, f.A[0].id, 'm', 1]], [f.A[1].id, [0, f.A[1].id, 'm', 0]]]);
+  const sc = mockScore(f.A, first, e => !e[3]);
+  eq([sc.score, sc.max, sc.rows[0].right, sc.rows[0].missed, sc.rows[0].skipped], [6, 100, 1, 1, 2]);
+});
+
+const GROUP_CASES = [
+  ['CCO', 'C2H6O', ['Alcohol']], ['CC(=O)O', 'C2H4O2', ['Carboxylic acid']], ['CC(=O)OC', 'C3H6O2', ['Ester']], ['CC=O', 'C2H4O', ['Aldehyde']],
+  ['CC(C)=O', 'C3H6O', ['Ketone']], ['CC#N', 'C2H3N', ['Nitrile']], ['CCN', 'C2H7N', ['Primary amine']], ['CNC', 'C2H7N', ['Secondary amine']],
+  ['CN(C)C', 'C3H9N', ['Tertiary amine']], ['Oc1ccccc1', 'C6H6O', ['Phenol', 'Aromatic ring']], ['C1=CC=CC=C1', 'C6H6', ['Aromatic ring']],
+  ['C1=CC=C2C=CC=CC2=C1', 'C10H8', ['Aromatic ring']], ['CC(=O)Cl', 'C2H3ClO', ['Acid halide']], ['CC(=O)N', 'C2H5NO', ['Amide']],
+  ['C1CO1', 'C2H4O', ['Epoxide']], ['CCOCC', 'C4H10O', ['Ether']], ['CC(=O)OC(C)=O', 'C4H6O3', ['Anhydride']],
+  ['O=[N+]([O-])c1ccccc1', 'C6H5NO2', ['Aromatic ring', 'Nitro group']], ['c1ccncc1', 'C5H5N', ['Aromatic ring']], ['CC=CC', 'C4H8', ['Alkene']],
+  ['CC#CC', 'C4H6', ['Alkyne']], ['CCBr', 'C2H5Br', ['Alkyl halide']], ['C=CBr', 'C2H3Br', ['Alkene', 'Aryl or vinyl halide']], ['C1=COC=C1', 'C4H4O', ['Aromatic ring']],
+  ['c1ccsc1', 'C4H4S', ['Aromatic ring']], ['c1cc[nH]c1', 'C4H5N', ['Aromatic ring']], ['C1=CCC=C1', 'C5H6', ['Alkene']], ['O=C1C=CC(=O)C=C1', 'C6H4O2', ['Alkene', 'Ketone']],
+  ['OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O', 'C6H12O6', ['Alcohol', 'Hemiacetal']], ['COC(C)OC', 'C4H10O2', ['Acetal']], ['CC(O)O', 'C2H6O2', ['Alcohol']],
+  ['CC(=O)[O-]', 'C2H3O2−', ['Carboxylate']], ['[NH4+]', 'H4N+', []], ['Nc1ccccc1', 'C6H7N', ['Aromatic ring', 'Aromatic amine']], ['CCS', 'C2H6S', ['Thiol']],
+  ['CSC', 'C2H6S', ['Sulfide']], ['CC=NC', 'C3H7N', ['Imine']], ['CCC', 'C3H8', []], ['ClC(Cl)Cl', 'CHCl3', ['Alkyl halide']],
+];
+test('groups: formulas and functional groups found from SMILES match hand-written answers', async () => {
+  const { parseSmiles, formulaOf, formulaText, findGroups, spokenFormula, structAlt } = await import('../js/groups.js');
+  const bad = [];
+  for (const [smi, f, gs] of GROUP_CASES) {
+    const m = parseSmiles(smi), got = [formulaText(formulaOf(m)), findGroups(m).sort()];
+    if (JSON.stringify(got) !== JSON.stringify([f, [...gs].sort()])) bad.push(`${smi}: got ${JSON.stringify(got)}`);
+  }
+  eq(bad, []);
+  eq(spokenFormula(formulaOf(parseSmiles('CCCCBr'))), '4 carbons, 9 hydrogens and 1 bromine');
+  eq(structAlt('CCO', 'ethanol'), 'Structure of ethanol: 2 carbons, 6 hydrogens and 1 oxygen. SMILES CCO');
+  for (const s of ['C1CC', 'C(C', 'CC)', '[Xx', 'C%1']) { let t = false; try { parseSmiles(s); } catch { t = true; } ok(t, 'bad SMILES ' + s + ' is refused'); }
+});
+
+test('groups: every structure on the site can be read, so every picture has a text alternative', async () => {
+  const { parseSmiles, formulaOf } = await import('../js/groups.js');
+  const rx = await load('../data/reactions.json'), names = await load('../data/names.json'), notes = await load('../data/notes.json'), build = await load('../data/build.json');
+  const all = [...rx.predict.flatMap(x => [x.start, x.product]), ...rx.synth.flatMap(x => [x.start, x.target, ...x.steps.map(s => s.mid)]), ...names.map(n => n.smiles),
+    ...(notes.aromatic || []).map(a => a.smiles), ...build.mols.map(m => m.smiles)].filter(Boolean);
+  const bad = []; for (const s of all) { try { const f = formulaOf(parseSmiles(s)); if (!Object.keys(f.counts).length) bad.push(s); } catch (e) { bad.push(s + ': ' + e.message); } }
+  eq(bad, []); ok(all.length > 400, `${all.length} structures read`);
+});
+
+test('data: Build a molecule: every molecule has a checked name, and its groups show up in its structure', async () => {
+  const B = await load('../data/build.json'), guide = await load('../guide/index.json');
+  const { parseSmiles, findGroups } = await import('../js/groups.js');
+  const { candidates, exact, nextChoices } = await import('../js/build.js');
+  const topics = new Set(guide.chapters.map(c => c.number));
+  eq(B.mols.length, new Set(B.mols.map(m => m.name)).size, 'unique names'); eq(B.mols.length, new Set(B.mols.map(m => m.key)).size, 'one name per structure');
+  ok(B.mols.length >= 100, 'about 100 molecules');
+  const EXPECT = { OH: ['Alcohol', 'Phenol'], oxo: ['Ketone', 'Aldehyde'], CHO: ['Aldehyde'], acid: ['Carboxylic acid'], COOH: ['Carboxylic acid'], NH2: ['Primary amine', 'Aromatic amine'],
+    Cl: ['Alkyl halide', 'Aryl or vinyl halide'], Br: ['Alkyl halide', 'Aryl or vinyl halide'], ene: ['Alkene'], yne: ['Alkyne'], NO2: ['Nitro group'], OMe: ['Ether'], CN: ['Nitrile'], acetyl: ['Ketone'], vinyl: ['Alkene'] };
+  const bad = [];
+  for (const m of B.mols) {
+    if (!/^[A-Z]{14}-[A-Z]{10}-[A-Z]$/.test(m.key) || !topics.has(m.ch) || !B.parents.includes(m.parent)) bad.push(m.name + ': fields');
+    const found = findGroups(parseSmiles(m.smiles));
+    for (const [, g] of m.groups) { ok(B.groups[g], m.name + ' group ' + g); if (EXPECT[g] && !EXPECT[g].some(x => found.includes(x))) bad.push(`${m.name}: ${g} not found (${found})`); }
+    if (m.parent === 'benzene' && !found.includes('Aromatic ring')) bad.push(m.name + ': no ring');
+    ok(exact(B, { parent: m.parent, groups: m.groups }) === m, m.name + ' is reachable by its groups');
+  }
+  eq(bad, []);
+  // Building step by step: every choice offered leads somewhere in the set.
+  for (const p of B.parents) for (const g of nextChoices(B, { parent: p, groups: [] })) ok(candidates(B, { parent: p, groups: [g] }).length, `${p} + ${g}`);
+});
+
+test('accessibility: text, links, buttons and focus outlines meet WCAG AA contrast in every theme', async () => {
+  const { loadText } = await import('./t.js');
+  const css = await loadText('../style.css');
+  const lum = h => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const themes = {};
+  for (const m of css.matchAll(/(?:^|\n)(?::root,)?\[data-theme=(\w+)\]\{([^}]*)\}/g)) { const v = Object.fromEntries([...m[2].matchAll(/--([\w-]+):(#[0-9a-fA-F]{3,6})\b/g)].map(x => [x[1], x[2]])); if (v.ink) themes[m[1]] = v; }
+  eq(Object.keys(themes).sort(), ['blueprint', 'chalkboard', 'contrast', 'fumehood', 'litmus', 'notebook', 'periodic'], 'seven themes');
+  const PAIRS = [['ink', 'bg', 4.5], ['ink', 'card', 4.5], ['muted', 'card', 4.5], ['muted', 'bg', 4.5], ['acc', 'card', 4.5], ['acc', 'bg', 4.5], ['on-acc', 'acc', 4.5],
+    ['bad', 'card', 4.5], ['good', 'card', 4.5], ['acc2', 'card', 3], ['acc2', 'bg', 3], ['ink', 'mark', 4.5], ['ink', 'hl', 4.5]];
+  const bad = [];
+  for (const [t, v] of Object.entries(themes)) for (const [a, b, min] of PAIRS) { const r = ratio(v[a], v[b]); if (r < min) bad.push(`${t}: ${a} on ${b} is ${r.toFixed(2)}, needs ${min}`); }
+  // The color-blind-safe answer colors, on the lightest and darkest cards.
+  for (const [c, bgs] of [['#0060a0', ['notebook', 'litmus', 'periodic', 'contrast']], ['#a84300', ['notebook', 'litmus', 'periodic', 'contrast']], ['#56b4e9', ['fumehood', 'chalkboard', 'blueprint']], ['#e69f00', ['fumehood', 'chalkboard', 'blueprint']]])
+    for (const t of bgs) for (const k of ['card', 'bg']) if (ratio(c, themes[t][k]) < 4.5) bad.push(`color-blind ${c} on ${t} ${k}: ${ratio(c, themes[t][k]).toFixed(2)}`);
+  eq(bad, []);
+});
+
+test('accessibility: arrows can be pushed from the keyboard', async () => {
+  const { createMech } = await import('../js/mech.js');
+  const m = (await load('../data/mechanisms.json')).find(x => x.id === 'sn2'), st = m.steps.find(s => s.arrows.length);
+  const host = document.createElement('div'); document.body.append(host);
+  let solved = false; const sim = createMech(host, st, { onSolved: () => { solved = true; } });
+  const press = k => { const el = host.querySelector(`[data-k="${k}"]`); ok(el && el.getAttribute('tabindex') === '0' && el.getAttribute('aria-label'), 'focusable and named: ' + k); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); };
+  const norm = e => e.startsWith('b:') ? 'b:' + e.slice(2).split('-').sort().join('-') : e;
+  for (const [f, t] of st.arrows) { press(norm(f)); ok(!host.querySelector('[data-k][aria-label^="Start"]'), 'only targets while an arrow is started'); press(norm(t)); }
+  ok(/arrow/.test(host.querySelector('[aria-live]').textContent), 'the arrow is announced');
+  const r = sim.check(); eq([r.right, r.wrong, r.missing], [st.arrows.length, 0, 0]); ok(solved, 'solved from the keyboard');
+  host.remove();
+}, { browser: true });
