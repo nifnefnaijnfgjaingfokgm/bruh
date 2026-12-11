@@ -202,7 +202,9 @@ function sp3Shift(g, i) {
   const vals = heavy.map(k => H_ALPHA[k] || H_ALPHA.alkyl).map(v => v[col]).sort((x, y) => y - x);
   const base = H_ALPHA.alkyl[col];
   let d = vals.length ? vals[0] : base;
-  for (const v of vals.slice(1)) d += 0.8 * (v - base);
+  for (const v of vals.slice(1)) d += 0.7 * (v - base);
+  // A C=O on a benzene ring deshields its α-H more (CH₃ of acetophenone ≈ 2.6, not 2.1).
+  for (const n of a.nb) if (isCarbonyl(g, n.i) && g.atoms[n.i].nb.some(m => g.atoms[m.i].ar)) { d += 0.45; break; }
   for (const n of a.nb) if (subst(g, i, n.i) === 'alkyl') for (const m of g.atoms[n.i].nb) if (m.i !== i) d += H_BETA[subst(g, n.i, m.i)] || 0;
   return d;
 }

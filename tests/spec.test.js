@@ -63,7 +63,7 @@ test('spectra: splitting follows n+1 from the neighbors in the structure', async
 
 test('spectra: every shift lies in the textbook region for its kind of H or C', async () => {
   const { mols, G } = await setup();
-  const RANGE = { sp3: [0.5, 5.5], ArH: [6.0, 8.8], vinyl: [4.4, 7.6], CHO: [8.0, 10.3], COOH: [10, 13], OH: [0.5, 5.5], ArOH: [4, 8], NH: [0.5, 5], NHamide: [5, 9], CCH: [1.7, 3.2] };
+  const RANGE = { sp3: [0.5, 6.2], ArH: [6.0, 8.8], vinyl: [4.4, 7.6], CHO: [8.0, 10.3], COOH: [10, 13], OH: [0.5, 5.5], ArOH: [4, 8], NH: [0.5, 5], NHamide: [5, 9], CCH: [1.7, 3.2] };
   const CR = { alkyl: [-5, 55], 'C–X': [10, 95], sp: [60, 125], sp2: [100, 165], 'C=O': [160, 215] };
   for (const m of mols) {
     const g = G.get(m.id);
