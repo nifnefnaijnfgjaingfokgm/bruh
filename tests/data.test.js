@@ -213,3 +213,72 @@ test('data: every carbonyl ranking has its reasons for rank-and-justify', async 
   ok(k.length >= 9, `${k.length} carbonyl rankings`);
   eq(k.filter(x => !notes.rankwhy[x.id]).map(x => x.id), [], 'carbonyl rankings without reasons');
 });
+
+
+// ---- Sprint 5: enolates, amines and biomolecules ----
+test('data: the Org II coverage targets for enolates, amines, sugars and peptides are met', async () => {
+  const [m, rx, r] = await Promise.all([load('../data/mechanisms.json'), load('../data/reactions.json'), load('../data/rankings.json')]);
+  const count = (list, ch) => list.filter(x => x.ch === ch).length;
+  ok(count(m, 21) >= 9 && count(rx.predict, 21) >= 18 && count(rx.synth, 21) >= 6, 'enolates: 9 mechanisms, 18 predict, 6 syntheses');
+  ok(count(m, 22) >= 2 && count(rx.predict, 22) >= 9 && count(rx.synth, 22) >= 6, 'amines: 2 mechanisms, 9 predict, 6 syntheses');
+  ok(count(m, 24) >= 2 && count(rx.predict, 24) >= 4, 'carbohydrates: 2 mechanisms, 4 predict');
+  ok(count(m, 25) >= 1 && count(rx.predict, 25) >= 2, 'amino acids and peptides: 1 mechanism, 2 predict');
+  for (const id of ['claisen', 'dieckmann', 'michael', 'robinson', 'e1cb', 'haloform', 'hofelim', 'redamin', 'glycoside', 'mutarot', 'dcc']) ok(m.some(x => x.id === id), 'mechanism ' + id);
+  ok(r.filter(x => x.cat === 'α-H acidity').length >= 3 && r.filter(x => x.cat === 'Amine basicity').length >= 3, 'α-H acidity and amine basicity rankings');
+});
+
+test('data: new products are neutral and drawable with the sketcher (C N O F Cl Br S)', async () => {
+  const rx = await load('../data/reactions.json');
+  const NEW = ['claisen1', 'claisen2', 'crossclaisen', 'dieckmann1', 'dieckmann2', 'cuprate14', 'michael1', 'robinson1', 'claisenschmidt', 'intraaldol', 'alphabr', 'hvz', 'stork',
+    'hofelim', 'redam1', 'redam2', 'amidelah', 'acetanil', 'nitrilelah', 'glycoside1', 'glucitol', 'gluconic', 'glucaric', 'bocgly', 'dccglygly', 'bocoff'];
+  for (const id of NEW) {
+    const x = rx.predict.find(p => p.id === id); ok(x, 'problem ' + id);
+    ok(!/[+\-]\]|\[[^\]]*[+-]/.test(x.product), id + ' has no charges');
+    const atoms = x.product.replace(/\[[^\]]*\]/g, '').replace(/Cl|Br/g, '').match(/[A-Za-z]/g) || [];
+    eq(atoms.filter(a => !'CNOFScnos'.includes(a)), [], id + ' uses only C N O F Cl Br S');
+  }
+  const SY = ['s_hexanoic', 's_methylcyclohexanone3', 's_octalone', 's_acetone', 's_methylcyclopentanone', 's_butene', 's_phenethylamine', 's_methylbenzylamine'];
+  for (const id of SY) ok(rx.synth.some(s => s.id === id), 'synthesis ' + id);
+});
+
+test('data: sugars drill: Fischer projections agree with their names, sizes and the D/L rule', async () => {
+  const B = await load('../data/bio.json');
+  const { sugarQuestion, isD, centers, typeName, haworthSide } = await import('../js/bio.js');
+  eq(B.sugars.length, new Set(B.sugars.map(s => s.id)).size, 'unique sugar ids');
+  ok(B.sugars.length >= 20, 'about 20 sugars');
+  for (const s of B.sugars) {
+    eq(s.sides.length, s.n - (s.kind === 'aldose' ? 2 : 3), s.id + ': one OH side per stereocenter');
+    eq(isD(s) ? 'D' : 'L', s.name[0], s.id + ': D/L from the lowest stereocenter matches the name');
+    eq(centers(s).at(-1), s.n - 1, s.id + ': the last stereocenter is the next-to-last carbon');
+    ok(/^(aldo|keto)(tri|tetr|pent|hex)ose$/.test(typeName(s)), s.id + ' has a type');
+  }
+  // Enantiomers are mirror images: every OH flips.
+  const flip = x => [...x].map(c => c === 'R' ? 'L' : 'R').join('');
+  for (const s of B.sugars.filter(s => s.name.startsWith('L-'))) {
+    const d = B.sugars.find(t => t.name === 'D-' + s.name.slice(2)); ok(d, 'D partner of ' + s.id); eq(s.sides, flip(d.sides), s.id + ' mirrors ' + d.id);
+  }
+  eq([haworthSide('R'), haworthSide('L')], ['down', 'up'], 'Fischer right = Haworth down');
+  for (const d of B.di) { ok(B.links.includes(d.link), d.id + ' link is a known choice'); eq(d.reducing, !d.link.includes('↔'), d.id + ': reducing unless both anomeric carbons are linked'); }
+  let s = 3; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2000; i++) { const q = sugarQuestion(B, r); ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length && q.why, 'question ' + q.id + ' has its answer among distinct choices'); }
+});
+
+test('data: amino acid drill: pKa values are cited, pI comes from them, and charge questions are unambiguous', async () => {
+  const B = await load('../data/bio.json');
+  const { pI, pIRight, netCharge, clearPHs, digest, aminoQuestion } = await import('../js/bio.js');
+  eq(B.amino.length, 20, '20 amino acids'); eq(new Set(B.amino.map(a => a.one)).size, 20, 'unique one-letter codes');
+  ok(/Wikipedia/.test(B.cite) && /CC BY-SA/.test(B.cite), 'pKa values name a commercially usable source');
+  for (const a of B.amino) {
+    ok(a.pka1 < a.pka2, a.three + ': α-COOH is more acidic than α-NH₃⁺');
+    ok(Math.abs(netCharge(a, pI(a))) < 0.05, a.three + ': net charge at the pI is about zero');
+    ok(pIRight(a, pI(a) + 0.1) && pIRight(a, pI(a) - 0.1) && !pIRight(a, pI(a) + 0.15), a.three + ': answers within ±0.1 count');
+    ok(clearPHs(a).length >= 2, a.three + ' has pH values for clear charge questions');
+    for (const pH of clearPHs(a)) { const q = netCharge(a, pH); ok(Math.abs(q - Math.round(q)) < 0.05, `${a.three} at pH ${pH}: charge is a whole number`); }
+  }
+  const by = o => B.amino.find(a => a.one === o);
+  for (const [o, want] of [['G', 6.065], ['D', 2.83], ['K', 9.73], ['H', 7.935]]) ok(Math.abs(pI(by(o)) - want) < 0.006, `pI of ${o} is the average of the right two pKa values`);
+  eq(digest('AGKPRFKA', 'trypsin'), ['AGKPR', 'FK', 'A'], 'trypsin cuts after K and R but not before P');
+  eq(digest('GFAWPYL', 'chymotrypsin'), ['GF', 'AWPY', 'L'], 'chymotrypsin cuts after F, Y and W but not before P');
+  let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2000; i++) { const q = aminoQuestion(B, r); ok(q.number ? Number.isFinite(q.answer) : q.choices.includes(q.answer), 'question ' + q.id + ' has its answer'); }
+});

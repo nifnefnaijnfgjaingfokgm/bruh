@@ -335,3 +335,12 @@ dialog.finder li small{color:var(--muted);margin-left:.4rem}
 /* Reagent roles drill: long answers read as a list. */
 .rrchoices{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;margin:.6rem 0}.rrchoices button{text-align:left;white-space:normal}
 .rrdoes{display:block;font-weight:400;margin-top:.4rem}
+
+/* Sugars and amino acid drills (js/bio.js) */
+.biofig { display: flex; justify-content: center; margin: 0 0 .5rem; }
+.biofig figure { margin: 0 .5rem; text-align: center; }
+.biosvg { max-width: 100%; height: auto; color: var(--ink, currentColor); }
+.biosvg line, .biosvg polyline, .biosvg polygon { stroke: currentColor; stroke-width: 1.6; fill: none; }
+.biosvg .hwfront { stroke-width: 5; }
+.biosvg text { fill: currentColor; font-size: 15px; }
+.biosvg .fnum { font-size: 11px; opacity: .6; }

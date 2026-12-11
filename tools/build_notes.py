@@ -258,6 +258,69 @@ PREDICT.update({
 RANKWHY.update({'carbonyl5': ['hybrid', 'resonance'], 'carbonyl6': ['resonance', 'inductive'], 'carbonyl7': ['inductive', 'resonance'],
                 'carbonyl8': ['conj', 'electroneg'], 'carbonyl9': ['resonance', 'inductive']})
 
+# ---------- Sprint 5: enolates, amines and biomolecules ----------
+MECH5 = {
+  'claisen': ('A full equivalent of NaOEt in ethanol (the alkoxide matches the ester), then acid workup.',
+              'Not an aldol-type addition: the ester carbon has an OEt leaving group, so the tetrahedral intermediate collapses. Not NaOH: hydroxide would saponify the ester.'),
+  'dieckmann': ('NaOEt in ethanol with a 1,6- or 1,7-diester, then acid workup.',
+                'Not intermolecular Claisen: closing a five- or six-membered ring inside one molecule is much faster than finding a second molecule.'),
+  'michael': ('A stabilized nucleophile (malonate, β-keto ester, cuprate, enamine) with an α,β-unsaturated carbonyl; catalytic base.',
+              'Not 1,2 addition at the C=O: soft, stabilized nucleophiles add reversibly at the carbonyl but irreversibly at the β-carbon, so the conjugate product wins.'),
+  'robinson': ('A ketone and methyl vinyl ketone with base (NaOH or NaOEt), then heat for the aldol and dehydration.',
+               'Not a four- or eight-membered ring: of the possible enolates, the one that closes a six-membered ring reacts fastest and gives the most stable product.'),
+  'e1cb': ('Base (NaOH) and heat on a β-hydroxy carbonyl compound.',
+           'Not E2: the α-hydrogen leaves first, as a stabilized enolate, and hydroxide leaves in a separate step. Not E1: no carbocation forms under basic conditions.'),
+  'haloform': ('Excess Br₂ (or I₂, Cl₂) with NaOH on a methyl ketone, then acid workup.',
+               'Not a single bromination: in base each added bromine makes the next α-H more acidic, so the methyl is fully halogenated before anything else happens. (In acid, bromination stops after one.)'),
+  'hofelim': ('Excess CH₃I to make the quaternary ammonium salt, then Ag₂O and water (hydroxide) and heat.',
+              'Not the Zaitsev alkene: the bulky, charged N(CH₃)₃⁺ group makes the base take the most accessible β-hydrogen, so the less substituted alkene forms.'),
+  'redamin': ('Amine plus aldehyde or ketone, NaBH₃CN or NaBH(OAc)₃, mildly acidic (pH about 5 to 6).',
+              'Not direct alkylation with CH₃I: that would go on to over-alkylated amines. Not NaBH₄: it would reduce the ketone before the imine forms.'),
+  'glycoside': ('The sugar in an alcohol with a dry acid catalyst (HCl).',
+                'Not substitution at another OH: only the anomeric OH can leave with help from the ring oxygen, which forms the oxocarbenium ion.'),
+  'mutarot': ('Glucose in water; traces of acid or base speed it up.',
+              'Not a change at any carbon but C1: the other stereocenters are never touched, so mutarotation interconverts only the α and β anomers.'),
+  'dcc': ('A carboxylic acid with the amine group protected (Boc or Fmoc), an amine with the acid group protected (ester), and DCC.',
+          'Not simply mixing the acid and the amine: they would just form a salt. DCC turns the OH into a leaving group so acyl substitution can happen.'),
+}
+
+PREDICT5 = {
+  'claisen1': 'Not an aldol product with an OH: the ester carbonyl loses ethoxide, so a ketone forms next to the remaining ester.',
+  'claisen2': 'Not attack through the ethyl group: only the α-carbon (C2) is acidic, so the new bond forms there and C2 keeps its methyl.',
+  'crossclaisen': 'Not ethyl acetoacetate as the main product: ethyl benzoate is the better partner to be attacked, and it cannot form an enolate itself. (Using excess ethyl benzoate keeps self-condensation down.)',
+  'dieckmann1': 'Not a polymer or an intermolecular product: a five-membered ring closes much faster inside one molecule.',
+  'dieckmann2': 'Not a five-membered ring: counting from the enolate carbon to the other ester carbon gives six ring atoms here.',
+  'cuprate14': 'Not 1-methylcyclohex-2-en-1-ol: that 1,2 product is what CH₃MgBr or CH₃Li gives. Cuprates add to the β-carbon.',
+  'michael1': 'Not addition to the carbonyl carbon: the stabilized malonate anion adds to the β-carbon of the enone.',
+  'robinson1': 'Not just the Michael adduct: with NaOH and heat, the intramolecular aldol and the dehydration follow, closing the second ring.',
+  'claisenschmidt': 'Not the benzaldehyde self-aldol: benzaldehyde has no α-hydrogens. Not mainly acetone’s self-aldol: the aldehyde is the better electrophile.',
+  'intraaldol': 'Not a three-membered ring: the enolate of the CH₂ next to a ketone would close a strained ring, so the methyl enolate closing a five-membered ring wins.',
+  'alphabr': 'Not 2,2- or 2,6-dibromocyclohexanone: in acid the first bromine slows enol formation, so bromination stops at one. (In base it would not stop.)',
+  'hvz': 'Not 4-bromobutanoic acid or 3-bromobutanoic acid: bromine goes only on the α-carbon, through the enol of the acid bromide.',
+  'stork': 'Not N-allylation as the final result, and no over-alkylation: after hydrolysis the allyl group is on the α-carbon of the ketone.',
+  'hofelim': 'Not but-2-ene (the Zaitsev product): the bulky N(CH₃)₃⁺ leaving group makes the base remove a hydrogen from the methyl group.',
+  'redam1': 'Not cyclohexanol: NaBH₃CN reduces the iminium ion much faster than the ketone. Not over-alkylation: reductive amination adds one group.',
+  'redam2': 'Not benzyl alcohol: the borohydride is too mild for the aldehyde at this pH, but it reduces the iminium ion.',
+  'amidelah': 'Not an alcohol plus an amine (cleavage): LiAlH₄ reduces amides to amines, keeping the C–N bond; the oxygen is lost.',
+  'acetanil': 'Not ring acylation: the nitrogen is the most nucleophilic site, and Friedel–Crafts conditions (AlCl₃) are absent.',
+  'nitrilelah': 'Not butanal: LiAlH₄ adds two hydrides. DIBAL-H, one hydride, would stop at the aldehyde after workup.',
+  'glycoside1': 'Not every OH methylated: only the anomeric hemiacetal OH forms an oxocarbenium ion. Methylating all of them needs CH₃I and Ag₂O.',
+  'glucitol': 'Not unreacted glucose because the ring “has no aldehyde”: the ring opens in water, and the open-chain aldehyde is reduced as it forms.',
+  'gluconic': 'Not glucaric acid: bromine water is mild and oxidizes only the aldehyde. Warm HNO₃ would oxidize C6 too.',
+  'glucaric': 'Not gluconic acid: nitric acid is strong enough to oxidize the primary alcohol at C6 as well as the aldehyde.',
+  'bocgly': 'Not the Boc ester or a mixed anhydride: in base the carboxylate is a poor nucleophile, while the amine reacts with Boc₂O to give the carbamate.',
+  'dccglygly': 'Not Boc-Gly-Gly-Gly or polymer: each partner has only one free reactive group, the acid on Boc-glycine and the amine on glycine methyl ester.',
+  'bocoff': 'Not hydrolysis of the peptide bond or the ester: anhydrous acid removes only the acid-sensitive Boc group, whose tert-butyl cation leaves easily.',
+}
+
+RANKWHY5 = {
+  'hacidity1': ['resonance'], 'hacidity2': ['resonance', 'inductive'], 'hacidity3': ['resonance', 'electroneg'],
+  'aminebas1': ['resonance', 'hybrid'], 'aminebas2': ['resonance', 'inductive'], 'aminebas3': ['hybrid'], 'aminebas4': ['aromatic', 'resonance'],
+}
+MECH.update(MECH5)
+PREDICT.update(PREDICT5)
+RANKWHY.update(RANKWHY5)
+
 # Aromatic or not? (id, name, SMILES, answer, reason). Answers: aromatic, antiaromatic, nonaromatic.
 AROMATIC = [
   ('benzene', 'benzene', 'c1ccccc1', 'aromatic', 'Cyclic, planar, fully conjugated, with 6 π electrons (4n + 2, n = 1).'),

@@ -13,6 +13,25 @@ Review first if needed [Ch. 5](../chapters/05-stereoisomerism.md) · [Ch. 12](..
 - Track the carbons connected in a glycosidic bond and whether the anomeric center is α or β. A free anomeric hemiacetal typically allows reducing-sugar behavior.
 - Compare oligosaccharides and polymers by linkage position, anomeric configuration and branching. Those structural choices affect their properties.
 
+## Mutarotation
+
+- A freshly dissolved anomer changes its optical rotation over time, until it reaches a fixed value. For glucose in water, pure α (+112°) and pure β (+19°) both end at +53°.
+- The ring opens to the aldehyde and closes again. The aldehyde carbon is flat, so the ring can close from either face; that interconverts α and β. At equilibrium glucose is about 36% α and 64% β, with well under 1% open chain.
+- In the β anomer of D-glucopyranose every large group is equatorial in the chair, which is why β is the major form.
+- Only a free hemiacetal can mutarotate. A glycoside (an acetal) cannot.
+
+## Reactions at the anomeric carbon and the chain ends
+
+- An alcohol with an acid catalyst replaces only the anomeric OH, through an oxocarbenium ion, giving a glycoside. Glycosides are not reducing sugars.
+- NaBH₄ reduces the open-chain aldehyde to a sugar alcohol (glucose gives glucitol, also called sorbitol).
+- Bromine water oxidizes only C1 of an aldose (an aldonic acid). Warm nitric acid oxidizes C1 and the last carbon (an aldaric acid).
+- A sugar that reduces Tollens' or Benedict's reagent has a free hemiacetal (or is a ketose that can isomerize to one). Sucrose, with both anomeric carbons in the glycosidic link, is not reducing.
+
+## Drawing Haworth projections from Fischer projections
+
+- Groups on the right of a Fischer projection point down in the Haworth projection; groups on the left point up.
+- For a D sugar the CH₂OH (C6 of a pyranose) points up. In the β anomer the anomeric OH is on the same side as that CH₂OH (up); in the α anomer it is on the opposite side (down).
+
 ## Practice
 
 Try these before opening the answers.

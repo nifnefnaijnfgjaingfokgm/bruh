@@ -260,6 +260,29 @@ r('Carbonyls', 'Most reactive toward a nucleophile first: substituted benzaldehy
   ('4-nitrobenzaldehyde', 'strong withdrawing group'), ('4-chlorobenzaldehyde', 'weak withdrawing group'), ('benzaldehyde', 'reference'), ('4-methoxybenzaldehyde', 'donating group')],
   'A para nitro group pulls density out of the ring and away from the carbonyl carbon, making it more electrophilic. A para methoxy group donates into the ring and on to the C=O by resonance, so its carbonyl is the least electrophilic.')
 
+# ---------- Sprint 5: α-H acidity and amine basicity (appended so earlier ids stay the same) ----------
+r('α-H acidity', 'Most acidic α-hydrogen first: how many carbonyls share the charge?', [
+  ('pentane-2,4-dione (CH₂ between two ketones)', 'pKa ≈ 9'), ('ethyl acetoacetate (CH₂ between ketone and ester)', 'pKa ≈ 11'), ('diethyl malonate (CH₂ between two esters)', 'pKa ≈ 13'), ('acetone', 'pKa ≈ 19'), ('ethyl acetate', 'pKa ≈ 25')],
+  'A CH₂ between two carbonyls gives an enolate whose charge spreads over both oxygens, so it is far more acidic than a CH next to one carbonyl. Within each group, ketones beat esters: the ester oxygen already donates into its own C=O, so that C=O has less room for the extra charge.')
+r('α-H acidity', 'Most acidic α-hydrogen first: what is the carbonyl attached to?', [
+  ('acetaldehyde', 'pKa ≈ 17'), ('acetone', 'pKa ≈ 19'), ('ethyl acetate', 'pKa ≈ 25'), ('N,N-dimethylacetamide', 'pKa ≈ 30')],
+  'The more a group donates electrons into the C=O by resonance (H < CH₃ < OEt < NR₂), the less that carbonyl can take on the enolate’s charge. Amides, with the strongest donor, have the least acidic α-hydrogens.')
+r('α-H acidity', 'Most acidic C–H first: which group best holds the negative charge?', [
+  ('CH₃NO₂ (nitromethane)', 'pKa ≈ 10'), ('CH₃COCH₃ (acetone)', 'pKa ≈ 19'), ('CH₃CN (acetonitrile)', 'pKa ≈ 25'), ('CH₃CH₃ (ethane)', 'pKa ≈ 50')],
+  'The nitro group spreads the charge onto two electronegative oxygens; a ketone puts it on one oxygen; a nitrile puts it on nitrogen, which holds it less well. Ethane has nothing to delocalize the charge into.')
+r('Amine basicity', 'Most basic first (pKa of the conjugate acid, in water).', [
+  ('CH₃CH₂NH₂ (ethylamine)', 'pKaH ≈ 10.7'), ('NH₃', 'pKaH ≈ 9.2'), ('pyridine', 'pKaH ≈ 5.2'), ('aniline', 'pKaH ≈ 4.6'), ('acetamide', 'pKaH ≈ −0.5')],
+  'An alkyl group donates electrons and makes the lone pair more available than in ammonia. Pyridine’s lone pair is in an sp² orbital, held closer to N. Aniline’s lone pair is shared with the ring, and an amide’s is shared with the C=O, so amides are barely basic at all.')
+r('Amine basicity', 'Most basic first: para-substituted anilines.', [
+  ('4-methoxyaniline', 'pKaH ≈ 5.3'), ('4-methylaniline', 'pKaH ≈ 5.1'), ('aniline', 'pKaH ≈ 4.6'), ('4-chloroaniline', 'pKaH ≈ 4.0'), ('4-nitroaniline', 'pKaH ≈ 1.0')],
+  'Donating groups push electron density toward nitrogen and make its lone pair more available. A para nitro group pulls the lone pair into itself by resonance, so 4-nitroaniline is a very weak base.')
+r('Amine basicity', 'Most basic first: the hybridization of nitrogen.', [
+  ('piperidine (sp³ N)', 'pKaH ≈ 11.1'), ('pyridine (sp² N)', 'pKaH ≈ 5.2'), ('acetonitrile (sp N)', 'pKaH ≈ −10')],
+  'More s character holds the lone pair closer to the nucleus and makes it less available for a proton: sp³ > sp² > sp.')
+r('Amine basicity', 'Most basic first: is the lone pair part of an aromatic ring?', [
+  ('pyrrolidine', 'pKaH ≈ 11.3'), ('imidazole', 'pKaH ≈ 7.0'), ('pyridine', 'pKaH ≈ 5.2'), ('pyrrole', 'pKaH ≈ −3.8')],
+  'Pyrrolidine is an ordinary sp³ amine. Imidazole’s basic nitrogen is sp², and its protonated form is stabilized by resonance between the two nitrogens. Pyrrole’s lone pair is one of its six aromatic π electrons; protonating it would destroy aromaticity, so pyrrole is not basic.')
+
 json.dump(R, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 from collections import Counter
 print(len(R), 'sets', dict(Counter(x['cat'] for x in R)))

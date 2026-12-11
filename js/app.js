@@ -232,6 +232,8 @@ function chPracticeRow(n) {
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
     n === 19 || n === 20 ? `<a class="btn" href="#/roles">⚗ Reagent roles</a>` : '',
+    n === 24 ? `<a class="btn" href="#/sugars">🍬 Sugars drill</a>` : '',
+    n === 25 ? `<a class="btn" href="#/amino">🧬 Amino acids drill</a>` : '',
     n === 16 || n === 17 ? `<a class="btn" href="#/mo">π MO builder</a>` : '',
     n === 6 || n === 16 ? `<a class="btn" href="#/energy">📈 Energy diagrams</a>` : '',
     `<button class="btn" data-chquiz="${n}">📝 Quiz me on this topic</button>`,
@@ -729,7 +731,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   ${S.own.length ? `<p class="muted">${S.own.length} card${S.own.length > 1 ? 's' : ''} of your own. <a href="#/review/deck/own">Review them</a> · <button class="link" id="ownclear">Delete my cards</button></p>` : ''}
   <h2 id="checks">Accuracy and how content is checked</h2>
   <p>The content was written for this site from standard organic chemistry, but <b>no chemist has reviewed it yet</b>. What a machine checks when the content is built, and again on every upload before the site changes:</p>
-  <ul>${Object.entries({ 'Arrow pushing': CHECKS.Mechanism, 'Predict the product': CHECKS.Predict, Syntheses: CHECKS.Synthesis, Rankings: CHECKS.Ranking, 'Naming and drawing': CHECKS.Name, 'Aromatic or not?': CHECKS.Aromatic, 'Energy diagrams': CHECKS.Energy, 'Reagent roles': CHECKS.Reagent, 'Topic questions and cards': CHECKS.Card }).map(([k, v]) => `<li><b>${k}.</b> ${esc(v.replace(/^Machine-checked: /, ''))}</li>`).join('')}</ul>
+  <ul>${Object.entries({ 'Arrow pushing': CHECKS.Mechanism, 'Predict the product': CHECKS.Predict, Syntheses: CHECKS.Synthesis, Rankings: CHECKS.Ranking, 'Naming and drawing': CHECKS.Name, 'Aromatic or not?': CHECKS.Aromatic, 'Energy diagrams': CHECKS.Energy, 'Reagent roles': CHECKS.Reagent, Sugars: CHECKS.Sugars, 'Amino acids and peptides': CHECKS.Amino, 'Topic questions and cards': CHECKS.Card }).map(([k, v]) => `<li><b>${k}.</b> ${esc(v.replace(/^Machine-checked: /, ''))}</li>`).join('')}</ul>
   <p>Known limits: stereochemistry is not checked in most product problems (each one says so); pKa and bond energies are rounded textbook values; only the major product is accepted unless a problem lists alternatives.</p>
   <p>If something looks wrong, use a <b>Flag a mistake</b> link. Flags stay in this browser until you send them: copy them, or open a GitHub issue with them filled in (you see it before anything is sent, and need a GitHub account).</p>
   <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
@@ -1825,6 +1827,8 @@ function describeItem(itemId) {
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); const w = NOTES.rankwhy?.[itemId.slice(4)];
     if (set) f.push(['rc:' + set.cat, `rankings: ${set.cat.toLowerCase()}`, 'rankcat']); if (w) f.push(['rw:' + w[0], `reasons: ${NOTES.factors[w[0]].split(':')[0].toLowerCase()}`, 'reason']);
     f.push(['deck:why', 'ranking reasons', 'deck']); return { features: f }; }
+  if (itemId.startsWith('sug:')) { topic(24); f.push(['deck:sugar', 'sugars drill', 'deck']); return { features: f }; }
+  if (itemId.startsWith('aa:')) { topic(25); f.push(['deck:amino', 'amino acids drill', 'deck']); return { features: f }; }
   if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
   if (itemId.startsWith('en:')) { topic(16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
   if (itemId.startsWith('rr:')) { const r = reagents.find(x => reagentId(x.r) === itemId.split(':')[2]); if (r) { topic(r.ch); f.push(['role:' + r.role, `reagent roles: ${r.role.toLowerCase()}`, 'reagrole']); }
@@ -1844,6 +1848,8 @@ const cut = (t, n = 56) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 function itemLabel(itemId) {
   if (itemId.startsWith('name:')) return itemId.slice(5);
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? cut('Why? ' + set.q) : itemId; }
+  if (itemId.startsWith('sug:')) return 'Sugars: ' + itemId.slice(4).split(':')[0];
+  if (itemId.startsWith('aa:')) return 'Amino acids: ' + itemId.slice(3).split(':')[0];
   if (itemId.startsWith('mo:')) return 'MO builder: ' + (MOSYS.find(x => x[0] === itemId.slice(3))?.[1] || itemId.slice(3));
   if (itemId.startsWith('en:')) return 'Energy diagram: ' + (NOTES.energy?.find(x => x.id === itemId.slice(3))?.title || itemId.slice(3));
   if (itemId.startsWith('aro:')) return 'Aromatic? ' + (NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0])?.name || itemId.slice(4));
@@ -1862,6 +1868,8 @@ function itemHref(itemId) {
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? '#/rank/' + encodeURIComponent(set.cat) : null; }
   if (itemId.startsWith('aro:')) return '#/aromatic';
   if (itemId.startsWith('rr:')) return '#/roles';
+  if (itemId.startsWith('sug:')) return '#/sugars';
+  if (itemId.startsWith('aa:')) return '#/amino';
   if (itemId.startsWith('mo:')) return '#/mo';
   if (itemId.startsWith('en:')) return '#/energy';
   const c = cardOf(itemId); if (!c) return null;
@@ -1904,10 +1912,17 @@ let insMod = null;
 const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: '',
   family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', reagrole: 'Reagent roles', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
   kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis',
-    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles' },
+    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles', sugar: 'Sugars drill', amino: 'Amino acids drill' },
   intro: 'What your mistakes have in common: topics, mechanism and reaction types, ranking categories, naming skills, time of day and more, from every answer you give (reviews, arrow pushing, rankings, reactions, naming, drawing and games).',
   examples: 'groups you miss more often than your mix of exercises predicts (elimination mechanisms, say, or one topic), reagents you mix up, the pairs you rank upside down',
   isItem: x => reagents.some(r => r.r === x), itemOf: x => reagents.some(r => r.r === x) ? reagentId(x) : null, compare: compareReagents, extras: insightsExtras, practice: practiceItems });
+// ---- Sugars and Amino acids drills (js/bio.js, data/bio.json; loaded on first use) ----
+let bioMod = null, BIO = null;
+const bioCtx = () => ({ esc, hySays, flagButton, app, show, Log });
+for (const w of ['sugars', 'amino']) {
+  pages[w] = async () => { [bioMod, BIO] = await Promise.all([bioMod || import('./bio.js'), BIO || fetch('data/bio.json').then(r => r.json())]); return bioMod.render(w, BIO, bioCtx()); };
+  pages[w].after = () => bioMod?.after(w, BIO, bioCtx());
+}
 pages.insights = async ([p]) => { insMod ||= await import('./inspage.js'); return insMod.render(insSite(), p); };
 pages.insights.after = () => insMod?.after(insSite());
 
@@ -1924,6 +1939,8 @@ const CHECKS = {
   Energy: 'Machine-checked: every answer is computed from the diagram itself (highest peak, valleys, lower barrier, lower product). The energies are illustrative.',
   Aromatic: 'Partly machine-checked: every ring written in aromatic notation is marked aromatic. The rest, and the reasons, were written for this site and have not been reviewed by a chemist.',
   Reagent: 'Partly machine-checked: every reagent has one of a fixed list of roles and its usual conditions, and wrong choices never repeat the right answer. The roles and descriptions were written for this site and have not been reviewed by a chemist.',
+  Sugars: 'Machine-checked: every answer is computed from the stored configuration of each sugar (D or L from the last stereocenter, mirror images, Haworth up or down, epimers differing at one center), and wrong choices never repeat the right one. The sugar list and linkages were written for this site and have not been reviewed by a chemist.',
+  Amino: 'Machine-checked: charges and isoelectric points are computed from cited pKa values (Wikipedia, CC BY-SA 4.0), charge questions use only pH values at least 1.5 units from every pKa, and a pI within 0.1 counts as right. Enzyme cuts are computed by rule. Not reviewed by a chemist.',
   Card: 'Written for this site. Text answers can\'t be machine-checked, and no chemist has reviewed them yet.',
   Topic: 'Written for this site. No chemist has reviewed it yet.',
 };
@@ -1962,7 +1979,7 @@ function issueLink(list) {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'],
+const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2006,7 +2023,7 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
   if (['ch', 'mech', 'rank', 'rxn'].includes(name) && args[0] && args[1] !== 'watch') {

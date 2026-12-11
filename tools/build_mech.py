@@ -792,6 +792,310 @@ mech('grignitrile', 'Grignard + nitrile: making a ketone', 20, 'Carbonyl', [
     [('Cg', 'C'), ('C', 'Wo', 2), ('C', 'Et')])
 ], 'One Grignard adds to the nitrile; aqueous acid hydrolyzes the imine. Net: R–C≡N + R′MgBr gives the ketone R–CO–R′.')
 
+# ---------- Sprint 5: enolate condensations, amines and biomolecules ----------
+
+# 36 Claisen condensation
+mech('claisen', 'Claisen condensation of ethyl acetate', 21, 'Enolate', [
+  step('Step 1 of 4: ethoxide makes the ester enolate.',
+    [A('Oe', 'EtO', 60, 75, 3, '-'), A('Ha', 'H', 150, 85), A('Ca', 'CH₂', 190, 140), A('C1', 'C', 280, 140), A('O1', 'O', 310, 78, 2), A('Or', 'OEt', 320, 195, 2)],
+    [('Ha', 'Ca'), ('Ca', 'C1'), ('C1', 'O1', 2), ('C1', 'Or')],
+    [('lp:Oe', 'Ha'), ('b:Ca-Ha', 'b:Ca-C1'), ('b:C1-O1', 'O1')],
+    'Ethoxide pulls off an α-hydrogen (pKa about 25). Only a little enolate is present at any moment, which is fine: the last step pulls everything forward.',
+    alts=[[('lp:Oe', 'Ha'), ('b:Ca-Ha', 'Ca')]]),
+  step('Step 2 of 4: the enolate attacks a second ester.',
+    [A('O1', 'O', 60, 95, 3, '-'), A('C1', 'C', 115, 145), A('Or', 'OEt', 60, 200, 2), A('Ca', 'CH₂', 200, 145), A('Cx', 'C', 300, 145), A('Ox', 'O', 300, 75, 2), A('Mx', 'CH₃', 365, 180), A('Oy', 'OEt', 300, 215, 2)],
+    [('O1', 'C1'), ('C1', 'Ca', 2), ('C1', 'Or'), ('Cx', 'Ox', 2), ('Cx', 'Mx'), ('Cx', 'Oy')],
+    [('lp:O1', 'b:O1-C1'), ('b:C1-Ca', 'Cx'), ('b:Cx-Ox', 'Ox')],
+    "The enolate's α-carbon adds to the other ester's carbonyl carbon, giving a tetrahedral intermediate."),
+  step('Step 3 of 4: the intermediate collapses and ethoxide leaves.',
+    [A('O1', 'O', 60, 95, 2), A('C1', 'C', 115, 145), A('Or', 'OEt', 60, 200, 2), A('Ca', 'CH₂', 200, 145), A('Cx', 'C', 290, 145), A('Ox', 'O', 290, 75, 3, '-'), A('Mx', 'CH₃', 355, 180), A('Oy', 'OEt', 290, 215, 2)],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), ('Ca', 'Cx'), ('Cx', 'Ox'), ('Cx', 'Mx'), ('Cx', 'Oy')],
+    [('lp:Ox', 'b:Cx-Ox'), ('b:Cx-Oy', 'Oy')],
+    'This is acyl substitution, not aldol addition: an ester carbon carries a leaving group, so the C=O re-forms and ethoxide is expelled.'),
+  step('Step 4 of 4: ethoxide takes the doubly activated proton.',
+    [A('O1', 'O', 60, 95, 2), A('C1', 'C', 115, 145), A('Or', 'OEt', 60, 200, 2), A('Ca', 'CH', 200, 145), A('Hc', 'H', 200, 205), A('Cx', 'C', 290, 145), A('Ox', 'O', 290, 75, 2), A('Mx', 'CH₃', 355, 180), A('Oy', 'EtO', 300, 215, 3, '-')],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), ('Ca', 'Cx'), ('Cx', 'Ox', 2), ('Cx', 'Mx'), ('Ca', 'Hc')],
+    [('lp:Oy', 'Hc'), ('b:Ca-Hc', 'b:Ca-Cx'), ('b:Cx-Ox', 'Ox')],
+    'The CH₂ between two carbonyls is far more acidic (pKa about 11) than ethanol (about 16), so this step runs downhill and drives the whole condensation. That is why a full equivalent of base is needed.',
+    alts=[[('lp:Oy', 'Hc'), ('b:Ca-Hc', 'Ca')]]),
+  step('Product: the enolate of ethyl acetoacetate. Acid workup gives ethyl acetoacetate.',
+    [A('O1', 'O', 60, 95, 2), A('C1', 'C', 115, 145), A('Or', 'OEt', 60, 200, 2), A('Ca', 'CH', 200, 145), A('Cx', 'C', 290, 145), A('Ox', 'O', 290, 75, 3, '-'), A('Mx', 'CH₃', 355, 180), A('X', 'EtOH', 420, 90)],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), ('Ca', 'Cx', 2), ('Cx', 'Ox'), ('Cx', 'Mx')])
+], 'Ester enolate attacks an ester, alkoxide leaves, and deprotonating the β-keto ester drives it: a β-keto ester.')
+
+# 37 Dieckmann condensation (intramolecular Claisen)
+def dk(o1=(3, '-'), ca='CH', ox=(2, None)):
+    return [A('O1', 'O', 80, 100, *o1), A('C1', 'C', 140, 80), A('Or', 'OEt', 125, 25, 2), A('Ca', ca, 210, 100), A('Cb', 'CH₂', 190, 170),
+            A('Cc', 'CH₂', 255, 210), A('Cd', 'CH₂', 320, 170), A('Cx', 'C', 300, 100), A('Ox', 'O', 340, 45, *ox)]
+RING5 = [('Ca', 'Cb'), ('Cb', 'Cc'), ('Cc', 'Cd'), ('Cd', 'Cx')]
+mech('dieckmann', 'Dieckmann condensation of diethyl adipate', 21, 'Enolate', [
+  step('Step 1 of 3: ethoxide has already made the enolate next to one ester. It attacks the other ester of the same molecule.',
+    [*dk(ca='CH'), A('Oy', 'OEt', 395, 120, 2)],
+    [('O1', 'C1'), ('C1', 'Ca', 2), ('C1', 'Or'), *RING5, ('Cx', 'Ox', 2), ('Cx', 'Oy')],
+    [('lp:O1', 'b:O1-C1'), ('b:C1-Ca', 'Cx'), ('b:Cx-Ox', 'Ox')],
+    'The new C–C bond closes a five-membered ring. Five- and six-membered rings form easily, so this works for 1,6- and 1,7-diesters.'),
+  step('Step 2 of 3: the tetrahedral intermediate expels ethoxide.',
+    [*dk(o1=(2, None), ox=(3, '-')), A('Oy', 'OEt', 395, 120, 2)],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), *RING5, ('Ca', 'Cx'), ('Cx', 'Ox'), ('Cx', 'Oy')],
+    [('lp:Ox', 'b:Cx-Ox'), ('b:Cx-Oy', 'Oy')],
+    'The ring ketone re-forms as ethoxide leaves, as in any Claisen condensation.'),
+  step('Step 3 of 3: ethoxide removes the proton between the two carbonyls.',
+    [*dk(o1=(2, None), ca='C'), A('Ha', 'H', 245, 60), A('Oy', 'EtO', 410, 110, 3, '-')],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), *RING5, ('Ca', 'Cx'), ('Cx', 'Ox', 2), ('Ca', 'Ha')],
+    [('lp:Oy', 'Ha'), ('b:Ca-Ha', 'b:Ca-Cx'), ('b:Cx-Ox', 'Ox')],
+    'The β-keto ester is much more acidic than ethanol, so this deprotonation is downhill and pulls the reaction to completion.',
+    alts=[[('lp:Oy', 'Ha'), ('b:Ca-Ha', 'Ca')]],
+    say=['Ethoxide takes the proton on the ring carbon between the two carbonyls.', 'The C–H electrons become a C=C inside the ring.', 'The ketone π electrons move onto oxygen: a stabilized enolate.']),
+  step('Product: the stabilized enolate. Acid workup gives ethyl 2-oxocyclopentanecarboxylate.',
+    [*dk(o1=(2, None), ca='C', ox=(3, '-')), A('X', 'EtOH', 420, 200)],
+    [('O1', 'C1', 2), ('C1', 'Ca'), ('C1', 'Or'), *RING5, ('Ca', 'Cx', 2), ('Cx', 'Ox')])
+], 'An intramolecular Claisen condensation: a diester closes into a cyclic β-keto ester.')
+
+# 38 Michael addition
+mech('michael', 'Michael addition: malonate + methyl vinyl ketone', 21, 'Enolate', [
+  step('Step 1 of 2: the malonate anion adds to the β-carbon.',
+    [A('Cm', 'CH', 90, 120, 1, '-'), A('E1', 'CO₂Et', 50, 60), A('E2', 'CO₂Et', 50, 185), A('Cb', 'H₂C', 210, 120), A('Ca', 'CH', 280, 160), A('Ck', 'C', 360, 120), A('O', 'O', 360, 52, 2), A('Me', 'CH₃', 430, 160)],
+    [('Cm', 'E1'), ('Cm', 'E2'), ('Cb', 'Ca', 2), ('Ca', 'Ck'), ('Ck', 'O', 2), ('Ck', 'Me')],
+    [('lp:Cm', 'Cb'), ('b:Cb-Ca', 'b:Ca-Ck'), ('b:Ck-O', 'O')],
+    'The C=C is conjugated with the C=O, so its far end (the β-carbon) is electron-poor. A soft, stabilized nucleophile adds there, and the electrons flow through to oxygen.',
+    say=['The malonate carbon lone pair attacks the β-carbon (the CH₂ end).', 'The C=C π electrons shift toward the carbonyl carbon.', 'The C=O π electrons move onto oxygen: an enolate.']),
+  step('Step 2 of 2: the enolate takes a proton on carbon.',
+    [A('Cm', 'CH', 90, 120), A('E1', 'CO₂Et', 50, 60), A('E2', 'CO₂Et', 50, 185), A('Cb', 'CH₂', 190, 120), A('Ca', 'CH', 270, 160), A('Ck', 'C', 350, 120), A('O', 'O', 350, 52, 3, '-'), A('Me', 'CH₃', 420, 160), A('H', 'H', 280, 220), A('Oe', 'OEt', 350, 220, 2)],
+    [('Cm', 'E1'), ('Cm', 'E2'), ('Cm', 'Cb'), ('Cb', 'Ca'), ('Ca', 'Ck', 2), ('Ck', 'O'), ('Ck', 'Me'), ('H', 'Oe')],
+    [('lp:O', 'b:O-Ck'), ('b:Ca-Ck', 'H'), ('b:H-Oe', 'Oe')],
+    'Ethanol protonates the α-carbon, giving back the C=O and regenerating ethoxide, so only a catalytic amount of base is needed.'),
+  step('Product: diethyl 2-(3-oxobutyl)malonate, a 1,5-dicarbonyl compound.',
+    [A('Cm', 'CH', 90, 120), A('E1', 'CO₂Et', 50, 60), A('E2', 'CO₂Et', 50, 185), A('Cb', 'CH₂', 190, 120), A('Ca', 'CH₂', 270, 160), A('Ck', 'C', 350, 120), A('O', 'O', 350, 52, 2), A('Me', 'CH₃', 420, 160)],
+    [('Cm', 'E1'), ('Cm', 'E2'), ('Cm', 'Cb'), ('Cb', 'Ca'), ('Ca', 'Ck'), ('Ck', 'O', 2), ('Ck', 'Me')])
+], 'Conjugate (1,4) addition: a stabilized carbanion adds to the β-carbon of an α,β-unsaturated carbonyl.')
+
+# 39 Robinson annulation (after the Michael addition): intramolecular aldol, then E1cB
+# Two hexagons that share the C1–C2 edge. Left: the old cyclohexanone ring. Right: the new ring.
+LR = [A('L6', '', 170, 86), A('L5', '', 132, 108), A('L4', '', 132, 152), A('L3', '', 170, 174)]
+LB = [('C1', 'L6'), ('L6', 'L5'), ('L5', 'L4'), ('L4', 'L3'), ('L3', 'C2'), ('C2', 'C1')]
+SIDE = [('C2', 'S2'), ('S2', 'S1'), ('S1', 'Ck')]
+def rb(ok=(2, None), o1=None, cm='', extra=()):
+    at = [*LR, A('C1', '', 208, 108), A('C2', '', 208, 152), A('S2', '', 246, 174), A('S1', '', 284, 152), A('Ck', '', 284, 108), A('Ok', 'O', 325, 85, *ok), A('Cm', cm, 246, 86)]
+    if o1: at.append(o1)
+    return at + list(extra)
+mech('robinson', 'Robinson annulation: closing the ring', 21, 'Enolate', [
+  step('Step 1 of 4: the Michael addition (see Michael addition) has already joined methyl vinyl ketone to cyclohexanone. Now the side-chain enolate attacks the ring ketone.',
+    [*LR, A('C1', '', 208, 108), A('C2', '', 208, 152), A('O1', 'O', 205, 45, 2), A('S2', '', 246, 174), A('S1', '', 284, 152), A('Ck', '', 284, 108), A('Ok', 'O', 335, 90, 3, '-'), A('Cm', 'CH₂', 275, 55)],
+    [*LB, ('C1', 'O1', 2), *SIDE, ('Ck', 'Ok'), ('Ck', 'Cm', 2)],
+    [('lp:Ok', 'b:Ok-Ck'), ('b:Ck-Cm', 'C1'), ('b:C1-O1', 'O1')],
+    'An intramolecular aldol addition. Of the possible enolates, this one closes a six-membered ring, so it wins.'),
+  step('Step 2 of 4: water protonates the alkoxide.',
+    rb(o1=A('O1', 'O', 180, 45, 3, '-'), cm='CH₂', extra=[A('Hw', 'H', 120, 40), A('Ow', 'OH', 60, 40, 2)]),
+    [*LB, ('C1', 'O1'), *SIDE, ('Ck', 'Ok', 2), ('Ck', 'Cm'), ('Cm', 'C1'), ('Hw', 'Ow')],
+    [('lp:O1', 'Hw'), ('b:Hw-Ow', 'Ow')],
+    'The β-hydroxy ketone (the aldol) forms, and hydroxide is regenerated.'),
+  step('Step 3 of 4: hydroxide removes an α-hydrogen (E1cB, part 1).',
+    rb(o1=A('O1', 'OH', 180, 45, 2), cm='CH', extra=[A('Hm', 'H', 262, 35), A('Ob', 'HO', 330, 20, 3, '-')]),
+    [*LB, ('C1', 'O1'), *SIDE, ('Ck', 'Ok', 2), ('Ck', 'Cm'), ('Cm', 'C1'), ('Cm', 'Hm')],
+    [('lp:Ob', 'Hm'), ('b:Cm-Hm', 'b:Cm-Ck'), ('b:Ck-Ok', 'Ok')],
+    'With heat, the α-hydrogen between the ketone and the C–OH carbon is removed to make an enolate.',
+    alts=[[('lp:Ob', 'Hm'), ('b:Cm-Hm', 'Cm')]]),
+  step('Step 4 of 4: the enolate pushes out hydroxide (E1cB, part 2).',
+    rb(ok=(3, '-'), o1=A('O1', 'OH', 180, 45, 2), cm='CH'),
+    [*LB, ('C1', 'O1'), *SIDE, ('Ck', 'Ok'), ('Ck', 'Cm', 2), ('Cm', 'C1')],
+    [('lp:Ok', 'b:Ok-Ck'), ('b:Ck-Cm', 'b:Cm-C1'), ('b:C1-O1', 'O1')],
+    'Hydroxide is normally a poor leaving group, but it can leave from an enolate because the product C=C is conjugated with the C=O.'),
+  step('Product: an octalone, Δ¹⁽⁹⁾-octalin-2-one (a new six-membered ring with a conjugated enone).',
+    rb(cm='CH', extra=[A('X', 'HO⁻', 90, 40)]),
+    [*LB, *SIDE, ('Ck', 'Ok', 2), ('Ck', 'Cm'), ('Cm', 'C1', 2)])
+], 'Michael addition, then intramolecular aldol condensation: a ketone and methyl vinyl ketone build a new six-membered ring.')
+
+# 40 E1cB dehydration of an aldol
+mech('e1cb', 'E1cB: dehydrating 3-hydroxybutanal', 21, 'Elimination', [
+  step('Step 1 of 2: hydroxide removes an α-hydrogen.',
+    [A('Ob', 'HO', 60, 60, 3, '-'), A('Ha', 'H', 150, 75), A('Ca', 'CH', 190, 135), A('C1', 'CH', 115, 175), A('O', 'O', 50, 160, 2), A('Cb', 'CH', 285, 135), A('Oh', 'OH', 285, 65, 2), A('Me', 'CH₃', 360, 170)],
+    [('Ha', 'Ca'), ('Ca', 'C1'), ('C1', 'O', 2), ('Ca', 'Cb'), ('Cb', 'Oh'), ('Cb', 'Me')],
+    [('lp:Ob', 'Ha'), ('b:Ca-Ha', 'b:Ca-C1'), ('b:C1-O', 'O')],
+    'The α-hydrogen is acidic because the enolate it gives is stabilized by the C=O. This is the "conjugate base" (cB) step.',
+    alts=[[('lp:Ob', 'Ha'), ('b:Ca-Ha', 'Ca')]]),
+  step('Step 2 of 2: the enolate expels hydroxide from the β-carbon.',
+    [A('O', 'O', 50, 160, 3, '-'), A('C1', 'CH', 115, 175), A('Ca', 'CH', 190, 135), A('Cb', 'CH', 285, 135), A('Oh', 'OH', 285, 65, 2), A('Me', 'CH₃', 360, 170)],
+    [('O', 'C1'), ('C1', 'Ca', 2), ('Ca', 'Cb'), ('Cb', 'Oh'), ('Cb', 'Me')],
+    [('lp:O', 'b:O-C1'), ('b:C1-Ca', 'b:Ca-Cb'), ('b:Cb-Oh', 'Oh')],
+    'The leaving group leaves in a separate, later step from the anion (the 1 in E1cB means unimolecular). It works with a leaving group as poor as hydroxide because the new C=C is conjugated.'),
+  step('Products: but-2-enal (crotonaldehyde) and hydroxide.',
+    [A('O', 'O', 50, 160, 2), A('C1', 'CH', 115, 175), A('Ca', 'CH', 190, 135), A('Cb', 'CH', 285, 135), A('Me', 'CH₃', 360, 170), A('Oh', 'HO', 300, 50, 3, '-')],
+    [('O', 'C1', 2), ('C1', 'Ca'), ('Ca', 'Cb', 2), ('Cb', 'Me')])
+], 'Elimination through the enolate: deprotonate first, then lose the leaving group. It turns aldol products into conjugated enones.')
+
+# 41 Haloform
+mech('haloform', 'Haloform reaction of acetophenone', 21, 'Enolate', [
+  step('Step 1 of 5: hydroxide makes the enolate.',
+    [A('Ob', 'HO', 60, 60, 3, '-'), A('Ha', 'H', 150, 75), A('Ca', 'CH₂', 190, 135), A('C1', 'C', 280, 135), A('O', 'O', 310, 70, 2), A('Ph', 'Ph', 345, 175)],
+    [('Ha', 'Ca'), ('Ca', 'C1'), ('C1', 'O', 2), ('C1', 'Ph')],
+    [('lp:Ob', 'Ha'), ('b:Ca-Ha', 'b:Ca-C1'), ('b:C1-O', 'O')],
+    'Base removes an α-hydrogen of the methyl group.',
+    alts=[[('lp:Ob', 'Ha'), ('b:Ca-Ha', 'Ca')]]),
+  step('Step 2 of 5: the enolate attacks Br₂.',
+    [A('O', 'O', 300, 70, 3, '-'), A('C1', 'C', 270, 135), A('Ph', 'Ph', 335, 175), A('Ca', 'CH₂', 180, 135), A('B1', 'Br', 120, 75, 3), A('B2', 'Br', 60, 30, 3)],
+    [('O', 'C1'), ('C1', 'Ca', 2), ('C1', 'Ph'), ('B1', 'B2')],
+    [('lp:O', 'b:O-C1'), ('b:C1-Ca', 'B1'), ('b:B1-B2', 'B2')],
+    'The α-carbon bonds to bromine. Each bromine added makes the remaining α-hydrogens more acidic, so the second and third brominations are faster still: the CH₃ becomes CBr₃.'),
+  step('Step 3 of 5: after two more rounds, hydroxide adds to the C=O.',
+    [A('Oh', 'HO', 300, 210, 3, '-'), A('C1', 'C', 270, 135), A('O', 'O', 300, 70, 2), A('Ph', 'Ph', 350, 160), A('Ca', 'C', 180, 135), A('B1', 'Br', 130, 80, 3), A('X2', 'Br', 115, 165, 3), A('X3', 'Br', 180, 205, 3)],
+    [('C1', 'O', 2), ('C1', 'Ph'), ('C1', 'Ca'), ('Ca', 'B1'), ('Ca', 'X2'), ('Ca', 'X3')],
+    [('lp:Oh', 'C1'), ('b:C1-O', 'O')],
+    'The three bromines pull electron density from the carbonyl carbon, and hydroxide adds to it.'),
+  step('Step 4 of 5: the C=O re-forms and CBr₃⁻ leaves.',
+    [A('Oh', 'OH', 280, 210, 2), A('C1', 'C', 270, 135), A('O', 'O', 300, 70, 3, '-'), A('Ph', 'Ph', 350, 160), A('Ca', 'C', 180, 135), A('B1', 'Br', 130, 80, 3), A('X2', 'Br', 115, 165, 3), A('X3', 'Br', 180, 205, 3)],
+    [('C1', 'O'), ('C1', 'Ph'), ('C1', 'Ca'), ('C1', 'Oh'), ('Ca', 'B1'), ('Ca', 'X2'), ('Ca', 'X3')],
+    [('lp:O', 'b:O-C1'), ('b:C1-Ca', 'Ca')],
+    'A carbanion is usually a terrible leaving group, but three bromines stabilize this one enough (the pKa of CHBr₃ is about 14).'),
+  step('Step 5 of 5: proton transfer.',
+    [A('Oh', 'O', 300, 205, 2), A('Hx', 'H', 240, 215), A('C1', 'C', 300, 135), A('O', 'O', 330, 70, 2), A('Ph', 'Ph', 380, 160), A('Ca', 'C', 150, 135, 1, '-'), A('B1', 'Br', 100, 80, 3), A('X2', 'Br', 85, 165, 3), A('X3', 'Br', 150, 205, 3)],
+    [('C1', 'O', 2), ('C1', 'Ph'), ('C1', 'Oh'), ('Oh', 'Hx'), ('Ca', 'B1'), ('Ca', 'X2'), ('Ca', 'X3')],
+    [('lp:Ca', 'Hx'), ('b:Oh-Hx', 'Oh')],
+    'The carbanion takes the acid proton, giving bromoform and a carboxylate. Acid workup later gives benzoic acid.'),
+  step('Products: benzoate and bromoform (CHBr₃).',
+    [A('Oh', 'O', 300, 205, 3, '-'), A('C1', 'C', 300, 135), A('O', 'O', 330, 70, 2), A('Ph', 'Ph', 380, 160), A('Ca', 'CH', 150, 135), A('B1', 'Br', 100, 80, 3), A('X2', 'Br', 85, 165, 3), A('X3', 'Br', 150, 205, 3)],
+    [('C1', 'O', 2), ('C1', 'Ph'), ('C1', 'Oh'), ('Ca', 'B1'), ('Ca', 'X2'), ('Ca', 'X3')])
+], 'Triple α-halogenation in base, then the CX₃ group is cut off: a methyl ketone becomes a carboxylic acid with one carbon fewer.')
+
+# 42 Hofmann elimination
+mech('hofelim', 'Hofmann elimination', 22, 'Elimination', [
+  step('One E2 step. Hydroxide removes a β-hydrogen from the methyl group, and trimethylamine leaves.',
+    [A('Ob', 'HO', 70, 55, 3, '-'), A('H1', 'H', 175, 62), A('C1', 'CH₂', 195, 120), A('Ca', 'CH', 285, 120), A('Et', 'CH₂CH₃', 370, 95), A('N', 'N(CH₃)₃', 300, 190, 0, '+')],
+    [('C1', 'H1'), ('C1', 'Ca'), ('Ca', 'Et'), ('Ca', 'N')],
+    [('lp:Ob', 'H1'), ('b:C1-H1', 'b:C1-Ca'), ('b:Ca-N', 'N')],
+    'The leaving group is a bulky, positively charged trimethylammonium group. The base removes the most accessible β-hydrogen, so the less substituted alkene forms.'),
+  step('Products: but-1-ene (the Hofmann product), trimethylamine and water.',
+    [A('C1', 'H₂C', 195, 120), A('Ca', 'CH', 285, 120), A('Et', 'CH₂CH₃', 370, 95), A('N', 'N(CH₃)₃', 320, 195, 1), A('W', 'H₂O', 90, 55, 2)],
+    [('C1', 'Ca', 2), ('Ca', 'Et')])
+], 'Exhaustive methylation makes a good leaving group; E2 then gives the less substituted (Hofmann) alkene.')
+
+# 43 Reductive amination
+mech('redamin', 'Reductive amination: acetone + methylamine', 22, 'Carbonyl', [
+  step('Step 1 of 5: the amine adds to the C=O.',
+    [A('N', 'NH', 90, 110, 1), A('Hn', 'H', 90, 170), A('Mn', 'CH₃', 40, 70), A('C', 'C', 230, 130), A('O', 'O', 230, 60, 2), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 210, 195)],
+    [('N', 'Hn'), ('N', 'Mn'), ('C', 'O', 2), ('C', 'M1'), ('C', 'M2')],
+    [('lp:N', 'C'), ('b:C-O', 'O')],
+    'Nitrogen\'s lone pair adds to the carbonyl carbon. Mild acid (pH about 5) speeds the steps that follow.'),
+  step('Step 2 of 5: a proton moves from nitrogen to oxygen.',
+    [A('N', 'NH', 150, 130, 0, '+'), A('Hn', 'H', 150, 190), A('Mn', 'CH₃', 100, 90), A('C', 'C', 230, 130), A('O', 'O', 230, 60, 3, '-'), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 220, 200)],
+    [('N', 'Hn'), ('N', 'Mn'), ('N', 'C'), ('C', 'O'), ('C', 'M1'), ('C', 'M2')],
+    [('lp:O', 'Hn'), ('b:N-Hn', 'N')],
+    'The result is a neutral carbinolamine. (In solution the proton moves through the solvent.)'),
+  step('Step 3 of 5: acid protonates the OH.',
+    [A('N', 'NH', 150, 130, 1), A('Mn', 'CH₃', 100, 90), A('C', 'C', 230, 130), A('O', 'O', 230, 60, 2), A('Hn', 'H', 180, 35), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 220, 200), A('Ha', 'H', 300, 40), A('Ow', 'OH₂', 370, 40, 1, '+')],
+    [('N', 'Mn'), ('N', 'C'), ('C', 'O'), ('O', 'Hn'), ('C', 'M1'), ('C', 'M2'), ('Ha', 'Ow')],
+    [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Turning OH into OH₂⁺ gives it a good leaving group: water.'),
+  step('Step 4 of 5: nitrogen pushes out water, making an iminium ion.',
+    [A('N', 'NH', 150, 130, 1), A('Mn', 'CH₃', 100, 90), A('C', 'C', 230, 130), A('O', 'O', 230, 60, 1, '+'), A('Hn', 'H', 180, 35), A('Ha', 'H', 280, 35), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 220, 200)],
+    [('N', 'Mn'), ('N', 'C'), ('C', 'O'), ('O', 'Hn'), ('O', 'Ha'), ('C', 'M1'), ('C', 'M2')],
+    [('lp:N', 'b:N-C'), ('b:C-O', 'O')],
+    'The nitrogen lone pair forms a C=N bond as water leaves. The iminium ion is more electrophilic than the ketone was.'),
+  step('Step 5 of 5: cyanoborohydride delivers a hydride to the iminium carbon.',
+    [A('N', 'NH', 150, 130, 0, '+'), A('Mn', 'CH₃', 100, 90), A('C', 'C', 230, 130), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 220, 200), A('B', 'BH₂CN', 330, 50, 0, '-'), A('Hh', 'H', 260, 55)],
+    [('N', 'Mn'), ('N', 'C', 2), ('C', 'M1'), ('C', 'M2'), ('B', 'Hh')],
+    [('b:B-Hh', 'C'), ('b:C-N', 'N')],
+    'NaBH₃CN is a weak hydride donor: it reduces the iminium ion fast but the ketone only slowly, so all of this can happen in one pot.'),
+  step('Product: N-methylpropan-2-amine.',
+    [A('N', 'NH', 150, 130, 1), A('Mn', 'CH₃', 100, 90), A('C', 'C', 230, 130), A('Hh', 'H', 245, 70), A('M1', 'CH₃', 290, 170), A('M2', 'CH₃', 220, 200)],
+    [('N', 'Mn'), ('N', 'C'), ('C', 'Hh'), ('C', 'M1'), ('C', 'M2')])
+], 'Imine (iminium) formation, then reduction: a C=O becomes a C–N bond, with no over-alkylation.')
+
+# 44 Glycoside formation through an oxocarbenium ion
+SUG = [('Or', 'C1'), ('C1', 'C2'), ('C2', 'C3'), ('C3', 'C4'), ('C4', 'C5'), ('C5', 'Or')]
+def pyr(orc=(2, None), extra=()):
+    return [A('Or', 'O', 243, 105, *orc), A('C1', '', 243, 155), A('C2', '', 200, 180), A('C3', '', 157, 155), A('C4', '', 157, 105), A('C5', '', 200, 80), *extra]
+mech('glycoside', 'Glycoside formation: glucose + methanol', 24, 'Carbohydrate', [
+  step('Step 1 of 4: acid protonates the anomeric OH. (The ring\'s other OH groups are not shown.)',
+    pyr(extra=[A('O1', 'OH', 300, 185, 2), A('Ha', 'H', 360, 160), A('Ow', 'OH₂', 420, 135, 1, '+')]),
+    [*SUG, ('C1', 'O1'), ('Ha', 'Ow')],
+    [('lp:O1', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Only the anomeric OH reacts: it is the hemiacetal OH, on the carbon that also carries the ring oxygen.'),
+  step('Step 2 of 4: the ring oxygen pushes out water.',
+    pyr(extra=[A('O1', 'OH₂', 310, 190, 1, '+')]),
+    [*SUG, ('C1', 'O1')],
+    [('lp:Or', 'b:Or-C1'), ('b:C1-O1', 'O1')],
+    'The ring oxygen\'s lone pair forms a C=O⁺ bond as water leaves: an oxocarbenium ion. This is the slow step.'),
+  step('Step 3 of 4: methanol adds to the oxocarbenium ion.',
+    pyr(orc=(1, '+'), extra=[A('Om', 'O', 310, 190, 2), A('Me', 'CH₃', 375, 190), A('Hm', 'H', 310, 240)]),
+    [('Or', 'C1', 2), ('C1', 'C2'), ('C2', 'C3'), ('C3', 'C4'), ('C4', 'C5'), ('C5', 'Or'), ('Om', 'Me'), ('Om', 'Hm')],
+    [('lp:Om', 'C1'), ('b:C1-Or', 'Or')],
+    'The flat cation can be attacked from either face, so both anomers form. Under these equilibrating conditions the α anomer is the major one (the anomeric effect).'),
+  step('Step 4 of 4: methanol takes the extra proton.',
+    pyr(extra=[A('Om', 'O', 300, 185, 1, '+'), A('Me', 'CH₃', 365, 185), A('Hm', 'H', 330, 225), A('Ob', 'CH₃OH', 420, 235, 2)]),
+    [*SUG, ('C1', 'Om'), ('Om', 'Me'), ('Om', 'Hm')],
+    [('lp:Ob', 'Hm'), ('b:Om-Hm', 'Om')],
+    'Losing the proton gives the neutral glycoside and regenerates the acid catalyst.'),
+  step('Product: methyl glucopyranoside, an acetal. It is no longer a reducing sugar and does not mutarotate.',
+    pyr(extra=[A('Om', 'O', 300, 185, 2), A('Me', 'CH₃', 365, 185)]),
+    [*SUG, ('C1', 'Om'), ('Om', 'Me')])
+], 'The hemiacetal OH leaves as water, giving an oxocarbenium ion; an alcohol adds to make an acetal, the glycoside.')
+
+# 45 Mutarotation (acid-catalyzed)
+SUGO = [('C1', 'C2'), ('C2', 'C3'), ('C3', 'C4'), ('C4', 'C5'), ('C5', 'Or')]
+mech('mutarot', 'Mutarotation of glucose', 24, 'Carbohydrate', [
+  step('Step 1 of 5: acid protonates the ring oxygen. (The other OH groups are not shown.)',
+    pyr(extra=[A('O1', 'OH', 300, 185, 2), A('Ha', 'H', 285, 60), A('Ow', 'OH₂', 350, 35, 1, '+')]),
+    [*SUG, ('C1', 'O1'), ('Ha', 'Ow')],
+    [('lp:Or', 'Ha'), ('b:Ha-Ow', 'Ow')],
+    'Starting from one anomer (say β). Protonating the ring oxygen makes it a leaving group.'),
+  step('Step 2 of 5: the ring opens.',
+    pyr(orc=(1, '+'), extra=[A('O1', 'OH', 300, 185, 2), A('Ha', 'H', 285, 60)]),
+    [*SUG, ('C1', 'O1'), ('Or', 'Ha')],
+    [('lp:O1', 'b:O1-C1'), ('b:C1-Or', 'Or')],
+    'The anomeric OH forms a C=O⁺ as the C1–O bond to the ring oxygen breaks: the open-chain form, still protonated.'),
+  step('Step 3 of 5: water removes the proton: the open-chain aldehyde.',
+    pyr(extra=[A('O1', 'O', 300, 185, 1, '+'), A('H1', 'H', 350, 215), A('W', 'OH₂', 420, 215, 2), A('Ha', 'H', 285, 60)]),
+    [*SUGO, ('C1', 'O1', 2), ('O1', 'H1'), ('Or', 'Ha')],
+    [('lp:W', 'H1'), ('b:O1-H1', 'O1')],
+    'In water, a small fraction of glucose (well under 1%) is in this open-chain form at any moment.'),
+  step('Step 4 of 5: the C5 oxygen adds back, this time to the other face of the C=O.',
+    pyr(extra=[A('O1', 'O', 300, 185, 2), A('Ha', 'H', 285, 60)]),
+    [*SUGO, ('C1', 'O1', 2), ('Or', 'Ha')],
+    [('lp:Or', 'C1'), ('b:C1-O1', 'O1')],
+    'The aldehyde carbon is flat, so the ring can close from either face. Closing from the other face gives the other anomer.'),
+  step('Step 5 of 5: proton transfer (through the solvent) back to the new OH.',
+    pyr(orc=(1, '+'), extra=[A('O1', 'O', 300, 185, 3, '-'), A('Ha', 'H', 285, 60)]),
+    [*SUG, ('C1', 'O1'), ('Or', 'Ha')],
+    [('lp:O1', 'Ha'), ('b:Or-Ha', 'Or')],
+    'Repeating these steps in both directions brings the anomers to equilibrium: about 36% α and 64% β for glucose in water. The optical rotation changes until it gets there.'),
+  step('Product: the other anomer (here α).',
+    pyr(extra=[A('O1', 'O', 300, 185, 2), A('Ha', 'H', 345, 205)]),
+    [*SUG, ('C1', 'O1'), ('O1', 'Ha')])
+], 'Ring opening to the aldehyde and reclosing from either face interconverts the α and β anomers.')
+
+# 46 DCC peptide coupling
+mech('dcc', 'DCC coupling: making a peptide bond', 25, 'Acyl substitution', [
+  step('Step 1 of 5: the carboxylic acid protonates DCC.',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 2), A('Oa', 'O', 165, 155, 2), A('Hd', 'H', 215, 130), A('N1', 'N', 270, 110, 1), A('Cy1', 'Cy', 270, 45), A('Cd', 'C', 340, 140), A('N2', 'N', 410, 170, 1), A('Cy2', 'Cy', 465, 140)],
+    [('R', 'Cc'), ('Cc', 'Oc', 2), ('Cc', 'Oa'), ('Oa', 'Hd'), ('N1', 'Cy1'), ('N1', 'Cd', 2), ('Cd', 'N2', 2), ('N2', 'Cy2')],
+    [('lp:N1', 'Hd'), ('b:Oa-Hd', 'Oa')],
+    'DCC (dicyclohexylcarbodiimide, Cy = cyclohexyl) is basic at nitrogen. R is the protected amino acid, for example Boc-alanine.'),
+  step('Step 2 of 5: the carboxylate adds to the carbodiimide carbon.',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 2), A('Oa', 'O', 165, 155, 3, '-'), A('Hd', 'H', 300, 60), A('N1', 'N', 290, 110, 0, '+'), A('Cy1', 'Cy', 345, 70), A('Cd', 'C', 260, 175), A('N2', 'N', 320, 215, 1), A('Cy2', 'Cy', 390, 215)],
+    [('R', 'Cc'), ('Cc', 'Oc', 2), ('Cc', 'Oa'), ('N1', 'Hd'), ('N1', 'Cy1'), ('N1', 'Cd', 2), ('Cd', 'N2', 2), ('N2', 'Cy2')],
+    [('lp:Oa', 'Cd'), ('b:Cd-N1', 'N1')],
+    'The product, an O-acylisourea, is an activated ester: the acid\'s OH has been turned into a good leaving group.'),
+  step('Step 3 of 5: the amine adds to the activated carbonyl.',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 2), A('Oa', 'O', 165, 155, 2), A('Hd', 'H', 300, 60), A('N1', 'N', 290, 110, 1), A('Cy1', 'Cy', 345, 70), A('Cd', 'C', 260, 175), A('N2', 'N', 320, 215, 1), A('Cy2', 'Cy', 390, 215), A('Na', 'NH₂', 160, 225, 1), A('Ra', 'R′', 100, 225)],
+    [('R', 'Cc'), ('Cc', 'Oc', 2), ('Cc', 'Oa'), ('Oa', 'Cd'), ('N1', 'Hd'), ('N1', 'Cy1'), ('N1', 'Cd'), ('Cd', 'N2', 2), ('N2', 'Cy2'), ('Na', 'Ra')],
+    [('lp:Na', 'Cc'), ('b:Cc-Oc', 'Oc')],
+    'The amino group of the second amino acid (R′, its carboxyl protected as an ester) attacks the acyl carbon.'),
+  step('Step 4 of 5: the intermediate collapses, expelling the urea part.',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 3, '-'), A('Oa', 'O', 165, 155, 2), A('Hd', 'H', 300, 60), A('N1', 'N', 290, 110, 1), A('Cy1', 'Cy', 345, 70), A('Cd', 'C', 260, 175), A('N2', 'N', 320, 215, 1), A('Cy2', 'Cy', 390, 215), A('Na', 'NH₂', 125, 190, 0, '+'), A('Ra', 'R′', 75, 225)],
+    [('R', 'Cc'), ('Cc', 'Oc'), ('Cc', 'Oa'), ('Oa', 'Cd'), ('N1', 'Hd'), ('N1', 'Cy1'), ('N1', 'Cd'), ('Cd', 'N2', 2), ('N2', 'Cy2'), ('Na', 'Ra'), ('Na', 'Cc')],
+    [('lp:Oc', 'b:Oc-Cc'), ('b:Cc-Oa', 'Oa')],
+    'The C=O re-forms and the C–O bond to the isourea breaks. The leaving group is stabilized by resonance, which is why it leaves so readily.'),
+  step('Step 5 of 5: proton transfer gives dicyclohexylurea (DCU).',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 2), A('Na', 'NH', 125, 190, 0, '+'), A('Hn', 'H', 205, 215), A('Ra', 'R′', 75, 225), A('Oa', 'O', 230, 140, 3, '-'), A('Hd', 'H', 345, 60), A('N1', 'N', 335, 110, 1), A('Cy1', 'Cy', 395, 70), A('Cd', 'C', 300, 160), A('N2', 'N', 330, 215, 1), A('Cy2', 'Cy', 400, 215)],
+    [('R', 'Cc'), ('Cc', 'Oc', 2), ('Na', 'Cc'), ('Na', 'Hn'), ('Na', 'Ra'), ('Oa', 'Cd'), ('N1', 'Hd'), ('N1', 'Cy1'), ('N1', 'Cd'), ('Cd', 'N2', 2), ('N2', 'Cy2')],
+    [('lp:Oa', 'b:Oa-Cd'), ('b:Cd-N2', 'Hn'), ('b:Na-Hn', 'Na')],
+    'The urea oxygen\'s charge flows into a C=O, and the C=N electrons take the proton from the new amide nitrogen.',
+    say=['The oxygen lone pair forms the urea C=O.', 'The C=N π electrons pick up the N–H proton of the new amide.', 'The N–H electrons stay on the amide nitrogen, now neutral.']),
+  step('Products: the dipeptide (an amide) and DCU, an insoluble urea that is filtered off.',
+    [A('R', 'R', 40, 150), A('Cc', 'C', 100, 120), A('Oc', 'O', 100, 55, 2), A('Na', 'NH', 125, 190, 1), A('Ra', 'R′', 75, 225), A('Oa', 'O', 300, 95, 2), A('N1', 'NH', 370, 140, 1), A('Cy1', 'Cy', 430, 110), A('Cd', 'C', 300, 160), A('N2', 'NH', 330, 215, 1), A('Cy2', 'Cy', 400, 215)],
+    [('R', 'Cc'), ('Cc', 'Oc', 2), ('Na', 'Cc'), ('Na', 'Ra'), ('Oa', 'Cd', 2), ('N1', 'Cy1'), ('N1', 'Cd'), ('Cd', 'N2'), ('N2', 'Cy2')])
+], 'DCC turns a carboxylic acid into an activated ester; the amine then does acyl substitution, and DCC leaves as a urea.')
+
 # Sanity checks: every arrow names atoms and bonds that exist in its step.
 for mm in M:
     for s in mm['steps']:

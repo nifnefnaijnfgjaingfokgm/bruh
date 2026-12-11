@@ -90,6 +90,13 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Reagent roles** (`#/roles`): name a reagent's role, choose the reagent for a change, or predict what a reagent does. Every reagent in `data/reagents.json` now has a `role` (one of 13) and its usual `conditions`; 29 Org II reagents were added (106 in all).
 - **Coverage checks:** the tests count the carbonyl block against its targets (15 mechanisms, 39 problems, 9 syntheses), check that "Step k of n" labels match the steps, and that every carbonyl product is neutral and drawable with the sketcher.
 
+## Features added (v9)
+
+- **Enolates (topic 21):** Claisen, Dieckmann, Michael, Robinson annulation, E1cB dehydration and haloform mechanisms, each with its conditions and "why not"; 13 new predict-the-product problems (Claisen, crossed Claisen, Dieckmann, cuprate and Michael additions, Robinson, Claisen–Schmidt, intramolecular aldol, α-bromination, HVZ, Stork enamine) and 5 syntheses, among them the malonic and acetoacetic ester syntheses, a Robinson annulation and a Dieckmann ring closure.
+- **Amines and biomolecules (topics 22, 24, 25):** Hofmann elimination, reductive amination, glycoside formation through an oxocarbenium ion, mutarotation and DCC peptide coupling mechanisms; 13 new problems and 3 amine syntheses; guide sections on Michael and Robinson, Hofmann elimination, mutarotation, peptide synthesis (DCC, Boc and Fmoc) and Edman degradation; 22 flashcards.
+- **Sugars** (`#/sugars`) and **Amino acids and peptides** (`#/amino`) drills: Fischer and Haworth projections, D and L, anomers, epimers, reducing sugars and glycosidic links; amino acid codes and classes, charge at a pH, isoelectric points (within ±0.1), peptide ends, trypsin and chymotrypsin cuts and Edman degradation. Data in `data/bio.json`, built by `tools/build_bio.py`; pKa values from Wikipedia's "Proteinogenic amino acid" table (CC BY-SA 4.0), and every pI is computed from them.
+- **Rankings:** 3 α-H acidity and 4 amine basicity sets with reasons, appended so earlier ids stay the same.
+
 ## Tests and publishing
 
 `tests/` runs on GitHub on every upload (`.github/workflows/check.yml`), and the site is published only if they pass. Open `tests/index.html` on a local server to run the same tests in a browser. Besides the code, they check the data: arrows land on real atoms and bonds, each step's arrows make the bonds the next picture shows, ranking values run in the answer's order, syntheses end at their target.

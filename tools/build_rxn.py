@@ -291,6 +291,62 @@ P = [
    'One hydride adds, giving an imine–aluminum complex; water hydrolyzes the imine to the aldehyde.', ''),
   ('amidedehyd', 20, 'Amide dehydration', 'NC(=O)c1ccccc1', 'benzamide', 'SOCl₂, heat', 'N#Cc1ccccc1', [],
    'SOCl₂ activates the amide oxygen and both N–H hydrogens are lost with it: a primary amide loses water to become a nitrile.', ''),
+  # 21 enolates (sprint 5)
+  ('claisen1', 21, 'Claisen condensation', 'CCOC(C)=O', 'ethyl acetate', '1. NaOEt, EtOH  2. H₃O⁺', 'CCOC(=O)CC(C)=O', [],
+   'The ester enolate attacks a second ester and ethoxide leaves, giving a β-keto ester: ethyl acetoacetate.', ''),
+  ('claisen2', 21, 'Claisen condensation', 'CCC(=O)OCC', 'ethyl propanoate', '1. NaOEt, EtOH  2. H₃O⁺', 'CCC(=O)C(C)C(=O)OCC', [],
+   'The enolate carbon (C2, carrying a methyl) bonds to the other ester’s carbonyl carbon: ethyl 2-methyl-3-oxopentanoate.', 'Stereochemistry is not checked.'),
+  ('crossclaisen', 21, 'Crossed Claisen condensation', 'CCOC(C)=O', 'ethyl acetate', '1. ethyl benzoate, NaOEt  2. H₃O⁺', 'CCOC(=O)CC(=O)c1ccccc1', [],
+   'Ethyl benzoate has no α-hydrogens, so it can only be attacked. The acetate enolate adds to it, giving ethyl benzoylacetate.', ''),
+  ('dieckmann1', 21, 'Dieckmann condensation', 'CCOC(=O)CCCCC(=O)OCC', 'diethyl hexanedioate (diethyl adipate)', '1. NaOEt, EtOH  2. H₃O⁺', 'CCOC(=O)C1CCCC1=O', [],
+   'An intramolecular Claisen: the enolate at C2 attacks the ester at C6, closing a five-membered ring: ethyl 2-oxocyclopentanecarboxylate.', 'Stereochemistry is not checked.'),
+  ('dieckmann2', 21, 'Dieckmann condensation', 'CCOC(=O)CCCCCC(=O)OCC', 'diethyl heptanedioate', '1. NaOEt, EtOH  2. H₃O⁺', 'CCOC(=O)C1CCCCC1=O', [],
+   'One carbon longer than adipate, so the ring closes to six members: ethyl 2-oxocyclohexanecarboxylate.', 'Stereochemistry is not checked.'),
+  ('cuprate14', 21, 'Conjugate addition', 'O=C1CCCC=C1', 'cyclohex-2-en-1-one', '1. (CH₃)₂CuLi  2. H₃O⁺', 'CC1CCCC(=O)C1', [],
+   'Cuprates add to the β-carbon of an enone (1,4 addition). The enolate is protonated at workup: 3-methylcyclohexanone.', 'Stereochemistry is not checked.'),
+  ('michael1', 21, 'Michael addition', 'C=CC(C)=O', 'methyl vinyl ketone', 'diethyl malonate, NaOEt (catalytic)', 'CCOC(=O)C(CCC(C)=O)C(=O)OCC', [],
+   'The malonate anion adds to the β-carbon (the CH₂ end) of the enone, giving a 1,5-dicarbonyl compound.', ''),
+  ('robinson1', 21, 'Robinson annulation', 'O=C1CCCCC1', 'cyclohexanone', 'methyl vinyl ketone, NaOH, heat', 'O=C1CCC2CCCCC2=C1', [],
+   'Michael addition joins the two, an intramolecular aldol closes a new six-membered ring, and dehydration gives the conjugated enone (an octalone).', 'Stereochemistry is not checked.'),
+  ('claisenschmidt', 21, 'Crossed aldol (Claisen–Schmidt)', 'O=Cc1ccccc1', 'benzaldehyde', 'acetone, NaOH, heat', 'CC(=O)C=Cc1ccccc1', [],
+   'Only acetone can form an enolate; it adds to the more electrophilic aldehyde, and the aldol dehydrates to the conjugated enone (benzalacetone).', 'E/Z is not checked (E is major).'),
+  ('intraaldol', 21, 'Intramolecular aldol', 'CC(=O)CCC(C)=O', 'hexane-2,5-dione', 'NaOH, H₂O, heat', 'CC1=CC(=O)CC1', [],
+   'The enolate of one methyl group attacks the other ketone, closing a five-membered ring; dehydration gives 3-methylcyclopent-2-enone.', ''),
+  ('alphabr', 21, 'α-Halogenation in acid', 'O=C1CCCCC1', 'cyclohexanone', 'Br₂, CH₃COOH', 'O=C1CCCCC1Br', [],
+   'In acid the enol reacts with Br₂ once. The product’s C=O is less basic, so a second bromination is slow: 2-bromocyclohexanone.', 'Stereochemistry is not checked.'),
+  ('hvz', 21, 'Hell–Volhard–Zelinsky', 'CCCC(=O)O', 'butanoic acid', '1. Br₂, PBr₃  2. H₂O', 'CCC(Br)C(=O)O', [],
+   'PBr₃ turns the acid into an acid bromide, which enolizes; Br₂ adds at the α-carbon, and water gives back the acid: 2-bromobutanoic acid.', 'Stereochemistry is not checked.'),
+  ('stork', 21, 'Enamine alkylation (Stork)', 'O=C1CCCCC1', 'cyclohexanone', '1. pyrrolidine, TsOH (−H₂O)  2. CH₂=CHCH₂Br  3. H₃O⁺', 'C=CCC1CCCCC1=O', [],
+   'The enamine is a neutral, mild carbon nucleophile. It alkylates once at the α-carbon, and hydrolysis gives back the ketone: 2-allylcyclohexanone.', 'Stereochemistry is not checked.'),
+  # 22 amines (sprint 5)
+  ('hofelim', 22, 'Hofmann elimination', 'CCC(C)N', 'butan-2-amine', '1. CH₃I (excess)  2. Ag₂O, H₂O, heat', 'C=CCC', [],
+   'Exhaustive methylation makes the N(CH₃)₃⁺ leaving group, and E2 with hydroxide removes the most accessible hydrogen, giving the less substituted alkene: but-1-ene.', ''),
+  ('redam1', 22, 'Reductive amination', 'O=C1CCCCC1', 'cyclohexanone', 'NH₃, NaBH₃CN, pH about 6', 'NC1CCCCC1', [],
+   'Ammonia and the ketone form an imine, and cyanoborohydride reduces it as it forms: cyclohexylamine.', ''),
+  ('redam2', 22, 'Reductive amination', 'O=Cc1ccccc1', 'benzaldehyde', 'CH₃NH₂, NaBH(OAc)₃', 'CNCc1ccccc1', [],
+   'The aldehyde and methylamine give an iminium ion, which the mild borohydride reduces: N-methylbenzylamine.', ''),
+  ('amidelah', 22, 'Amide reduction', 'CNC(C)=O', 'N-methylacetamide', '1. LiAlH₄, ether  2. H₂O', 'CCNC', [],
+   'LiAlH₄ reduces an amide all the way to an amine: the C=O becomes CH₂. The product is N-methylethanamine.', ''),
+  ('acetanil', 22, 'Amine acylation', 'Nc1ccccc1', 'aniline', 'CH₃COCl, pyridine', 'CC(=O)Nc1ccccc1', [],
+   'The amine nitrogen attacks the acid chloride and chloride leaves; pyridine takes up the HCl. The amide (acetanilide) does not react again.', ''),
+  ('nitrilelah', 22, 'Nitrile reduction', 'CCCC#N', 'butanenitrile', '1. LiAlH₄  2. H₂O', 'CCCCN', [],
+   'Two hydrides add to the C≡N carbon, giving a primary amine with the same number of carbons: butan-1-amine.', ''),
+  # 24 carbohydrates (sprint 5)
+  ('glycoside1', 24, 'Glycoside formation', 'OCC1OC(O)C(O)C(O)C1O', 'D-glucose', 'CH₃OH, HCl (dry)', 'COC1OC(CO)C(O)C(O)C1O', [],
+   'Only the anomeric (hemiacetal) OH is replaced. It leaves as water, the oxocarbenium ion takes methanol, and the acetal is methyl D-glucopyranoside.', 'α/β is not checked; both form, α is the major one.'),
+  ('glucitol', 24, 'Reduction of a sugar', 'OCC1OC(O)C(O)C(O)C1O', 'D-glucose', 'NaBH₄, H₂O', 'OCC(O)C(O)C(O)C(O)CO', [],
+   'NaBH₄ reduces the small amount of open-chain aldehyde; the ring–chain equilibrium keeps supplying more. The product is the sugar alcohol D-glucitol (sorbitol).', 'Stereochemistry is not checked.'),
+  ('gluconic', 24, 'Mild oxidation of an aldose', 'OCC1OC(O)C(O)C(O)C1O', 'D-glucose', 'Br₂, H₂O', 'OCC(O)C(O)C(O)C(O)C(=O)O', [],
+   'Bromine water oxidizes only the aldehyde carbon (C1) to COOH: D-gluconic acid (an aldonic acid). The primary alcohol at C6 is untouched.', 'Stereochemistry is not checked.'),
+  ('glucaric', 24, 'Strong oxidation of an aldose', 'OCC1OC(O)C(O)C(O)C1O', 'D-glucose', 'HNO₃ (warm)', 'OC(=O)C(O)C(O)C(O)C(O)C(=O)O', [],
+   'Nitric acid oxidizes both ends, the aldehyde and the CH₂OH, to COOH: D-glucaric acid (an aldaric acid).', 'Stereochemistry is not checked.'),
+  # 25 amino acids and peptides (sprint 5)
+  ('bocgly', 25, 'Amine protection', 'NCC(=O)O', 'glycine', 'Boc₂O, NaOH, H₂O', 'CC(C)(C)OC(=O)NCC(=O)O', [],
+   'The amino group attacks Boc anhydride, giving a carbamate. Boc keeps the nitrogen from reacting while the carboxyl group is coupled, and comes off later with acid.', ''),
+  ('dccglygly', 25, 'DCC peptide coupling', 'CC(C)(C)OC(=O)NCC(=O)O', 'Boc-glycine', 'glycine methyl ester, DCC', 'COC(=O)CNC(=O)CNC(=O)OC(C)(C)C', [],
+   'DCC activates the free carboxyl group, and the free amine of glycine methyl ester attacks it, forming the amide (peptide) bond: Boc-Gly-Gly-OMe.', ''),
+  ('bocoff', 25, 'Boc removal', 'COC(=O)CNC(=O)CNC(=O)OC(C)(C)C', 'Boc-Gly-Gly-OMe', 'CF₃COOH, CH₂Cl₂', 'COC(=O)CNC(=O)CN', [],
+   'Acid cleaves the tert-butyl carbamate (giving the tert-butyl cation and CO₂), freeing the N-terminal amine. Drawn as the free amine; it is first obtained as its TFA salt. The methyl ester and the amide survive.', ''),
 ]
 
 # Synthesis: (id, topic, title, start SMILES, start name, target SMILES, target name, steps, why)
@@ -426,6 +482,40 @@ S = [
      ('CH₃OH, H₂SO₄ (catalytic)', ['CH₃MgBr, then H₃O⁺', 'NaOH, H₂O', 'NaBH₄'], 'COC(=O)c1ccccc1', 'methyl benzoate'),
      ('CH₃MgBr (2 equivalents or more), then H₃O⁺', ['(CH₃)₂CuLi', 'CH₃MgBr (1 equivalent), then H₃O⁺', 'CH₃I, K₂CO₃'], 'CC(C)(O)c1ccccc1', '2-phenylpropan-2-ol')],
    'A Grignard reagent would only deprotonate the acid, so the acid is made into an ester first. The ester takes two methyls: the ketone formed after the first is more reactive than the ester, so it cannot be stopped there.'),
+  # sprint 5: enolates and amines
+  ('s_hexanoic', 21, 'Malonic ester to an acid', 'CCOC(=O)CC(=O)OCC', 'diethyl malonate', 'CCCCCC(=O)O', 'hexanoic acid', [
+     ('NaOEt, then CH₃CH₂CH₂CH₂Br', ['CH₃CH₂CH₂CH₂MgBr', 'NaOH, H₂O, heat', 'LiAlH₄, then H₂O'], 'CCCCC(C(=O)OCC)C(=O)OCC', 'diethyl butylmalonate'),
+     ('H₃O⁺, heat', ['NaBH₄', 'NaOEt', 'PCC'], 'CCCCCC(=O)O', 'hexanoic acid')],
+   'The malonate CH₂ is easy to deprotonate and alkylate. Hydrolysis and decarboxylation leave CH₂COOH attached to the new group, so the acid gains two carbons from malonate.'),
+  ('s_methylcyclohexanone3', 21, 'Adding a group at the β-carbon', 'O=C1CCCC=C1', 'cyclohex-2-en-1-one', 'CC1CCCC(=O)C1', '3-methylcyclohexanone', [
+     ('(CH₃)₂CuLi, then H₃O⁺', ['CH₃MgBr, then H₃O⁺', 'CH₃Li, then H₃O⁺', 'LDA, then CH₃I'], 'CC1CCCC(=O)C1', '3-methylcyclohexanone')],
+   'A cuprate adds 1,4 (to the β-carbon). Grignard and organolithium reagents add 1,2, to the carbonyl carbon, and LDA with CH₃I would methylate the α-carbon.'),
+  ('s_octalone', 21, 'Robinson annulation in two steps', 'O=C1CCCCC1', 'cyclohexanone', 'O=C1CCC2CCCCC2=C1', 'Δ¹⁽⁹⁾-octalin-2-one', [
+     ('CH₂=CHCOCH₃, NaOEt (catalytic)', ['CH₃COCH₃, NaOEt', 'CH₂=CHCH₂Br, then H₃O⁺', 'CH₃CH₂COCl, AlCl₃'], 'CC(=O)CCC1CCCCC1=O', '2-(3-oxobutyl)cyclohexanone'),
+     ('NaOH, heat', ['NaBH₄', 'H₃O⁺, heat, then CO₂ loss', 'LDA, −78 °C, then CH₃I'], 'O=C1CCC2CCCCC2=C1', 'Δ¹⁽⁹⁾-octalin-2-one')],
+   'The Michael addition attaches the four-carbon chain at the α-carbon; heating with base then runs the intramolecular aldol and the dehydration that close the ring.'),
+  ('s_acetone', 21, 'Claisen, then decarboxylation', 'CCOC(C)=O', 'ethyl acetate', 'CC(C)=O', 'acetone', [
+     ('NaOEt, then H₃O⁺', ['NaOH, H₂O', 'LiAlH₄, then H₂O', 'CH₃MgBr (2 equivalents)'], 'CCOC(=O)CC(C)=O', 'ethyl acetoacetate'),
+     ('H₃O⁺, heat', ['NaBH₄', 'NaOEt, then CH₃I', 'PCC'], 'CC(C)=O', 'acetone')],
+   'The Claisen condensation joins two acetyl units into a β-keto ester. Hydrolysis gives a β-keto acid, which loses CO₂ on heating, leaving acetone.'),
+  ('s_methylcyclopentanone', 21, 'Dieckmann, alkylate, decarboxylate', 'CCOC(=O)CCCCC(=O)OCC', 'diethyl adipate', 'CC1CCCC1=O', '2-methylcyclopentanone', [
+     ('NaOEt, then H₃O⁺', ['NaOH, H₂O, heat', 'LiAlH₄', 'H₃O⁺, heat'], 'CCOC(=O)C1CCCC1=O', 'ethyl 2-oxocyclopentanecarboxylate'),
+     ('NaOEt, then CH₃I', ['CH₃MgBr, then H₃O⁺', 'CH₃I alone', '(CH₃)₂CuLi'], 'CCOC(=O)C1(C)CCCC1=O', 'ethyl 1-methyl-2-oxocyclopentanecarboxylate'),
+     ('H₃O⁺, heat', ['NaBH₄', 'NaOEt', 'Zn(Hg), HCl'], 'CC1CCCC1=O', '2-methylcyclopentanone')],
+   'The Dieckmann condensation closes the ring, the doubly activated carbon takes the methyl group, and hydrolysis with decarboxylation removes the ester.'),
+  ('s_butene', 22, 'Amine to the less substituted alkene', 'CCC(C)N', 'butan-2-amine', 'C=CCC', 'but-1-ene', [
+     ('CH₃I (excess)', ['CH₃COCl, pyridine', 'NaNO₂, HCl', 'H₂SO₄, heat'], '', 'N,N,N-trimethylbutan-2-aminium iodide'),
+     ('Ag₂O, H₂O, heat', ['NaBH₄', 'H₂, Pd/C', 'HBr, heat'], 'C=CCC', 'but-1-ene')],
+   'NH₂ is a terrible leaving group, so methylate it until it becomes N(CH₃)₃⁺. Silver oxide swaps iodide for hydroxide, and heating gives the Hofmann (less substituted) alkene.'),
+  ('s_phenethylamine', 22, 'Adding a CH₂NH₂ group', 'BrCc1ccccc1', 'benzyl bromide', 'NCCc1ccccc1', '2-phenylethan-1-amine', [
+     ('NaCN, DMSO', ['NH₃', 'NaN₃, then H₂O', 'Mg, then CO₂'], 'N#CCc1ccccc1', 'phenylacetonitrile'),
+     ('LiAlH₄, then H₂O', ['NaBH₄', 'H₃O⁺, heat', 'DIBAL-H, then H₂O'], 'NCCc1ccccc1', '2-phenylethan-1-amine')],
+   'Cyanide adds one carbon by SN2, and LiAlH₄ reduces the nitrile to CH₂NH₂. Aqueous acid would hydrolyze it to the carboxylic acid instead, and DIBAL-H stops at the aldehyde.'),
+  ('s_methylbenzylamine', 22, 'Acid to a secondary amine', 'OC(=O)c1ccccc1', 'benzoic acid', 'CNCc1ccccc1', 'N-methylbenzylamine', [
+     ('SOCl₂', ['NaOH', 'PBr₃, then H₂O', 'CH₃NH₂ alone, room temperature'], 'O=C(Cl)c1ccccc1', 'benzoyl chloride'),
+     ('CH₃NH₂ (2 equivalents)', ['CH₃I', 'CH₃OH, H⁺', 'NaNH₂'], 'CNC(=O)c1ccccc1', 'N-methylbenzamide'),
+     ('LiAlH₄, then H₂O', ['NaBH₄', 'H₃O⁺, heat', 'Br₂, NaOH'], 'CNCc1ccccc1', 'N-methylbenzylamine')],
+   'Make the amide (through the acid chloride; mixing an acid with an amine only makes a salt), then reduce its C=O to CH₂ with LiAlH₄. Br₂ and NaOH would do a Hofmann rearrangement instead.'),
 ]
 
 
