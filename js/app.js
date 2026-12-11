@@ -1,4 +1,6 @@
 import { esc, inline, render } from './md.js';
+import * as Log from './log.js';
+Log.init('hydride-seek-log');
 import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
 import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
@@ -204,6 +206,13 @@ pages.reagents.after = () => {
 
 // ---- review ----
 let session = null;
+// Review answers go in the answer log (log.js) for Insights; the kind is the deck's letter.
+const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's' };
+const logStack = []; let shownAt = 0;
+function logReview(c, g) {
+  logStack.push(Log.add({ id: c.id, kind: KIND_OF[c.deck] || 'q', score: g, ms: Date.now() - shownAt, extra: { st: S.cards[c.id]?.reps ? 2 : 0 } }));
+  if (logStack.length > 20) logStack.shift();
+}
 function buildQueue(kind, arg) {
   const now = Date.now();
   const inScope = c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true;
@@ -226,7 +235,7 @@ pages.review = ([kind, arg]) => {
     session = { key, queue: buildQueue(kind, arg), done: 0,
       scopeOk: c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true };
   }
-  const scope = kind === 'ch' ? `topic ${arg}: ${esc(chapter(Number(arg))?.title || '')}` : kind === 'deck' ? DECKS[arg] : 'all topics';
+  const scope = kind === 'ch' ? `topic ${arg}: ${esc(chapter(Number(arg))?.title || '')}` : kind === 'deck' ? DECKS[arg] : kind === 'insights' ? 'cards picked from Insights' : 'all topics';
   const c = session.queue[0];
   if (!c) {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
@@ -316,6 +325,7 @@ pages.review.after = () => {
   const u = $('#undo');
   const doUndo = () => {
     const id = undo(); if (!id) return;
+    const le = logStack.pop(); if (le) Log.drop(le);
     const c = cards.find(x => x.id === id);
     if (c) { session.queue = session.queue.filter(x => x !== c); session.queue.unshift(c); session.done = Math.max(0, session.done - 1); }
     updateDue(); show();
@@ -323,8 +333,9 @@ pages.review.after = () => {
   if (u) u.onclick = doUndo;
   const c = session?.queue[0];
   if (!c) { keyHandler = e => { if (prefs.is(e, 'undo')) doUndo(); }; return; }
+  shownAt = Date.now();
   if (c.kind) {
-    const doGrade = g => { grade(c.id, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
+    const doGrade = g => { logReview(c, g); grade(c.id, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
     mountInteractive(c, (sugg, why) => {
       $('#grow').innerHTML = gradeRow(preview(c.id), sugg); $('#sugg').textContent = why; $('#ans').hidden = false;
       app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
@@ -343,7 +354,7 @@ pages.review.after = () => {
   if (S.padOpen) createPad($('#pad'));
   $('#padtog').onclick = e => { S.padOpen = !S.padOpen; save(); $('#pad').hidden = !S.padOpen; e.target.textContent = (S.padOpen ? 'Hide' : 'Show') + ' scratch pad'; if (S.padOpen && !$('#pad').firstChild) createPad($('#pad')); };
   const doGrade = g => {
-    grade(c.id, g);
+    logReview(c, g); grade(c.id, g);
     session.queue.shift(); session.done++;
     requeue(); updateDue(); show();
   };
@@ -386,6 +397,7 @@ pages.name.after = () => {
   inp.focus();
   $('#nimg').onerror = () => { $('#nimg').replaceWith(Object.assign(document.createElement('p'), { className: 'err', textContent: "The structure picture didn't load. Check your connection." })); };
   const finish = ok => {
+    Log.add({ id: 'name:' + n.name, kind: 'name', score: ok });
     S.names ||= {}; const r = S.names[n.name] ||= { right: 0, tries: 0 };
     r.tries++; if (ok) r.right++;
     drill.score[1]++; if (ok) drill.score[0]++;
@@ -492,6 +504,7 @@ pages.stats = () => {
       <div class="card"><b>${s.streak}</b><small>day streak</small></div>
       <div class="card"><b>${nmTries ? Math.round(100 * nmRight / nmTries) + '%' : '–'}</b><small>naming drill, first-try correct (${nmTries} structures)</small></div>
     </div>
+    <p><a class="btn pri" href="#/insights">Insights: what your mistakes have in common →</a></p>
     <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
     <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
     <p class="note">The first bar includes overdue cards.</p>
@@ -561,12 +574,12 @@ pages.about.after = () => {
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, log: Log.exportAll() }, null, 1)], { type: 'application/json' }));
     a.download = `hydride-seek-progress-${new Date().toLocaleDateString('en-CA')}.json`; a.click();
   };
   $('#import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; replaceAll(o); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, ...rest } = o; replaceAll(rest); if (log) Log.importAll(log); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
     catch { $('#datamsg').textContent = "That file isn't a Hydride & Seek progress file."; }
   };
   $('#offline').onclick = async () => {
@@ -577,7 +590,7 @@ pages.about.after = () => {
     catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); buildCards(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); Log.clear(); buildCards(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
@@ -617,6 +630,7 @@ pages.draw.after = () => {
   const n = drawQ.n, fb = $('#dfb');
   const sk = createSketcher($('#sk'));
   const finish = ok => {
+    Log.add({ id: 'name:' + n.name, kind: 'draw', score: ok });
     S.draws ||= {}; const r = S.draws[n.name] ||= { right: 0, tries: 0 };
     r.tries++; if (ok) r.right++;
     drawQ.score[1]++; if (ok) drawQ.score[0]++; drawQ.done = true; save();
@@ -646,8 +660,10 @@ function reagentQ(rnd = Math.random) {
 }
 const mcq = q => `<p>${q.prompt}</p><div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
 function bindMcq(q, done) {
+  const t0 = Date.now();
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     const ok = b.dataset.o === q.right;
+    Log.add({ id: reagentId(q.right), kind: 'reagent', score: ok, ms: Date.now() - t0, given: b.dataset.o, want: q.right });
     app.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
     done(ok);
@@ -750,7 +766,7 @@ function dailyAfter() {
       if (key === undefined) { fb.innerHTML = '<p class="err">Couldn\'t reach OPSIN. Try again online.</p>'; return; }
       tries++;
       const ok = key === daily.name.key;
-      if (ok || tries >= 2) { fb.innerHTML = ok ? '<p class="ok">✓ Correct</p>' : `<p class="no">Not quite. One answer: <b>${esc(daily.name.name)}</b></p>`; step(ok); }
+      if (ok || tries >= 2) { Log.add({ id: 'name:' + daily.name.name, kind: 'name', score: ok }); fb.innerHTML = ok ? '<p class="ok">✓ Correct</p>' : `<p class="no">Not quite. One answer: <b>${esc(daily.name.name)}</b></p>`; step(ok); }
       else fb.innerHTML = `<p class="no">${key === null ? "OPSIN can't read that name." : key.slice(0, 14) === daily.name.key.slice(0, 14) ? 'Right skeleton; check the stereochemistry.' : 'That names a different structure.'} One more try.</p>`;
     };
     $('#dnin').focus(); return;
@@ -912,6 +928,7 @@ function pkaAfter() {
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
     if ($('#pnext')) return;
     const [a, c] = duel.q, strong = a[2] < c[2] ? 0 : 1, ok = Number(b.dataset.d) === strong;
+    Log.add({ id: 'pka:' + duel.q[strong][0], kind: 'pka', score: ok, given: duel.q[Number(b.dataset.d)][0], want: duel.q[strong][0] });
     app.querySelectorAll('[data-d]').forEach((x, i) => { x.classList.add(i === strong ? 'right' : 'wrong'); x.querySelector('small').textContent += ` · pKa ≈ ${duel.q[i][2]}`; });
     $('#pfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(duel.q[strong][1])} is stronger by about ${Math.round(Math.abs(a[2] - c[2]))} pKa units (a factor of 10${String(Math.round(Math.abs(a[2] - c[2]))).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}).</p><button class="pri" id="pnext">${ok ? 'Next duel' : 'See result'}</button>`;
     $('#pnext').onclick = () => { if (ok) { duel.score++; duel.q = duelQ(); } else { duel.over = true; S.best ||= {}; duel.best = duel.score > (S.best.pka || 0); if (duel.best) S.best.pka = duel.score; save(); } show(); };
@@ -999,7 +1016,7 @@ pages.mech.after = async ([id]) => {
   const tally = { help: false };
   const sim = createMech($('#mech'), st, {
     onSolved: () => {
-      if (st.arrows.length) scheduleFirst(mechCardId(m.id, mcur.i), tally.help ? 2 : 3);
+      if (st.arrows.length) { Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: !tally.help }); scheduleFirst(mechCardId(m.id, mcur.i), tally.help ? 2 : 3); }
       fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
       $('#mnext').onclick = advance; $('#mnext').focus();
     }
@@ -1027,7 +1044,7 @@ pages.mech.after = async ([id]) => {
   $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
   $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
   $('#mshow').onclick = () => {
-    mcur.revealed = true; sim.reveal(); scheduleFirst(mechCardId(m.id, mcur.i), 1);
+    mcur.revealed = true; sim.reveal(); Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: 0 }); scheduleFirst(mechCardId(m.id, mcur.i), 1);
     fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
     $('#mnext').onclick = advance;
   };
@@ -1088,6 +1105,7 @@ pages.rank.after = async ([cat]) => {
     cur.checked = true; cur.tries++;
     const ok = cur.order.every((k, pos) => k === pos);
     S.rank ||= {};
+    if (cur.tries === 1) Log.add({ id: rankCardId(set.id), kind: 'rank', score: ok, given: cur.order.join(','), want: set.items.map((_, i) => i).join(',') });
     if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); scheduleFirst(rankCardId(set.id), ok ? 3 : 1); }
     show();
   };
@@ -1190,11 +1208,91 @@ pages.rxn.after = async ([mode]) => {
   const a = $('#rxagain'); if (a) { a.onclick = () => { rxq = null; show(); }; return; }
   const x = rxq.list[rxq.i];
   (mode === 'synth' ? mountSynth : mountPredict)(x, g => {
+    Log.add({ id: rxnCardId(x.id), kind: mode === 'synth' ? 'synth' : 'predict', score: g === 3 });
     S.rxn ||= {}; if (!(x.id in S.rxn) || g === 3) S.rxn[x.id] = g === 3; if (g === 3) rxq.score++; save();
     scheduleFirst(rxnCardId(x.id), g);
     $('#rxnext').hidden = false; $('#rxn').onclick = () => { rxq.i++; show(); }; $('#rxn').focus({ preventScroll: true });
   });
 };
+
+// ---- insights ----
+// What your mistakes have in common (inspage.js lays it out, insights.js does the statistics). Each card is described
+// by its topic, its deck, and for the interactive decks its mechanism type, reaction type or ranking category.
+const reagentId = name => cardId(`What does this reagent do? ${name}`);
+const cardOf = itemId => cards.find(c => c.id === itemId);
+const nameOf = itemId => itemId.startsWith('name:') ? names.find(n => n.name === itemId.slice(5)) : null;
+function describeItem(itemId) {
+  const f = [], topic = ch => { const c = chapter(ch); if (c) f.push(['ch' + ch, `topic ${ch}: ${c.title}`, 'topic']); };
+  const n = nameOf(itemId);
+  if (n) { topic(n.ch); f.push(['sk:' + n.skill, `naming and drawing: ${n.skill}`, 'naming']); return { features: f }; }
+  const c = cardOf(itemId); if (!c) return { features: [] };
+  if (c.ch) topic(c.ch);
+  if (c.deck !== 'own') f.push(['deck:' + c.deck, DECKS[c.deck].toLowerCase(), 'deck']);
+  if (c.kind === 'mech') f.push(['mk:' + c.m.kind, `${c.m.kind.toLowerCase()} mechanisms`, 'mechkind']);
+  if (c.kind === 'rxn' && c.x.type) f.push(['rt:' + c.x.type, `${c.x.type} reactions`, 'rxntype']);
+  if (c.kind === 'rank') f.push(['rc:' + c.set.cat, `rankings: ${c.set.cat.toLowerCase()}`, 'rankcat']);
+  return { features: f };
+}
+const cut = (t, n = 56) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+function itemLabel(itemId) {
+  if (itemId.startsWith('name:')) return itemId.slice(5);
+  if (itemId.startsWith('pka:')) return 'pKa: ' + itemId.slice(4);
+  const c = cardOf(itemId); if (!c) return itemId;
+  if (c.kind === 'mech') return `${c.m.title}, step ${c.i + 1}`;
+  if (c.kind === 'rxn') return `${c.x.sname} + ${c.x.reagents}`;
+  if (c.kind === 'synth') return `${c.x.sname} → ${c.x.tname}`;
+  if (c.kind === 'rank') return cut(`${c.set.cat}: ${c.set.q}`);
+  if (c.deck === 'reagent') return c.front.replace('What does this reagent do? ', '');
+  return cut(c.front.replace(/<[^>]+>/g, ''));
+}
+function itemHref(itemId) {
+  if (itemId.startsWith('name:')) return '#/mol/' + encodeURIComponent(itemId.slice(5));
+  const c = cardOf(itemId); if (!c) return null;
+  return c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
+    : c.deck === 'reagent' ? '#/reagents' : c.ch ? '#/ch/' + c.ch : null;
+}
+// Rankings: the pairs you put the wrong way round (the higher one placed below the lower one), across every set.
+function rankSwaps(answers) {
+  const m = new Map(); let n = 0;
+  for (const a of answers) {
+    if (a.kind !== 'rank' || !a.wrong || !a.given) continue;
+    const set = cardOf(a.id)?.set, order = a.given.split(',').map(Number); if (!set || order.length !== set.items.length) continue;
+    n++;
+    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) if (order[i] > order[j]) {
+      const hi = set.items[order[j]][0], lo = set.items[order[i]][0], k = set.id + '|' + hi + '|' + lo, b = m.get(k) || { set, hi, lo, n: 0 }; b.n++; m.set(k, b);
+    }
+  }
+  return { n, pairs: [...m.values()].sort((a, b) => b.n - a.n) };
+}
+function insightsExtras(answers) {
+  const rs = rankSwaps(answers);
+  return `<div class="card"><h2>Rankings put the wrong way round</h2>${rs.n ? `<p class="ins-small muted">From ${rs.n} ranking${rs.n === 1 ? '' : 's'} you got wrong on the first try: each pair you placed upside down, most often first.</p>
+    <table class="ins-tbl"><thead><tr><th>Should come first</th><th>You put it below</th><th>Ranking</th><th>Times</th></tr></thead><tbody>${rs.pairs.slice(0, 8).map(p => `<tr><td>${esc(p.hi)}</td><td>${esc(p.lo)}</td><td class="ins-small"><a href="#/rank/${encodeURIComponent(p.set.cat)}">${esc(p.set.cat)}</a></td><td>${p.n}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="muted">No ranking wrong on the first try yet. Rank it shows these.</p>'}</div>`;
+}
+// Two reagents side by side: what each one does.
+function compareReagents(a, b) {
+  const side = x => { const r = reagents.find(r => r.r === x); return `<div><b>${esc(x)}</b>${r ? `<p class="ins-small">${linkMols(esc(r.does))}</p>${r.ch ? `<p class="ins-small"><a href="#/ch/${r.ch}">Topic ${r.ch}</a></p>` : ''}` : ''}</div>`; };
+  return `<div class="ins-cmp">${side(a)}${side(b)}</div>`;
+}
+// Review these: the items' started cards, as a review session right now (it counts as a normal review).
+function practiceItems(items) {
+  const want = new Set(items), list = cards.filter(c => want.has(c.id) && S.cards[c.id]?.reps);
+  if (!list.length) return 0;
+  session = { key: 'insights:', queue: shuffle(list).slice(0, 60), done: 0, scopeOk: c => want.has(c.id) };
+  location.hash = '#/review/insights';
+  return list.length;
+}
+let insMod = null;
+const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: '',
+  family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
+  kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis',
+    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel' },
+  intro: 'What your mistakes have in common: topics, mechanism and reaction types, ranking categories, naming skills, time of day and more, from every answer you give (reviews, arrow pushing, rankings, reactions, naming, drawing and games).',
+  examples: 'groups you miss more often than your mix of exercises predicts (elimination mechanisms, say, or one topic), reagents you mix up, the pairs you rank upside down',
+  isItem: x => reagents.some(r => r.r === x), itemOf: x => reagents.some(r => r.r === x) ? reagentId(x) : null, compare: compareReagents, extras: insightsExtras, practice: practiceItems });
+pages.insights = async ([p]) => { insMod ||= await import('./inspage.js'); return insMod.render(insSite(), p); };
+pages.insights.after = () => insMod?.after(insSite());
 
 // ---- flags ----
 function flagButton(where) { return `<span class="flagwrap"><button class="link" data-flag="${esc(where)}">Flag a mistake</button></span>`; }
@@ -1220,7 +1318,7 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Hydride & Seek';
   if (page.after) await page.after(args);
 }
