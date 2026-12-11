@@ -380,3 +380,16 @@ select,input,textarea{max-width:100%}
 .lesson .row>label{flex-wrap:wrap}
 #ownf .row>label{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0;max-width:100%}
 #ownf .row>label>select{min-width:0;flex:1 1 8rem;width:100%}
+/* Synthesis studio, open retrosynthesis and notebook (sprint 7) */
+.tabs{display:flex;gap:.3rem;border-bottom:1px solid var(--line);margin:.8rem 0 .2rem;flex-wrap:wrap}
+.tabs a{padding:.4rem .9rem;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;text-decoration:none;color:var(--muted);background:var(--card)}
+.tabs a[aria-current="page"]{color:var(--ink);font-weight:600;border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.synsteps small.muted{display:block}
+.backsteps li.done p:first-child{margin-bottom:.2rem}
+.checklist{list-style:none;padding-left:0}.checklist li{margin:.35rem 0}.checklist label{display:flex;gap:.5rem;align-items:flex-start}
+button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile img{display:block;margin:0 auto .3rem}
+.nbform label{display:block;margin:.5rem 0}.nbform input:not([type]),.nbform textarea{width:100%;box-sizing:border-box}
+.nbsteps{padding-left:1.4rem}.nbrow{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin:.3rem 0}
+.nbrow input{flex:1 1 9rem;min-width:0}.nbrow select{flex:1 1 9rem;min-width:0;max-width:100%}
+.nbprint article{break-inside:avoid;margin-bottom:1.2rem}
+@media print{header,nav,footer,.noprint,.foot{display:none!important}.nbprint{color:#000}.nbprint .molimg{max-width:160px}}

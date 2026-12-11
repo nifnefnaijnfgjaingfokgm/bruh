@@ -78,6 +78,13 @@ try {
       await SITE_CHECKS.flows(page, (cond, what) => cond ? console.log('ok    ' + what) : fail(what));
       if (errors.length) errors.forEach(e => fail('flows: ' + e)); else console.log('ok    no errors in the flows');
     }
+    // Optional: clicks through pages that need more than opening (the site lists them). Last, so its answers don't
+    // change the Insights checks above.
+    if (SITE_CHECKS.interact) {
+      const n0 = errors.length, bad = await SITE_CHECKS.interact(page);
+      if (bad.length) bad.forEach(b => fail(b)); else console.log('ok    interactions');
+      errors.slice(n0).forEach(e => fail(e));
+    }
     await context.close();
   }
   // 4. A phone-width screen: no page should scroll sideways.

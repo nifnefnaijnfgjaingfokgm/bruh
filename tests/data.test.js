@@ -460,3 +460,84 @@ test('accessibility: arrows can be pushed from the keyboard', async () => {
   const r = sim.check(); eq([r.right, r.wrong, r.missing], [st.arrows.length, 0, 0]); ok(solved, 'solved from the keyboard');
   host.remove();
 }, { browser: true });
+// ---- sprint 7: synthesis studio, open retrosynthesis, notebook ----
+const seeded = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+test('data: every synthesis step has a family, stereochemistry, reasons, a failing alternative and a disconnection', async () => {
+  const [D, rx, m] = await Promise.all([load('../data/synth.json'), load('../data/reactions.json'), load('../data/mechanisms.json')]);
+  const { objChoices } = await import('../js/synth.js'), r = seeded(7), mechIds = new Set(m.map(x => x.id));
+  for (const [k, f] of Object.entries(D.fams)) ok(f.label && (!f.mech || mechIds.has(f.mech)), `family ${k} has a label and a real mechanism link`);
+  eq(Object.keys(D.steps).sort(), rx.synth.map(x => x.id).sort(), 'one entry per synthesis');
+  for (const x of rx.synth) {
+    const n = D.steps[x.id]; eq(n.length, x.steps.length, x.id + ': one note per step');
+    n.forEach((st, i) => {
+      const w = `${x.id} step ${i + 1}`;
+      ok(st.f in D.fams && st.fd.length === 2 && new Set([st.f, ...st.fd]).size === 3 && st.fd.every(c => c in D.fams), w + ': family and two different wrong families');
+      ok(st.s in D.stereo && st.sd.length === 2 && new Set([st.s, ...st.sd]).size === 3 && st.sd.every(c => c in D.stereo), w + ': stereochemistry and two different wrong outcomes');
+      ok(/\.$/.test(st.why) && /\.$/.test(st.disc) && /\.$/.test(st.fail[1]), w + ': why, disconnection and failure reason are sentences');
+      ok(x.steps[i].wrong.includes(st.fail[0]) && st.fail[0] !== x.steps[i].r, w + ': the failing alternative is one of the wrong choices');
+      if (st.s === 'CIS' || st.s === 'TRANS') ok(/=/.test(x.steps[i].mid), w + ': an alkene geometry needs a C=C in the product');
+      for (const which of ['f', 's']) { const c = objChoices(st, which, r); eq(c.length, 3, w); ok(c.includes(which === 'f' ? st.f : st.s), w + ' choices include the answer'); }
+    });
+  }
+});
+
+test('data: backward choices hold the real precursor and never another real precursor of that product', async () => {
+  const rx = await load('../data/reactions.json'), { backChoices, precursorName } = await import('../js/synth.js'), r = seeded(9);
+  for (const x of rx.synth) x.steps.forEach((st, k) => {
+    const makers = new Set(); for (const s of rx.synth) s.steps.forEach((t, j) => { if (st.mid && t.mid === st.mid) makers.add(precursorName(s, j)); });
+    for (let i = 0; i < 8; i++) {
+      const c = backChoices(rx.synth, x, k, r), right = precursorName(x, k);
+      ok(c.includes(right) && new Set(c).size === 3, `${x.id} step ${k + 1}: three different choices with the precursor`);
+      eq(c.filter(n => n !== right && (makers.has(n) || n === st.mname)), [], `${x.id} step ${k + 1}: no decoy is a real precursor`);
+    }
+  });
+});
+
+test('data: open retrosynthesis routes end at their targets, use offered cards and meet their constraints', async () => {
+  const [D, rg] = await Promise.all([load('../data/synth.json'), load('../data/reagents.json')]);
+  const { carbons } = await import('../js/synth.js'), names = new Set(rg.map(x => x.r));
+  ok(D.retro.length >= 8 && D.retro.some(p => p.routes.length >= 3), 'at least 8 problems, one with three accepted routes');
+  eq(D.retro.length, new Set(D.retro.map(p => p.id)).size, 'unique ids');
+  eq(carbons('ClCC(=O)c1ccccc1'), 8, 'carbon count skips Cl');
+  for (const p of D.retro) {
+    ok(p.tkey.length === 14 && p.constraint && p.why && p.starts.length, p.id + ': target key, constraint, reason and starts');
+    ok(p.cards.every(c => names.has(c)), p.id + ': every card is a reagent in the catalog');
+    for (const s of p.starts) { eq(s.c, carbons(s.smi), p.id + ': carbon count of ' + s.name); ok(s.key.length === 14, p.id + ': start key'); if (p.maxC) ok(s.c <= p.maxC, `${p.id}: ${s.name} meets the carbon limit`); }
+    if (!p.maxC) eq(p.starts.length, 1, p.id + ': a fixed start');
+    for (const r of p.routes) {
+      ok(p.starts.some(s => s.smi === r.start), p.id + ': each route starts from an allowed start');
+      eq(r.steps.at(-1).key, p.tkey, p.id + ': each route ends at the target');
+      for (const st of r.steps) {
+        ok(st.key.length === 14 && st.mname && st.cards.length && st.cards.every(c => p.cards.includes(c)), `${p.id}: ${st.mname} has a key and offered cards`);
+        ok(!/[+-]\]/.test(st.mid), `${p.id}: ${st.mname} is neutral, so it can be drawn`);
+        eq((st.mid.replace(/Cl|Br/g, '').match(/[A-Za-z]/g) || []).filter(a => !'CNOFScnos'.includes(a)), [], `${p.id}: ${st.mname} uses only sketcher elements`);
+      }
+      ok(r.steps.every((st, i) => i === 0 || st.key !== r.steps[i - 1].key), p.id + ': every step changes something');
+    }
+  }
+});
+
+test('studio: an open retrosynthesis step is judged against the key, and nothing outside it is wrong', async () => {
+  const D = await load('../data/synth.json'), { judgeStep } = await import('../js/synth.js');
+  const p = D.retro.find(x => x.id === 'ro_hexanone3'), [r1, r2] = p.routes, yne = r1.steps[0], ol = r2.steps[0];
+  eq(judgeStep(p, r1.start, [], yne.cards[0], yne.key).v, 'key', 'the first step of route 1');
+  eq(judgeStep(p, r1.start, [], 'PCC in CH₂Cl₂', yne.key).v, 'card', 'right intermediate, another card');
+  eq(judgeStep(p, r1.start, [], yne.cards[0], p.tkey).v, 'skip', 'straight to the target from the start');
+  eq(judgeStep(p, r1.start, [{ key: yne.key }], r1.steps[1].cards[0], p.tkey).v, 'key', 'the second step of route 1');
+  eq(judgeStep(p, r1.start, [], yne.cards[0], 'AAAAAAAAAAAAAA').v, 'off', 'not in the key');
+  eq(judgeStep(p, r1.start, [{ key: 'AAAAAAAAAAAAAA' }], r2.steps[1].cards[0], p.tkey).v, 'rejoin', 'back on a route after leaving it');
+  eq(judgeStep(p, r2.start, [], ol.cards[0], ol.key).v, 'key', 'route 2 from its own start');
+  for (const c of r2.steps[1].cards) eq(judgeStep(p, r2.start, [{ key: ol.key }], c, p.tkey).v, 'key', 'either oxidant is in the key: ' + c);
+});
+
+test('notebook: entries are cleaned up, and export as Markdown and as a review card', async () => {
+  const { tidy, toMarkdown, toCard, reagentLinks, KEY } = await import('../js/notebook.js'), rg = await load('../data/reagents.json');
+  ok(KEY.startsWith('hydride-seek-'), 'the storage key keeps the hydride-seek- prefix');
+  const e = tidy({ target: 'acetophenone', smiles: 'CC(=O)c1ccccc1', disc: 'ring–C(=O) bond: acylation\n', strategy: 'Acylation stops after one.', steps: [{ p: 'benzene', note: 'starting material' }, { r: 'CH₃COCl, AlCl₃', p: 'acetophenone', fam: 'EAS', mech: 'acylium', x: 'dropped' }] });
+  ok(e.id && e.t && e.u, 'an id and times'); eq(Object.keys(e.steps[1]).sort(), ['fam', 'mech', 'note', 'p', 'r'], 'only known step fields');
+  eq(tidy({ target: 'x'.repeat(500), steps: Array(40).fill({}) }).target.length, 200, 'long text is clipped'); eq(tidy({ target: 'x', steps: Array(40).fill({}) }).steps.length, 30, 'at most 30 steps');
+  const md = toMarkdown(e, { fam: { EAS: 'Electrophilic aromatic substitution' }, mech: { acylium: 'Making an acylium ion' } });
+  for (const want of ['## acetophenone', '### Disconnections', '- ring–C(=O) bond: acylation', '### Route', '2. CH₃COCl, AlCl₃ → acetophenone (Electrophilic aromatic substitution; Making an acylium ion)', '### Strategy', 'not checked by a chemist']) ok(md.includes(want), 'Markdown has ' + want);
+  const c = toCard(e); eq(c.front, 'Plan a synthesis of acetophenone from benzene.'); ok(c.back.includes('CH₃COCl, AlCl₃ → acetophenone') && c.back.includes('Strategy'), 'the back has the route and the strategy');
+  ok(reagentLinks('NaBH₄, CH₃OH', rg).some(r => r.r.startsWith('NaBH₄')), 'a reagent in the text links to the catalog');
+});

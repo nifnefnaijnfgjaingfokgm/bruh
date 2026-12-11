@@ -242,7 +242,7 @@ function chPracticeRow(n) {
   const links = [
     ...ms.map(m => `<a class="btn" href="#/mech/${m.id}">↷ ${esc(m.title)}</a>`),
     pr.length ? `<a class="btn" href="#/rxn/predict/${n}">🧪 Predict the product (${pr.length})</a>` : '',
-    sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a>` : '',
+    sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a><a class="btn" href="#/studio/${sy[0].id}">🧭 Route view</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
     n === 19 || n === 20 ? `<a class="btn" href="#/roles">⚗ Reagent roles</a>` : '',
     n === 24 ? `<a class="btn" href="#/sugars">🍬 Sugars drill</a>` : '',
@@ -828,12 +828,12 @@ pages.about.after = ([part]) => {
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, log: Log.exportAll() }, null, 1)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, log: Log.exportAll(), notebook: (() => { try { return JSON.parse(localStorage.getItem(NBKEY)) || undefined; } catch { return undefined; } })() }, null, 1)], { type: 'application/json' }));
     a.download = `isomentor-progress-${new Date().toLocaleDateString('en-CA')}.json`; a.click();
   };
   $('#import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, ...rest } = o; replaceAll(rest); if (log) Log.importAll(log); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); if (log) Log.importAll(log); if (notebook) (await import('./notebook.js')).importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
     catch { $('#datamsg').textContent = "That file isn't an Isomentor (or Hydride & Seek) progress file."; }
   };
   $('#offline').onclick = async () => {
@@ -844,7 +844,7 @@ pages.about.after = ([part]) => {
     catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); Log.clear(); buildCards(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); Log.clear(); try { localStorage.removeItem(NBKEY); } catch {} buildCards(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
@@ -1813,26 +1813,22 @@ function synthHTML(x) {
       <figure>${molImg(x.target, x.tname, 150)}<figcaption>${esc(x.tname)}</figcaption></figure></div>
     <ol class="synsteps" id="synsteps"></ol><div id="synfb" aria-live="polite"></div>`;
 }
-function mountSynth(x, done) {
-  let i = 0, misses = 0, hints = 0; const opts = x.steps.map(st => shuffle([st.r, ...st.wrong])), hinted = {}, tried = {};
-  const draw = () => {
-    $('#synsteps').innerHTML = x.steps.map((st, k) => k < i
-      ? `<li class="done"><span class="reag">${esc(st.r)}</span>${st.mid ? `<figure>${molImg(st.mid, st.mname, 110)}<figcaption>${esc(st.mname)}</figcaption></figure>` : `<p class="muted">→ ${esc(st.mname)}</p>`}</li>`
-      : k === i ? `<li class="now"><p>Step ${k + 1}: which reagent? <button class="link" id="syhint">Hint</button></p>${hinted[k] ? `<p class="muted">💡 This step should make <b>${esc(st.mname || 'the next intermediate')}</b>.</p>` : ''}<div class="choices col">${opts[k].map(o => `<button data-sy="${esc(o)}"${tried[k]?.has(o) ? ' class="wrong" disabled' : ''}>${esc(o)}</button>`).join('')}</div></li>`
-      : `<li class="later">Step ${k + 1}</li>`).join('');
-    const hb = $('#syhint'); if (hb) hb.onclick = () => { if (!hinted[i]) { hinted[i] = true; hints++; draw(); } };
-    app.querySelectorAll('[data-sy]').forEach(b => b.onclick = () => {
-      if (b.dataset.sy === x.steps[i].r) { i++; draw(); if (i === x.steps.length) end(); }
-      else { misses++; (tried[i] ||= new Set()).add(b.dataset.sy); b.classList.add('wrong'); b.disabled = true; $('#synfb').innerHTML = `<p class="no">That one won't work here. ${misses === 1 ? 'Think about what the next intermediate needs.' : ''}</p>`; }
-    });
-  };
-  const end = () => {
-    $('#synfb').innerHTML = `<p class="${misses ? 'muted' : 'ok'}">${misses ? `Done, with ${misses} wrong pick${misses > 1 ? 's' : ''}.` : '✓ Every step right on the first pick.'}</p><p>${esc(x.why)}</p>`;
-    const cost = misses + hints * 0.5;
-    done(cost === 0 ? 3 : cost <= 1 ? 2 : 1, cost === 0 ? 'No wrong picks or hints, so Good is suggested.' : cost <= 1 ? 'One wrong pick or a couple of hints, so Hard is suggested.' : 'Several wrong picks, so Again is suggested.');
-  };
-  draw();
-}
+// The synthesis steps (reagent, mechanism family, stereochemistry) live in js/synth.js, loaded on first use.
+let synMod = null;
+const synthMod = async () => synMod ||= await import('./synth.js');
+function mountSynth(x, done) { return synthMod().then(m => m.mountSynth(x, done, synthCtx())); }
+const NBKEY = 'hydride-seek-notebook';
+async function toNotebook(entry) { const nb = await import('./notebook.js'); location.hash = '#/notebook/' + nb.add(entry); }
+function addOwnCard(front, back, ch = 0) { front = front.trim(); back = back.trim(); if (!front || !back || S.own.some(o => o.front === front)) return false; S.own.push({ front, back, ch }); save(); buildCards(); updateDue(); return true; }
+const synthCtx = () => ({ esc, hySays, flagButton, app, show, molImg, RXN, chapter, rxnCardId, scheduleFirst, shuffle, reagents, toNotebook, addOwnCard,
+  synthData: () => synthMod().then(m => m.load()), mechList: async () => MECHS ||= await getJSON('data/mechanisms.json') });
+pages.studio = async args => (await (await synthMod()).render(args, synthCtx())) ?? notFound();
+pages.studio.after = async args => (await synthMod()).after(args, synthCtx());
+pages.retro = async args => (await (await synthMod()).renderRetro(args, synthCtx())) ?? notFound();
+pages.retro.after = async args => (await synthMod()).afterRetro(args, synthCtx());
+let nbMod = null;
+pages.notebook = async args => { nbMod ||= await import('./notebook.js'); return (await nbMod.render(args, synthCtx())) ?? notFound(); };
+pages.notebook.after = args => nbMod?.after(args, synthCtx());
 let rxq = null; // { mode, list, i, score }
 pages.rxn = ([mode, id]) => {
   if (!RXN) return `<h1>⚗ Reactions</h1><p class="muted">Loading…</p>`;
@@ -1841,7 +1837,8 @@ pages.rxn = ([mode, id]) => {
     const topics = [...new Set(RXN.predict.map(x => x.ch))].sort((a, b) => a - b);
     return `<h1>⚗ Reactions</h1>${hySays('Starting material, reagents… what comes out? Then put whole routes together, one step at a time.', 'happy', 64)}
       <div class="grid"><a class="tile" href="#/rxn/predict"><b>🧪 Predict the product</b><small>${RXN.predict.length} problems. Draw the major product; it's checked by structure. ${pd} right on the first try.</small></a>
-        <a class="tile" href="#/rxn/synth"><b>🛠 Synthesis</b><small>${RXN.synth.length} routes, ${RXN.synth.reduce((n, x) => n + x.steps.length, 0)} steps. Pick the reagent for each step. ${sd} solved cleanly.</small></a></div>
+        <a class="tile" href="#/rxn/synth"><b>🛠 Synthesis</b><small>${RXN.synth.length} routes, ${RXN.synth.reduce((n, x) => n + x.steps.length, 0)} steps. Pick the reagent for each step. ${sd} solved cleanly.</small></a>
+        <a class="tile" href="#/studio"><b>🧭 Synthesis studio</b><small>Each route forward, backward and with its reasons; open retrosynthesis under a constraint; your synthesis notebook.</small></a></div>
       <div class="row">${deckDue('rxn', false)} ${deckDue('synth', false)}</div>
       <h2>Predict by topic</h2><div class="grid">${topics.map(t => { const xs = RXN.predict.filter(x => x.ch === t), ok = xs.filter(x => S.rxn?.[x.id]).length;
         return `<a class="tile" href="#/rxn/predict/${t}"><b>${t}. ${esc(chapter(t)?.title || '')}</b><small>${ok} / ${xs.length}</small><div class="bar"><i style="width:${(100 * ok / xs.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>
@@ -1886,6 +1883,8 @@ function describeItem(itemId) {
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); const w = NOTES.rankwhy?.[itemId.slice(4)];
     if (set) f.push(['rc:' + set.cat, `rankings: ${set.cat.toLowerCase()}`, 'rankcat']); if (w) f.push(['rw:' + w[0], `reasons: ${NOTES.factors[w[0]].split(':')[0].toLowerCase()}`, 'reason']);
     f.push(['deck:why', 'ranking reasons', 'deck']); return { features: f }; }
+  if (/^(sf|ss|sb|sr|ro):/.test(itemId)) { const [p, sid, k] = itemId.split(':'), x = RXN?.synth.find(s => s.id === sid);
+    if (x) topic(x.ch); f.push(['deck:' + p, { sf: 'synthesis: mechanism families', ss: 'synthesis: stereochemistry', sb: 'synthesis: working backward', sr: 'synthesis: reasons (self-graded)', ro: 'open retrosynthesis' }[p], 'deck']); return { features: f }; }
   if (itemId.startsWith('sug:')) { topic(24); f.push(['deck:sugar', 'sugars drill', 'deck']); return { features: f }; }
   if (itemId.startsWith('aa:')) { topic(25); f.push(['deck:amino', 'amino acids drill', 'deck']); return { features: f }; }
   if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
@@ -1907,6 +1906,9 @@ const cut = (t, n = 56) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 function itemLabel(itemId) {
   if (itemId.startsWith('name:')) return itemId.slice(5);
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? cut('Why? ' + set.q) : itemId; }
+  if (/^(sf|ss|sb|sr):/.test(itemId)) { const [p, sid, k] = itemId.split(':'), x = RXN?.synth.find(s => s.id === sid);
+    return cut(`${{ sf: 'Family', ss: 'Stereo', sb: 'Backward', sr: 'Reasons' }[p]}: ${x ? x.title : sid}${k ? `, step ${Number(k) + 1}` : ''}`); }
+  if (itemId.startsWith('ro:')) return 'Retrosynthesis: ' + itemId.slice(3);
   if (itemId.startsWith('sug:')) return 'Sugars: ' + itemId.slice(4).split(':')[0];
   if (itemId.startsWith('aa:')) return 'Amino acids: ' + itemId.slice(3).split(':')[0];
   if (itemId.startsWith('mo:')) return 'MO builder: ' + (MOSYS.find(x => x[0] === itemId.slice(3))?.[1] || itemId.slice(3));
@@ -1927,6 +1929,8 @@ function itemHref(itemId) {
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? '#/rank/' + encodeURIComponent(set.cat) : null; }
   if (itemId.startsWith('aro:')) return '#/aromatic';
   if (itemId.startsWith('rr:')) return '#/roles';
+  if (/^(sf|ss|sb|sr):/.test(itemId)) { const [p, sid] = itemId.split(':'); return `#/studio/${sid}/${p === 'sb' ? 'back' : p === 'sr' ? 'why' : 'fwd'}`; }
+  if (itemId.startsWith('ro:')) return '#/retro/' + itemId.slice(3);
   if (itemId.startsWith('sug:')) return '#/sugars';
   if (itemId.startsWith('aa:')) return '#/amino';
   if (itemId.startsWith('mo:')) return '#/mo';
@@ -1971,7 +1975,7 @@ let insMod = null;
 const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: '',
   family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', reagrole: 'Reagent roles', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
   kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis',
-    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles', sugar: 'Sugars drill', amino: 'Amino acids drill' },
+    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles', sugar: 'Sugars drill', amino: 'Amino acids drill', sfam: 'Synthesis: mechanism family', sst: 'Synthesis: stereochemistry', sback: 'Synthesis: backward', reason: 'Synthesis reasons (self-graded)', retro: 'Open retrosynthesis' },
   intro: 'What your mistakes have in common: topics, mechanism and reaction types, ranking categories, naming skills, time of day and more, from every answer you give (reviews, arrow pushing, rankings, reactions, naming, drawing and games).',
   examples: 'groups you miss more often than your mix of exercises predicts (elimination mechanisms, say, or one topic), reagents you mix up, the pairs you rank upside down',
   isItem: x => reagents.some(r => r.r === x), itemOf: x => reagents.some(r => r.r === x) ? reagentId(x) : null, compare: compareReagents, extras: insightsExtras, practice: practiceItems });
@@ -2006,7 +2010,8 @@ pages.insights.after = () => insMod?.after(insSite());
 const CHECKS = {
   Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
   Predict: 'Machine-checked: your drawing is compared by InChIKey with the stored product, and the product differs from the starting material. The chemistry itself has not been reviewed by a chemist.',
-  Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, and the wrong reagent choices differ from the right one. The chemistry itself has not been reviewed by a chemist.',
+  Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, the wrong reagent choices differ from the right one, every step has a mechanism family and a stereochemistry from fixed lists with wrong choices that differ from the answer, and backward decoys are never a real precursor of that product in any route. The families, stereochemistry, reasons and disconnections were written for this site and have not been reviewed by a chemist. Your own reasons are self-graded.',
+  Retrosynthesis: 'Machine-checked: every intermediate in the key has an InChIKey, every starting material meets the constraint, every route ends at the target and uses only the cards on offer. Your drawings are compared by InChIKey; a route not in our key is never marked wrong. The routes were written for this site and have not been reviewed by a chemist.',
   Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
   Name: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
   Draw: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
@@ -2053,7 +2058,7 @@ function issueLink(list) {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'],
+const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2062,7 +2067,7 @@ function finderItems(q) {
   for (const c of guide?.chapters || []) if (re.test(c.number + ' ' + c.title)) out.push(['#/ch/' + c.number, `${c.number}. ${c.title}`, 'topic']);
   for (const m of MECHS || []) if (re.test(m.title + ' ' + m.id)) out.push(['#/mech/' + m.id, m.title, 'mechanism']);
   for (const x of RXN?.predict || []) if (re.test(x.type + ' ' + x.sname + ' ' + x.reagents)) out.push([`#/rxn/predict/${x.id}`, `${x.type}: ${x.sname} + ${x.reagents}`, 'predict']);
-  for (const x of RXN?.synth || []) if (re.test(x.title)) out.push([`#/rxn/synth/${x.id}`, x.title, 'synthesis']);
+  for (const x of RXN?.synth || []) if (re.test(x.title)) out.push([`#/studio/${x.id}`, x.title, 'synthesis route']);
   for (const cat of [...new Set((RANKS || []).map(r => r.cat))]) if (re.test(cat)) out.push(['#/rank/' + encodeURIComponent(cat), 'Rank: ' + cat, 'ranking']);
   for (const r of reagents || []) if (re.test(r.r)) out.push(['#/search/' + encodeURIComponent(r.r.split(' (')[0]), r.r, 'reagent']);
   return out.slice(0, 12);
@@ -2097,11 +2102,11 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
-  if (['ch', 'mech', 'rank', 'rxn'].includes(name) && args[0] && args[1] !== 'watch') {
-    S.lastVisit = { h: location.hash, t: name === 'ch' ? `Topic ${args[0]}: ${titles.ch}` : name === 'rank' ? `Rank it: ${decodeURIComponent(args[0])}` : name === 'rxn' ? (args[0] === 'synth' ? 'Synthesis routes' : `Predict the product${args[1] ? ` · topic ${args[1]}` : ''}`) : titles[name], at: Date.now() }; save();
+  if (['ch', 'mech', 'rank', 'rxn', 'studio', 'retro'].includes(name) && args[0] && args[1] !== 'watch') {
+    S.lastVisit = { h: location.hash, t: name === 'ch' ? `Topic ${args[0]}: ${titles.ch}` : name === 'rank' ? `Rank it: ${decodeURIComponent(args[0])}` : name === 'rxn' ? (args[0] === 'synth' ? 'Synthesis routes' : `Predict the product${args[1] ? ` · topic ${args[1]}` : ''}`) : name === 'studio' ? `Route view: ${RXN?.synth.find(x => x.id === args[0])?.title || ''}` : name === 'retro' ? 'Open retrosynthesis' : titles[name], at: Date.now() }; save();
   }
   if (page.after) await page.after(args);
 }

@@ -1,9 +1,51 @@
 // What tests/browser.mjs checks on this site: the pages to open, and a simulated answer log for Insights.
 export const SITE_CHECKS = {
-  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks'],
+  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
   // Checked at a phone width (375 px) for sideways scrolling, and in every theme for errors.
-  narrow: ['#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21'],
+  narrow: ['#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
   themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about'] },
+  // Clicks through the synthesis studio, the notebook and open retrosynthesis; returns what went wrong.
+  interact: async page => {
+    const bad = [], go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    const text = sel => page.evaluate(s => document.querySelector(s)?.textContent || '', sel);
+    const click = (attr, val) => page.evaluate(([a, v]) => { const b = [...document.querySelectorAll(`[${a}]`)].find(x => x.getAttribute(a) === v); if (b) b.click(); return !!b; }, [attr, val]);
+    const [D, rx] = await page.evaluate(() => Promise.all(['data/synth.json', 'data/reactions.json'].map(u => fetch(u).then(r => r.json()))));
+    // Forward: reagent, family and stereochemistry at every step.
+    const x = rx.synth.find(s => s.id === 's_dibromo');
+    await go('#/studio/s_dibromo/fwd'); await page.waitForTimeout(300);
+    for (const [k, st] of x.steps.entries()) for (const v of [st.r, D.steps[x.id][k].f, D.steps[x.id][k].s]) { if (!await click('data-sy', v)) bad.push(`studio forward: no choice “${v}” at step ${k + 1}`); await page.waitForTimeout(60); }
+    if (!/Every reagent, family and stereochemistry right/.test(await text('#synfb'))) bad.push('studio forward: no clean finish: ' + (await text('#synfb')).slice(0, 120));
+    // Backward from the target.
+    await go('#/studio/s_dibromo/back');
+    for (let k = x.steps.length - 1; k >= 0; k--) { const want = k ? x.steps[k - 1].mname : x.sname; if (!await click('data-bk', want)) bad.push(`studio backward: no choice “${want}”`); await page.waitForTimeout(60); }
+    if (!/Back at the starting material/.test(await text('#bkfb'))) bad.push('studio backward: no finish');
+    // Why: reasons show after trying; the self-check logs a self-graded answer.
+    await go('#/studio/s_dibromo/why');
+    if (!/Why it works/.test(await text('#whysteps'))) bad.push('studio why: reasons hidden after trying the route');
+    await page.click('#selfcheck'); await page.$$eval('[data-pt]', bs => bs.forEach(b => { b.checked = true; })); await page.click('#selfgrade');
+    if (!/covered 5 of 5/.test(await text('#selfout'))) bad.push('studio why: self-check: ' + (await text('#selfout')).slice(0, 80));
+    // Notebook: save the route, make a review card, find it in the list and the progress file.
+    await page.click('#tonb'); await page.waitForTimeout(600);
+    if (!/^#\/notebook\/n/.test(await page.evaluate(() => location.hash))) bad.push('notebook: saving did not open the entry');
+    if (await page.inputValue('#nbtarget').catch(() => '') !== '1,3-dibromobenzene') bad.push('notebook: the target was not filled in');
+    await page.click('#nbcard'); if (!/Added to your cards/.test(await text('#nbsaved'))) bad.push('notebook: no review card');
+    const nb = await page.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-notebook'))?.entries?.length);
+    if (nb !== 1) bad.push('notebook: stored entries ' + nb);
+    await go('#/notebook'); if (!/1,3-dibromobenzene/.test(await text('#app'))) bad.push('notebook: the list does not show the entry');
+    // Open retrosynthesis: choose a start, then show the key (drawings can't be checked offline).
+    await go('#/retro/ro_hexanone3');
+    if (!await click('data-start', 'C#CCC')) bad.push('retro: no start button'); await page.waitForTimeout(400);
+    if (!await page.$('#rtcard')) bad.push('retro: no card list after choosing a start');
+    await page.click('#rtkey'); await page.waitForTimeout(400); if (!/Route 3/.test(await text('#app'))) bad.push('retro: the key does not list three routes');
+    // A phone-width screen: nothing wider than the window.
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const h of ['#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook']) {
+      await go(h); const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 380) bad.push(`${h} is ${w}px wide at 375px`);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    return bad;
+  },
   insightsText: ['Rankings put the wrong way round'],
   // Things to do on the new pages, with a real browser: make a study plan, start a mock exam, import a course map, build a molecule.
   flows: async (page, check) => {

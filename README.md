@@ -111,6 +111,16 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Accessibility:** arrow pushing from the keyboard (Tab to a lone pair or bond, Enter, Tab to the target, Enter; each spot is named and each arrow read out), text alternatives for every structure picture (name, formula in words and SMILES), right-or-wrong messages announced to screen readers, focus colors fixed in three themes, and an accessibility statement on About. The tests check WCAG AA contrast in all seven themes, keyboard arrow pushing, a 375 px screen on 21 pages, and every theme.
 - Not done yet: signal counts and R/S checks on the Molecules page (they need RDKit, planned with spectroscopy), spectra peak tables (no spectra yet), and implicit hydrogens on skeletal structures.
 
+## Features added (v11, sprint 7)
+
+- **Synthesis studio** (`#/studio`, `js/synth.js`, loaded on first use): every synthesis has a route view with three tabs.
+  - **Forward:** at each step, pick the reagent, name the mechanism family (one of 15) and give the stereochemistry (one of 7 outcomes, such as "syn addition" or "a new stereocenter, formed as a racemic mixture"). The quiz and review cards for syntheses now ask all three.
+  - **Backward:** start at the target and choose what each step was made from; then the disconnection is shown.
+  - **Why:** each step's reason and why a tempting wrong reagent fails, shown once the step has been tried. You then write your own reason and tick it off against the key's points (self-graded).
+- **Open retrosynthesis** (`#/retro`): 8 targets under a constraint (for example "starting materials of 4 carbons or fewer" or "start from toluene"). Pick a start, then add transformation cards from the reagent catalog and draw each intermediate. Each drawing is checked by InChIKey against the accepted routes (12 in all; several per target where they exist). A route that is not in the key is "not in our key", never wrong, and can be flagged.
+- **Synthesis notebook** (`#/notebook`, `js/notebook.js`): save a target, its disconnections, the route (reagent, product, mechanism family and mechanism per step) and a strategy note. Entries link to the matching mechanisms and reagents, download as Markdown, print, and can become review cards. They are stored in this browser under `hydride-seek-notebook` and travel in the progress file.
+- Data: `data/synth.json`, built by `tools/build_synth.py` (families, stereochemistry, reasons and disconnections for all 84 steps; the open retrosynthesis key with InChIKeys from PubChem). The tests check every step's choices, that backward decoys are never a real precursor, and that every open route ends at its target, uses offered cards and meets its constraint.
+
 ## Tests and publishing
 
 `tests/` runs on GitHub on every upload (`.github/workflows/check.yml`), and the site is published only if they pass. Open `tests/index.html` on a local server to run the same tests in a browser. Besides the code, they check the data: arrows land on real atoms and bonds, each step's arrows make the bonds the next picture shows, ranking values run in the answer's order, syntheses end at their target.
