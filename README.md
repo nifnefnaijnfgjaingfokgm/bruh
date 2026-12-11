@@ -59,3 +59,16 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Reactions** (`#/rxn`): 73 predict-the-product problems (draw the major product; it is checked by InChIKey) and 20 multi-step syntheses (43 steps, pick each reagent). Data in `data/reactions.json`, built by `tools/build_rxn.py`.
 - **Interactive reviews:** mechanism steps, ranking sets and reaction problems join the review schedule once tried, and are solved interactively during review with a suggested grade.
 - **Customize panel and phone header** (`js/prefs.js`): accent color, font, text size, spacing, top-bar behavior, animations, menu order, review keys, swipe grading, custom CSS and a settings file; three more themes.
+
+## Features added (v5)
+
+- **Insights** (`#/insights`): what your mistakes have in common, from an answer log kept in this browser (`js/log.js`, `js/insights.js`, `js/inspage.js`).
+- **Watch mode** for every mechanism (`#/mech/<id>/watch`): the arrows are drawn one at a time with a caption each, with pause, step, speed, larger captions, a text transcript and reduced motion. It asks you to try the mechanism first. Captions come from the arrows; a step's optional `say` list in `tools/build_mech.py` overrides one where needed.
+- **Today** on the home page: one suggested next step (due reviews, the top Insights weak spot, where you left off, the next topic, an untried mechanism).
+- **How content is checked:** every Flag link sits next to a note on what a machine checked for that kind of item (About → Accuracy). Flags record the page and your last answer, and can be sent as a prefilled GitHub issue.
+
+## Tests and publishing
+
+`tests/` runs on GitHub on every upload (`.github/workflows/check.yml`), and the site is published only if they pass. Open `tests/index.html` on a local server to run the same tests in a browser. Besides the code, they check the data: arrows land on real atoms and bonds, each step's arrows make the bonds the next picture shows, ranking values run in the answer's order, syntheses end at their target.
+
+Review history is keyed by card id, and most ids are hashes of a card's text. After rewording or removing a card, add its old id to `data/aliases.json` (new id, or `null` if retired) and run `python -I tools/snapshot_ids.py`; `tests/ids.test.js` fails until you do.

@@ -1,5 +1,6 @@
 [
 "./",
+"data/aliases.json",
 "data/fun.json",
 "data/mechanisms.json",
 "data/names.json",

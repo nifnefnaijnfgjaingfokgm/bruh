@@ -286,3 +286,15 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;padding:.05rem .4rem;
 .qmark span{display:grid;place-items:center;width:150px;height:150px;border:2px dashed var(--line);border-radius:10px;font-size:3rem;color:var(--muted)}
 .synsteps{padding-left:1.3rem}.synsteps li{margin:.5rem 0}.synsteps .reag{font-weight:600;display:block}.synsteps .later{color:var(--muted)}
 .choices button.wrong{border-color:var(--bad);color:var(--bad)}
+/* Watch mode: the newest arrow draws itself in, then its head appears. */
+svg.mech .arrow.shown{cursor:default}
+svg.mech .arrow.anim path:first-child{stroke-dasharray:1;stroke-dashoffset:1;animation:mdraw var(--adur,.9s) ease-in-out forwards}
+svg.mech .arrow.anim path:last-child{opacity:0;animation:mhead .15s var(--adur,.9s) forwards}
+@keyframes mdraw{to{stroke-dashoffset:0}}@keyframes mhead{to{opacity:1}}
+.still svg.mech .arrow.anim path:first-child{stroke-dashoffset:0}.still svg.mech .arrow.anim path:last-child{opacity:1}
+.mtabs{display:flex;gap:.3rem;margin:.2rem 0 .6rem}.mtabs .btn[aria-current]{background:var(--acc);color:var(--on-acc)}
+.mcap{min-height:3em;font-size:1.05rem}.mcap.big{font-size:1.25rem}
+.mplay{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.mtrans ol{margin:.3rem 0 .6rem 1.2rem}.mtrans li.on{font-weight:600}
+.today{display:grid;gap:.4rem}.today .go{font-size:1.05rem}.today ul{margin:.2rem 0 0 1.1rem;padding:0}
+.checknote{font-size:.8rem;color:var(--muted);cursor:help;border-bottom:1px dotted currentColor;margin-left:.6rem}

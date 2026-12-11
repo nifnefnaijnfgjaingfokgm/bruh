@@ -1,8 +1,9 @@
 // What tests/browser.mjs checks on this site: the pages to open, and a simulated answer log for Insights.
 export const SITE_CHECKS = {
-  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/rank', '#/rxn', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about'],
+  pages: ['#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/rank', '#/rxn', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about'],
   insightsText: ['Rankings put the wrong way round'],
   weakness: /acidity/i,
+  weakOn: ['#/', '#todayweak p'],
   // 900 answers over 8 days on the rankings and some reagents; the acidity rankings are missed far more often.
   seed: async () => {
     const { cardId } = await import(new URL('js/store.js', location.href).href); // from the page, wherever this runs

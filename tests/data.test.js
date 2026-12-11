@@ -35,3 +35,79 @@ test('data: names, reagents and topic questions', async () => {
   ok(p.every(x => x.length === 3 && topics.has(x[0]) && x[1] && x[2]), 'every practice question has a topic, a question and an answer');
   ok(n.every(x => x.skill && topics.has(x.ch)), 'every name has a skill and a topic');
 });
+
+// Steps whose next picture is deliberately redrawn (a different resonance form), so the bonds
+// the arrows make don't match it line for line. Each entry says why.
+const REDRAWN = { 'acylium 2': 'the product is drawn as its C≡O⁺ resonance form' };
+
+test('data: in each mechanism, the arrows of a step make and break the bonds the next step shows', async () => {
+  const m = await load('../data/mechanisms.json'), bad = [];
+  const key = (a, b) => [a, b].sort().join('-');
+  const bondsOf = s => { const d = {}; for (const [a, b, o = 1] of s.bonds) d[key(a, b)] = (d[key(a, b)] || 0) + o; return d; };
+  for (const x of m) x.steps.forEach((s, i) => {
+    const nxt = x.steps[i + 1];
+    if (!nxt || !s.arrows.length || REDRAWN[`${x.id} ${i + 1}`]) return;
+    // An arrow from a bond to an atom outside it, or from a lone pair into a bond the pair's atom isn't in,
+    // makes a bond to one of two atoms. Try every reading; the step passes if any one matches.
+    // Any accepted answer (the main one or an alternative) may be the one that matches the next picture.
+    const bump = (d, k, by) => { const e = { ...d }; e[k] = (e[k] || 0) + by; return e; };
+    const readings = arrows => { let options = [bondsOf(s)];
+    for (const [f, t] of arrows) {
+      const next = [];
+      for (const d of options) {
+        if (f.startsWith('lp:')) {
+          const a = f.slice(3);
+          if (!t.startsWith('b:')) next.push(bump(d, key(a, t), 1));
+          else { const [p, q] = t.slice(2).split('-'); if (a === p || a === q) next.push(bump(d, key(p, q), 1)); else next.push(bump(d, key(a, p), 1), bump(d, key(a, q), 1)); }
+        } else {
+          const [p, q] = f.slice(2).split('-'), base = bump(d, key(p, q), -1);
+          if (t.startsWith('b:')) { const [r, u] = t.slice(2).split('-'); next.push(bump(base, key(r, u), 1)); }
+          else if (t === p || t === q) next.push(base);
+          else next.push(bump(base, key(p, t), 1), bump(base, key(q, t), 1));
+        }
+      }
+      options = next;
+    }
+    return options; };
+    const options = [s.arrows, ...(s.alts || [])].flatMap(readings);
+    const common = new Set(nxt.atoms.map(a => a.id).filter(id => s.atoms.some(b => b.id === id)));
+    const within = d => Object.fromEntries(Object.entries(d).filter(([k, v]) => v > 0 && k.split('-').every(id => common.has(id))));
+    const want = JSON.stringify(Object.entries(within(bondsOf(nxt))).sort());
+    if (!options.some(d => JSON.stringify(Object.entries(within(d)).sort()) === want)) bad.push(`${x.id} step ${i + 1}`);
+  });
+  eq(bad, []);
+});
+
+test('data: where a ranking shows numbers, they run in the order of the answer', async () => {
+  const r = await load('../data/rankings.json'), bad = [];
+  // The first number in a value that stands on its own ("pKa ≈ 4.8", "C1: +3", "≈ 10⁻⁵ %"), not part of a name like SN2 or C1.
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const num = v => {
+    const m = String(v).replace(/−/g, '-').match(/(?:^|[\s≈:(~])([+-]?\d+(?:\.\d+)?)([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/);
+    if (!m) return null;
+    if (!m[2]) return Number(m[1]);
+    const e = Number([...m[2]].filter(c => SUP.includes(c)).map(c => SUP.indexOf(c)).join(''));
+    return Number(m[1]) ** (m[2][0] === '⁻' ? -e : e);
+  };
+  // Sets where the numbers shown are context, not the order itself; the "why" explains the difference.
+  const NOT_BY_VALUE = {
+    leavingg2: 'tosylate leaves faster than chloride although HCl is the stronger acid',
+    leavingg3: 'hydroxide and methoxide are about equally bad leaving groups',
+  };
+  for (const x of r) {
+    if (NOT_BY_VALUE[x.id]) continue;
+    const v = x.items.map(i => num(i[1]));
+    if (v.some(n => n === null)) continue;
+    const up = v.every((n, i) => !i || n > v[i - 1]), down = v.every((n, i) => !i || n < v[i - 1]);
+    if (!up && !down) bad.push(`${x.id}: ${v.join(', ')} is not in order`);
+    // "Most acidic first" with pKa values must go up: a lower pKa is a stronger acid.
+    if (/^most acidic/i.test(x.q) && x.items.every(i => /pKa/.test(i[1])) && !up) bad.push(`${x.id}: pKa should rise down the list`);
+  }
+  eq(bad, []);
+});
+
+test('data: a synthesis ends at its target, and no product is its own starting material', async () => {
+  const rx = await load('../data/reactions.json');
+  eq(rx.synth.filter(x => x.steps.at(-1).mid !== x.target).map(x => x.id), [], 'syntheses whose last step is not the target');
+  eq(rx.predict.filter(x => x.keys.some(k => k.slice(0, 14) === x.startKey.slice(0, 14))).map(x => x.id), [], 'products equal to their starting material');
+});

@@ -5,7 +5,7 @@ import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, preview, isDu
 import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
-import { createMech } from './mech.js';
+import { createMech, describeArrow } from './mech.js';
 import { createPrefs } from './prefs.js';
 const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (home page)']] });
 
@@ -108,12 +108,19 @@ const loadData = () => Promise.all([
   fetch('data/fun.json').then(r => r.json()),
   fetch('data/mechanisms.json').then(r => r.json()),
   fetch('data/rankings.json').then(r => r.json()),
-  fetch('data/reactions.json').then(r => r.json())
-]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn]) => {
+  fetch('data/reactions.json').then(r => r.json()),
+  fetch('data/aliases.json').then(r => r.json()).catch(() => ({}))
+]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al]) => {
   fun = fn; MECHS = mx; RANKS = rx; RXN = rn;
   guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
-  reagents = rg; names = nm; buildCards();
+  reagents = rg; names = nm; buildCards(); moveAliased(al);
 });
+// A reworded card gets a new id; data/aliases.json says where each old id went, so its history follows.
+function moveAliased(al) {
+  let n = 0;
+  for (const [from, to] of Object.entries(al)) if (S.cards[from] && to && !S.cards[to]) { S.cards[to] = S.cards[from]; delete S.cards[from]; n++; }
+  if (n) save();
+}
 const chapter = n => guide.chapters.find(c => c.number === n);
 const dueCards = () => cards.filter(c => isDue(c.id));
 function updateDue() { const n = dueCards().length, el = $('#due'); el.hidden = !n; el.textContent = n; }
@@ -121,6 +128,45 @@ function updateDue() { const n = dueCards().length, el = $('#due'); el.hidden = 
 // ---- pages ----
 const pages = {};
 
+// ---- Today: one suggested next step, then the rest of what's waiting ----
+// Order: due reviews, the top Insights weak spot (filled in after the page shows), where you left off,
+// the next unread topic, a mechanism you haven't tried, new cards.
+function reviewMinutes(n) {
+  // Your median review time from the answer log (plus a few seconds to grade); 12 s a card until there are 20 timed reviews.
+  const ms = Log.all().filter(e => e[2].length === 1 && e[4] > 0).slice(-300).map(e => e[4]).sort((a, b) => a - b);
+  const per = ms.length >= 20 ? Math.min(60, ms[ms.length >> 1] / 1000 + 4) : 12;
+  return Math.max(1, Math.round(n * per / 60));
+}
+function todayHTML(due, left) {
+  const items = [];
+  if (due) items.push([`#/review`, `Review ${due} due card${due > 1 ? 's' : ''}`, `about ${reviewMinutes(due)} min`]);
+  const lv = S.lastVisit, [lname, larg] = (lv?.h || '').replace(/^#\//, '').split('/');
+  const lvOpen = lv && Date.now() - lv.at < 14 * 864e5 && !(lname === 'ch' && S.read[larg]) && !(lname === 'mech' && mechDone(larg));
+  if (lvOpen) items.push([lv.h, `Continue: ${lv.t}`, 'where you left off']);
+  const unread = guide.chapters.find(c => !S.read[c.number]);
+  if (unread) items.push([`#/ch/${unread.number}`, `Read topic ${unread.number}: ${unread.title}`, unread.objective || '']);
+  const untried = MECHS?.find(m => !mechTried(m));
+  if (untried) items.push([`#/mech/${untried.id}`, `Push arrows: ${untried.title}`, 'a mechanism you haven\'t tried']);
+  if (!due && left) items.push(['#/review', `Learn new cards`, `${left} left today`]);
+  if (!items.length) items.push(['#/play/daily', 'Today\'s daily challenge', 'five questions, about three minutes']);
+  const [go, ...rest] = items;
+  return `<div class="today" aria-label="Today">
+    <a class="btn pri go" href="${go[0]}">${esc(go[1])}</a>${go[2] ? `<span class="muted ins-small">${esc(go[2])}</span>` : ''}
+    <div id="todayweak"></div>
+    ${rest.length ? `<ul>${rest.slice(0, 3).map(([h, t, sub]) => `<li><a href="${h}">${esc(t)}</a>${sub ? ` <span class="muted ins-small">· ${esc(sub)}</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+}
+// The strongest Insights pattern, if the log is big enough for one. Loaded after the page shows.
+async function todayWeakSpot() {
+  const host = $('#todayweak'); if (!host) return;
+  const I = await import('./insights.js');
+  const answers = I.prepare(Log.all(), Log.wrong);
+  if (!I.readiness(answers).ready) return;
+  const top = I.patterns(answers, describeItem).filter(t => t.sig && t.z > 0 && !t.overlap && t.family !== 'time' && t.family !== 'session')
+    .sort((a, b) => a.p - b.p)[0];
+  if (!top || !$('#todayweak')) return;
+  host.innerHTML = `<p>🎯 Weak spot: <b>${esc(top.label[0].toUpperCase() + top.label.slice(1))}</b>, missed ${top.wrong} of ${top.n} (${top.ratio.toFixed(1)}× expected). <button class="link" id="todayprac">Review these</button> · <a href="#/insights">Insights</a></p>`;
+  $('#todayprac').onclick = e => { if (!practiceItems(top.missed)) e.target.replaceWith(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'None of these are in your reviews yet.' })); };
+}
 pages[''] = () => {
   const read = guide.chapters.filter(c => S.read[c.number]).length;
   const learned = cards.filter(c => isLearned(S.cards[c.id])).length;
@@ -135,8 +181,8 @@ pages[''] = () => {
     <h1>Hydride &amp; Seek</h1>
     <p>Organic chemistry, one electron pair at a time. Read a topic, push arrows through mechanisms, review with spaced repetition, and turn any molecule around in 3D.</p>
     <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
-    <div class="row"><a class="btn pri" href="#/review">${due ? `Review ${due} due card${due > 1 ? 's' : ''}` : left ? 'Learn new cards' : 'Review'}</a>
-    <a class="btn" href="#/play">Play</a><a class="btn" href="#/draw">Draw</a><a class="btn" href="#/name">Name</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
+    ${todayHTML(due, left)}
+    <div class="row"><a class="btn" href="#/play">Play</a><a class="btn" href="#/draw">Draw</a><a class="btn" href="#/name">Name</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
     <div class="home-row">
       <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span><img src="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(mName)}/PNG?image_size=160x160" alt="Structure of ${esc(mName)}" width="120" height="120" loading="lazy"><b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
       <div class="card">${hySays(esc(hyTip()), 'happy', 56)}
@@ -147,6 +193,7 @@ pages[''] = () => {
     <div id="sres"></div>` + mods;
 };
 pages[''].after = () => {
+  todayWeakSpot();
   $('#sf').onsubmit = e => { e.preventDefault(); const q = $('#sq').value.trim(); if (q) location.hash = '#/search/' + encodeURIComponent(q); };
 };
 
@@ -537,10 +584,13 @@ pages.about = () => `<h1>About Hydride &amp; Seek</h1>
     <div class="row" style="margin-top:.4rem"><label>Topic <select id="ownch"><option value="0">none</option>${guide.chapters.map(c => `<option value="${c.number}">${c.number}. ${esc(c.title)}</option>`).join('')}</select></label><button class="pri">Add card</button></div></form>
   <details><summary>Paste many cards</summary><textarea id="bulk" placeholder="What does PCC do? | 1° alcohol → aldehyde | 12" style="min-height:8rem"></textarea><button id="bulkgo" style="margin-top:.4rem">Add these cards</button> <span id="bulkmsg" class="muted"></span></details>
   ${S.own.length ? `<p class="muted">${S.own.length} card${S.own.length > 1 ? 's' : ''} of your own. <a href="#/review/deck/own">Review them</a> · <button class="link" id="ownclear">Delete my cards</button></p>` : ''}
-  <h2>Accuracy</h2>
-  <p>The content was written for this site and checked against standard references, but no chemist has reviewed it yet. If something looks wrong, use a <b>Flag</b> button. Flags stay in this browser; copy them below to send in.</p>
-  <div id="flags">${S.flags.length ? `<ol>${S.flags.map(f => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span></li>`).join('')}</ol>
-    <div class="row"><button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
+  <h2 id="checks">Accuracy and how content is checked</h2>
+  <p>The content was written for this site from standard organic chemistry, but <b>no chemist has reviewed it yet</b>. What a machine checks when the content is built, and again on every upload before the site changes:</p>
+  <ul>${Object.entries({ 'Arrow pushing': CHECKS.Mechanism, 'Predict the product': CHECKS.Predict, Syntheses: CHECKS.Synthesis, Rankings: CHECKS.Ranking, 'Naming and drawing': CHECKS.Name, 'Topic questions and cards': CHECKS.Card }).map(([k, v]) => `<li><b>${k}.</b> ${esc(v.replace(/^Machine-checked: /, ''))}</li>`).join('')}</ul>
+  <p>Known limits: stereochemistry is not checked in most product problems (each one says so); pKa and bond energies are rounded textbook values; only the major product is accepted unless a problem lists alternatives.</p>
+  <p>If something looks wrong, use a <b>Flag a mistake</b> link. Flags stay in this browser until you send them: copy them, or open a GitHub issue with them filled in (you see it before anything is sent, and need a GitHub account).</p>
+  <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
+    <div class="row"><button id="copyflags">Copy flags</button>${S.flags.length > 1 ? `<a class="btn" href="${esc(issueLink(S.flags))}" target="_blank" rel="noopener">Report all on GitHub</a>` : ''}<button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account. Moving to another device: export here, then import there.</p>
   <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
@@ -553,7 +603,8 @@ pages.about = () => `<h1>About Hydride &amp; Seek</h1>
   <li>Name parsing and the naming drill's checks: <a href="https://www.ebi.ac.uk/opsin/" target="_blank" rel="noopener">OPSIN</a> (MIT), Lowe et al., <i>J. Chem. Inf. Model.</i> 2011.</li>
   <li>3D models for structures PubChem doesn't have: <a href="https://cactus.nci.nih.gov/chemical/structure" target="_blank" rel="noopener">NCI/CADD Chemical Identifier Resolver</a>.</li>
   <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li></ul>`;
-pages.about.after = () => {
+pages.about.after = ([part]) => {
+  if (part === 'checks') document.getElementById('checks')?.scrollIntoView();
   prefs.bindPanel(show, TKEY);
   app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   const num = (el, lo, hi, key) => el.onchange = e => { S[key] = Math.max(lo, Math.min(hi, Number(e.target.value) || lo)); save(); updateDue(); };
@@ -570,7 +621,7 @@ pages.about.after = () => {
   };
   const oc = $('#ownclear'); if (oc) oc.onclick = e => { if (e.target.dataset.sure) { S.own = []; save(); buildCards(); show(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to delete them'; } };
   const copy = $('#copyflags');
-  if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(f => `${f.where}${f.note ? ': ' + f.note : ''} (${f.at})`).join('\n')).then(() => copy.textContent = 'Copied');
+  if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(flagText).join('\n')).then(() => copy.textContent = 'Copied');
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = () => {
     const a = document.createElement('a');
@@ -978,8 +1029,83 @@ function scheduleFirst(id, g) { if (S.cards[id]?.reps) return; grade(id, g); upd
 const mechDone = id => !!S.mech?.[id];
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
-pages.mech = ([id]) => {
+const mechTried = m => !!S.mech?.[m.id] || m.steps.some((_, i) => S.cards[mechCardId(m.id, i)]);
+const mechTabs = (m, mode) => `<nav class="mtabs" aria-label="Mode"><a class="btn" href="#/mech/${m.id}"${mode === 'try' ? ' aria-current="page"' : ''}>✍ Try it</a><a class="btn" href="#/mech/${m.id}/watch"${mode === 'watch' ? ' aria-current="page"' : ''}>▶ Watch it</a></nav>`;
+
+// ---- Watch mode: the answer's arrows drawn one at a time, each with a caption ----
+// A step plays as: the starting picture, then each arrow in turn, then what the step made (its explanation).
+let mw = null; // { m, i, a, playing, speed, big, anyway }
+const watchPhases = st => st.arrows.length ? st.arrows.length + 2 : 1;
+const arrowSay = (st, k) => st.say?.[k] || describeArrow(st, st.arrows[k]);
+function watchCaption(m, i, a) {
+  const st = m.steps[i], n = st.arrows.length;
+  if (!n) return `<b>Result.</b> ${esc(m.summary)}`;
+  if (a === 0) return `<b>Step ${i + 1} of ${m.steps.length - (m.steps.at(-1).arrows.length ? 0 : 1)}.</b> ${n} arrow${n > 1 ? 's' : ''} to come.${st.conditions ? ' ' + esc(st.conditions) : ''}`;
+  if (a <= n) return `<span class="tag">Arrow ${a} of ${n}</span> ${esc(arrowSay(st, a - 1))}`;
+  return `<b>What this step made.</b> ${esc(st.after)}`;
+}
+function watchHTML(m) {
+  if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', anyway: false };
+  if (!mechTried(m) && !mw.anyway) return `<div class="card">${hySays('Try it first? Working out the arrows yourself, even wrongly, makes the answer stick far better than watching it cold.', 'peek', 64)}
+    <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Watch anyway</button></div></div>`;
+  const speeds = [0.5, 0.75, 1, 1.5, 2];
+  return `<div class="steps" id="wsteps"></div>
+    <div class="card mechcard"><p class="mcap${mw.big ? ' big' : ''}" id="wcap" aria-live="polite"></p><div id="mech"></div>
+      <div class="mplay" role="group" aria-label="Playback">
+        <button id="wprevs" title="Previous step" aria-label="Previous step">⏮</button><button id="wprev" title="Back one (←)" aria-label="Back one">◀</button>
+        <button class="pri" id="wplay" title="Play or pause (space)"></button>
+        <button id="wnext" title="Forward one (→)" aria-label="Forward one">▶</button><button id="wnexts" title="Next step" aria-label="Next step">⏭</button>
+        <label>Speed <select id="wspeed">${speeds.map(v => `<option value="${v}"${v === mw.speed ? ' selected' : ''}>${v}×</option>`).join('')}</select></label>
+        <label><input type="checkbox" id="wbig"${mw.big ? ' checked' : ''}> Larger captions</label></div>
+      <details class="mtrans"><summary>Every arrow, in words</summary><div id="wtrans"></div></details>
+      <div class="row">${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}<a class="btn" href="#/mech/${m.id}">Try it yourself</a>${flagButton('Mechanism ' + m.id + ' (watch)')}</div></div>`;
+}
+let wTimer = null;
+function watchAfter(m) {
+  clearTimeout(wTimer);
+  const any = $('#wanyway'); if (any) { any.onclick = () => { mw.anyway = true; show(); }; return; }
+  const total = m.steps.length;
+  const paint = animate => {
+    const st = m.steps[mw.i], n = st.arrows.length;
+    const shown = !n ? 0 : Math.min(mw.a, n);
+    createMech($('#mech'), st, { interactive: false, shown, animate: animate && mw.a >= 1 && mw.a <= n, label: `Mechanism step ${mw.i + 1}: ${n ? shown + ' of ' + n + ' arrows shown' : 'result'}` });
+    $('#mech svg').style.setProperty('--adur', (0.9 / mw.speed) + 's');
+    $('#wcap').innerHTML = watchCaption(m, mw.i, mw.a);
+    $('#wsteps').innerHTML = m.steps.map((_, k) => `<span class="${k < mw.i ? 'done' : k === mw.i ? 'on' : ''}"></span>`).join('');
+    $('#wplay').textContent = mw.playing ? '⏸ Pause' : atEnd() ? '↺ Replay' : '▶ Play';
+    $('#wtrans').innerHTML = m.steps.map((s, k) => `<p><b>Step ${k + 1}.</b> ${s.arrows.length ? '' : esc(m.summary)}</p>${s.arrows.length ? `<ol>${s.arrows.map((_, j) => `<li class="${k === mw.i && j === mw.a - 1 ? 'on' : ''}">${esc(arrowSay(s, j))}</li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('');
+  };
+  const atEnd = () => mw.i === total - 1 && mw.a >= watchPhases(m.steps[mw.i]) - 1;
+  const forward = () => { if (mw.a < watchPhases(m.steps[mw.i]) - 1) mw.a++; else if (mw.i < total - 1) { mw.i++; mw.a = 0; } else return false; return true; };
+  const back = () => { if (mw.a > 0) mw.a--; else if (mw.i > 0) { mw.i--; mw.a = watchPhases(m.steps[mw.i]) - 1; } };
+  // How long each phase stays up before playback moves on.
+  const dwell = () => { const st = m.steps[mw.i], n = st.arrows.length; return (!n ? 3500 : mw.a === 0 ? 1600 : mw.a <= n ? 2600 : 4200) / mw.speed; };
+  const tick = () => { if (!mw.playing) return; if (!forward()) { mw.playing = false; paint(false); return; } paint(true); wTimer = setTimeout(tick, dwell()); };
+  const stop = () => { mw.playing = false; clearTimeout(wTimer); };
+  const play = () => { if (mw.playing) { stop(); paint(false); return; } if (atEnd()) { mw.i = 0; mw.a = 0; } mw.playing = true; paint(false); wTimer = setTimeout(tick, dwell()); };
+  $('#wplay').onclick = play;
+  $('#wnext').onclick = () => { stop(); forward(); paint(true); };
+  $('#wprev').onclick = () => { stop(); back(); paint(false); };
+  $('#wnexts').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } paint(false); };
+  $('#wprevs').onclick = () => { stop(); if (mw.a === 0 && mw.i > 0) mw.i--; mw.a = 0; paint(false); };
+  $('#wspeed').onchange = e => { mw.speed = Number(e.target.value); localStorage.setItem('hs-wspeed', mw.speed); };
+  $('#wbig').onchange = e => { mw.big = e.target.checked; localStorage.setItem('hs-wbig', mw.big ? '1' : '0'); $('#wcap').classList.toggle('big', mw.big); };
+  keyHandler = e => {
+    if (e.target.closest?.('input,select,textarea')) return;
+    if (e.key === ' ') { e.preventDefault(); play(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); $('#wnext').click(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); $('#wprev').click(); }
+  };
+  paint(false);
+}
+addEventListener('hashchange', () => { clearTimeout(wTimer); if (mw) mw.playing = false; });
+
+pages.mech = ([id, mode]) => {
   if (!MECHS) return `<h1>⤵ Arrow pushing</h1><p class="muted">Loading mechanisms…</p>`;
+  if (id && mode === 'watch') {
+    const m = MECHS.find(x => x.id === id); if (!m) return notFound();
+    return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>${mechTabs(m, 'watch')}${watchHTML(m)}`;
+  }
   if (!id) {
     const kinds = [...new Set(MECHS.map(m => m.kind))];
     const done = MECHS.filter(m => mechDone(m.id)).length;
@@ -998,18 +1124,19 @@ pages.mech = ([id]) => {
   if (mcur?.m !== m) mcur = { m, i: 0, revealed: false };
   const st = m.steps[mcur.i], last = mcur.i === m.steps.length - 1, idx = MECHS.indexOf(m), next = MECHS[idx + 1];
   const nArrows = st.arrows.length;
-  return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>
+  return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>${mechTabs(m, 'try')}
     <div class="steps">${m.steps.map((_, k) => `<span class="${k < mcur.i ? 'done' : k === mcur.i ? 'on' : ''}"></span>`).join('')}</div>
     <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${nArrows} arrow${nArrows > 1 ? 's' : ''}</span>` : ''}</p>
       <div id="mech"></div>
       ${nArrows ? `<div class="row"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`
       : `<p class="ok">🎉 ${esc(m.summary)}</p>${hySays(mcur.revealed ? 'Try it again without peeking. Arrows stick better the second time.' : 'Nice pushing. Every mechanism is just these same few moves in a new order.', mcur.revealed ? 'happy' : 'wow', 56)}
-         <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
+         <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech/${m.id}/watch">▶ Watch it</a><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
     </div>`;
 };
-pages.mech.after = async ([id]) => {
+pages.mech.after = async ([id, mode]) => {
   if (!MECHS) { MECHS = await getJSON('data/mechanisms.json'); show(); return; }
+  if (id && mode === 'watch') { const m = MECHS.find(x => x.id === id); if (m) watchAfter(m); return; }
   if (!id || !mcur) return;
   const m = mcur.m, st = m.steps[mcur.i];
   const fb = $('#mfb');
@@ -1294,17 +1421,49 @@ const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, hre
 pages.insights = async ([p]) => { insMod ||= await import('./inspage.js'); return insMod.render(insSite(), p); };
 pages.insights.after = () => insMod?.after(insSite());
 
-// ---- flags ----
-function flagButton(where) { return `<span class="flagwrap"><button class="link" data-flag="${esc(where)}">Flag a mistake</button></span>`; }
+// ---- flags and how content is checked ----
+// No chemist has reviewed the content, so each item says what a machine did check, and flags carry
+// enough (the page, your last answer) for a fix. Flags stay here until copied or reported on GitHub.
+const CHECKS = {
+  Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
+  Predict: 'Machine-checked: your drawing is compared by InChIKey with the stored product, and the product differs from the starting material. The chemistry itself has not been reviewed by a chemist.',
+  Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, and the wrong reagent choices differ from the right one. The chemistry itself has not been reviewed by a chemist.',
+  Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
+  Name: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
+  Draw: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
+  Card: 'Written for this site. Text answers can\'t be machine-checked, and no chemist has reviewed them yet.',
+  Topic: 'Written for this site. No chemist has reviewed it yet.',
+};
+const checkKind = where => Object.keys(CHECKS).find(k => where.startsWith(k)) || 'Card';
+const flagged = where => S.flags.find(f => f.where === where.slice(0, 160));
+function flagButton(where) {
+  const f = flagged(where), k = checkKind(where);
+  return `<span class="flagwrap">${f ? `<span class="muted">You flagged this (${esc(f.at)}).</span>` : `<button class="link" data-flag="${esc(where)}">Flag a mistake</button>`}<a class="checknote" href="#/about/checks" title="${esc(CHECKS[k])}">How this is checked</a></span>`;
+}
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-flag]'); if (!b) return;
   const w = b.closest('.flagwrap');
   w.innerHTML = `<input type="text" placeholder="What looks wrong? (optional)" style="width:16rem"> <button class="link">Save flag</button>`;
   const inp = w.querySelector('input'); inp.focus();
-  const done = () => { S.flags.push({ where: b.dataset.flag.slice(0, 160), note: inp.value.trim().slice(0, 300), at: new Date().toLocaleDateString('en-CA') }); save(); w.innerHTML = '<span class="muted">Flagged, thanks.</span>'; };
+  const done = () => {
+    // Your last answer, if it was in the last 15 minutes: it often shows what the item got wrong.
+    const last = Log.all().at(-1), recent = last && Date.now() - last[0] < 15 * 6e4;
+    S.flags.push({ where: b.dataset.flag.slice(0, 160), note: inp.value.trim().slice(0, 300), at: new Date().toLocaleDateString('en-CA'), page: location.hash.slice(0, 120),
+      ...(recent && (last[5] != null || last[6] != null) ? { given: String(last[5] ?? '').slice(0, 200), want: String(last[6] ?? '').slice(0, 200) } : {}) });
+    save(); w.innerHTML = '<span class="muted">Flagged, thanks. Send it in from <a href="#/about/checks">About</a>.</span>';
+  };
   w.querySelector('button').onclick = done;
   inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); done(); } };
 });
+const flagText = f => `${f.where}${f.note ? ': ' + f.note : ''} (${f.at}${f.page ? ', ' + f.page : ''})${f.given != null ? `\n  answered: ${f.given}\n  expected: ${f.want}` : ''}`;
+// A prefilled GitHub issue. Nothing is sent until the learner presses Submit there.
+const REPO = 'https://github.com/nifnefnaijnfgjaingfokgm/bruh';
+function issueLink(list) {
+  const title = list.length === 1 ? `Content: ${list[0].where}`.slice(0, 120) : `Content: ${list.length} flagged items`;
+  let body = 'Flagged in Hydride & Seek:\n\n' + list.map(f => '- ' + flagText(f)).join('\n');
+  if (body.length > 6000) body = body.slice(0, 6000) + '\n…(more in the copied list)';
+  return `${REPO}/issues/new?title=${encodeURIComponent(title)}&labels=content&body=${encodeURIComponent(body)}`;
+}
 
 // ---- router ----
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
@@ -1320,6 +1479,10 @@ async function show() {
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Hydride & Seek';
+  // Where you left off, for Today's "Continue".
+  if (['ch', 'mech', 'rank', 'rxn'].includes(name) && args[0] && args[1] !== 'watch') {
+    S.lastVisit = { h: location.hash, t: name === 'ch' ? `Topic ${args[0]}: ${titles.ch}` : name === 'rank' ? `Rank it: ${decodeURIComponent(args[0])}` : name === 'rxn' ? (args[0] === 'synth' ? 'Synthesis routes' : `Predict the product${args[1] ? ` · topic ${args[1]}` : ''}`) : titles[name], at: Date.now() }; save();
+  }
   if (page.after) await page.after(args);
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; if (!location.hash.startsWith('#/play/isomers')) iso = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });

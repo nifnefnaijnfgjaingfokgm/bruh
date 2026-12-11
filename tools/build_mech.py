@@ -10,9 +10,12 @@ def A(i, t, x, y, lp=0, c=None):
     if c: d['c'] = c
     return d
 
-def step(note, atoms, bonds, arrows=(), after='', alts=None):
+def step(note, atoms, bonds, arrows=(), after='', alts=None, say=None):
+    """say: optional captions for Watch mode, one per arrow (None keeps the generated caption).
+    Use it where the generated one would be unclear, e.g. two atoms with the same label."""
     d = {'note': note, 'atoms': atoms, 'bonds': [list(b) for b in bonds], 'arrows': [list(a) for a in arrows], 'after': after}
     if alts: d['alts'] = [[list(a) for a in s] for s in alts]
+    if say: assert len(say) == len(arrows); d['say'] = list(say)
     return d
 
 def methyls(c, pts, pre='M'):
@@ -326,7 +329,10 @@ mech('decarboxylation', 'Decarboxylating a β-keto acid', 21, 'Pericyclic', [
     [('Me', 'Ck'), ('Ck', 'Ok', 2), ('Ck', 'Ca'), ('Ca', 'Cc'), ('Cc', 'Oc', 2), ('Cc', 'Oh'), ('Oh', 'H')],
     [('b:Ck-Ok', 'H'), ('b:Oh-H', 'b:Cc-Oh'), ('b:Ca-Cc', 'b:Ca-Ck')],
     'The ketone oxygen takes the acid proton, the O–H electrons become a C=O of CO₂, and the C–C bond electrons become the enol C=C.',
-    alts=[[('lp:Ok', 'H'), ('b:Oh-H', 'b:Cc-Oh'), ('b:Ca-Cc', 'b:Ca-Ck'), ('b:Ck-Ok', 'Ok')]]),
+    alts=[[('lp:Ok', 'H'), ('b:Oh-H', 'b:Cc-Oh'), ('b:Ca-Cc', 'b:Ca-Ck'), ('b:Ck-Ok', 'Ok')]],
+    say=['The ketone C=O π electrons reach across the ring to take the acid proton.',
+         'The O–H electrons fall back between carbon and oxygen, becoming a C=O of the leaving CO₂.',
+         'The C–C bond to the carboxyl carbon breaks; its electrons become the enol C=C.']),
   step('Products: an enol (it tautomerizes to acetone) and CO₂.',
     [A('Me', 'H₃C', 50, 160), A('Ck', 'C', 110, 125), A('Ok', 'OH', 140, 62, 2), A('Ca', 'CH₂', 195, 165), A('Cc', 'C', 330, 120), A('Oc', 'O', 390, 120, 2), A('Oh', 'O', 270, 120, 2)],
     [('Me', 'Ck'), ('Ck', 'Ok'), ('Ck', 'Ca', 2), ('Cc', 'Oc', 2), ('Cc', 'Oh', 2)])

@@ -7,7 +7,8 @@ const bkey = (a, b) => 'b:' + [a, b].sort().join('-');
 const norm = s => s.startsWith('b:') ? bkey(...s.slice(2).split('-')) : s;
 export const arrowKey = ([f, t]) => norm(f) + '>' + norm(t);
 
-export function createMech(host, step, { onSolved = () => {}, interactive = true } = {}) {
+// Watch mode passes shown (how many of the answer's arrows to draw) and animate (draw the last one in).
+export function createMech(host, step, { onSolved = () => {}, interactive = true, shown = null, animate = false, label = '' } = {}) {
   const W = step.w || 520, H = step.h || 240;
   const atoms = Object.fromEntries(step.atoms.map(a => [a.id, a]));
   const bonds = step.bonds.map(([a, b, o = 1, style]) => ({ a, b, o, style, k: bkey(a, b) }));
@@ -63,10 +64,10 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     const bend = Math.min(60, 18 + len * 0.3), qx = mx + nx * bend, qy = my + ny * bend;
     const ang = Math.atan2(p1.y - qy, p1.x - qx), h = 9;
     const head = `M${p1.x} ${p1.y}L${p1.x - h * Math.cos(ang - 0.45)} ${p1.y - h * Math.sin(ang - 0.45)}L${p1.x - h * Math.cos(ang + 0.45)} ${p1.y - h * Math.sin(ang + 0.45)}Z`;
-    return `<g class="arrow ${cls}"><path d="M${p0.x} ${p0.y}Q${qx} ${qy} ${p1.x} ${p1.y}" fill="none" stroke-width="2.4"/><path d="${head}"/></g>`;
+    return `<g class="arrow ${cls}"><path d="M${p0.x} ${p0.y}Q${qx} ${qy} ${p1.x} ${p1.y}" fill="none" stroke-width="2.4" pathLength="1"/><path d="${head}"/></g>`;
   }
 
-  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mechanism step: drag from lone pairs or bonds to draw arrows"></svg>`;
+  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label || (interactive ? 'Mechanism step: drag from lone pairs or bonds to draw arrows' : 'Mechanism step')}"></svg>`;
   const svg = host.querySelector('svg');
   function draw(preview) {
     let h = '', hA = '', hB = '', hL = '';
@@ -94,6 +95,7 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     h += hA + hB + hL;
     drawn.forEach((ar, i) => { h += curve(ar[0], ar[1], marks ? (marks[i] ? 'good' : 'bad') : 'user'); });
     if (step.show) step.arrows.forEach(ar => { h += curve(ar[0], ar[1], 'shown'); });
+    if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + (animate && i === shown - 1 ? ' anim' : '')); });
     if (preview) h += curve(preview.f, preview.p, 'preview');
     svg.innerHTML = h;
   }
@@ -159,4 +161,26 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     clear() { drawn = []; marks = null; draw(); },
     undo() { drawn.pop(); marks = null; draw(); },
   };
+}
+
+// One arrow in words, for Watch mode's captions and transcript: "The lone pair on O forms a bond to C."
+export function describeArrow(step, [f, t]) {
+  const atoms = Object.fromEntries(step.atoms.map(a => [a.id, a]));
+  // A label like "HO" or "OCH₃" names a group; its lone pairs sit on the heteroatom, so name that.
+  // Hydrogens in a label (CH₂, H₃B) are dropped, so captions name the atom: C, B.
+  const name = id => { const a = atoms[id]; if (!a) return id; const t = a.t || 'C'; return (a.lp && t.match(/Br|Cl|[NOSFPI]/)?.[0]) || t.replace(/^PPh₃$/, 'P').replace(/^H[₀-₉]*(?=[A-Z])/, '').replace(/([A-Za-z])H[₀-₉]*$/, '$1'); };
+  const order = (p, q) => step.bonds.find(([a, b]) => (a === p && b === q) || (a === q && b === p))?.[2] || 1;
+  // In a double or triple bond, an arrow moves the electrons of one π bond, not the whole bond.
+  const bond = k => { const [p, q] = k.slice(2).split('-'), o = order(p, q); return [p, q, o === 1 ? `the ${name(p)}–${name(q)} bond` : `a π bond of ${name(p)}${o === 2 ? '=' : '≡'}${name(q)}`]; };
+  const more = (p, q) => order(p, q) === 1 ? 'a double' : 'a triple';
+  const has = (p, q) => step.bonds.some(([a, b]) => (a === p && b === q) || (a === q && b === p));
+  if (f.startsWith('lp:')) {
+    const a = f.slice(3);
+    if (t.startsWith('b:')) { const [p, q, b] = bond(t); return (a === p || a === q) ? `The lone pair on ${name(a)} moves into ${b}, making it ${more(p, q)} bond.` : `The lone pair on ${name(a)} moves toward ${b}.`; }
+    return has(a, t) ? `The lone pair on ${name(a)} makes ${more(a, t)} bond to ${name(t)}.` : `The lone pair on ${name(a)} forms a new bond to ${name(t)}.`;
+  }
+  const [p, q, b] = bond(f);
+  if (t.startsWith('b:')) { const [r, u] = bond(t); return has(r, u) ? `The electrons of ${b} move to the ${name(r)}–${name(u)} bond, making it ${more(r, u)} bond.` : `The electrons of ${b} form a new ${name(r)}–${name(u)} bond.`; }
+  if (t === p || t === q) return `${b[0].toUpperCase() + b.slice(1)} breaks; its electrons move onto ${name(t)}.`;
+  return `The electrons of ${b} form a new bond to ${name(t)}.`;
 }

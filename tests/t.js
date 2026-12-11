@@ -28,3 +28,10 @@ export async function load(path) {
   const { readFileSync } = await import('node:fs');
   return JSON.parse(readFileSync(url, 'utf8'));
 }
+/** A text file of the site (path relative to the tests folder), in Node or a browser. */
+export async function loadText(path) {
+  const url = new URL(path, import.meta.url);
+  if (typeof window !== 'undefined' && typeof fetch === 'function' && url.protocol !== 'file:') return (await fetch(url)).text();
+  const { readFileSync } = await import('node:fs');
+  return readFileSync(url, 'utf8');
+}
