@@ -111,3 +111,28 @@ test('data: a synthesis ends at its target, and no product is its own starting m
   eq(rx.synth.filter(x => x.steps.at(-1).mid !== x.target).map(x => x.id), [], 'syntheses whose last step is not the target');
   eq(rx.predict.filter(x => x.keys.some(k => k.slice(0, 14) === x.startKey.slice(0, 14))).map(x => x.id), [], 'products equal to their starting material');
 });
+
+test('data: every mechanism and problem has its notes, and every ranking reason is a known factor', async () => {
+  const [notes, mechs, rxn, ranks] = await Promise.all([load('../data/notes.json'), load('../data/mechanisms.json'), load('../data/reactions.json'), load('../data/rankings.json')]);
+  for (const m of mechs) ok(notes.mech[m.id]?.conditions && notes.mech[m.id]?.whynot, 'notes for mechanism ' + m.id);
+  for (const x of rxn.predict) ok(notes.predict[x.id], 'why-not note for ' + x.id);
+  const ids = new Set(ranks.map(r => r.id));
+  for (const [id, fs] of Object.entries(notes.rankwhy)) {
+    ok(ids.has(id), 'ranking ' + id + ' exists');
+    ok(fs.length && fs.every(f => notes.factors[f]), 'factors of ' + id + ' are known');
+  }
+  ok(Object.keys(notes.factors).length >= 5, 'enough factors to make a five-way choice');
+});
+
+test('data: aromatic drill items are well formed, and aromatic notation is never marked otherwise', async () => {
+  const notes = await load('../data/notes.json');
+  const seen = new Set();
+  for (const a of notes.aromatic) {
+    ok(!seen.has(a.id), 'unique id ' + a.id); seen.add(a.id);
+    ok(['aromatic', 'antiaromatic', 'nonaromatic'].includes(a.answer), a.id + ' has a valid answer');
+    ok(a.why.length > 20, a.id + ' explains itself');
+    // Lowercase atoms in SMILES (c, n, o, s) mean the ring is written as aromatic.
+    if (/[cnos]/.test(a.smiles.replace(/\[[^\]]*\]/g, ''))) eq(a.answer, 'aromatic', a.id + ' is written in aromatic notation');
+  }
+  for (const k of ['aromatic', 'antiaromatic', 'nonaromatic']) ok(notes.aromatic.some(a => a.answer === k), 'some items are ' + k);
+});

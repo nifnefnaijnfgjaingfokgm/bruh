@@ -1,6 +1,6 @@
-# Hydride & Seek
+# Isomentor
 
-A free organic chemistry study site. In a reduction, NaBH₄ or LiAlH₄ delivers a hydride (H⁻) to a carbonyl carbon; studying here is hide and seek with electrons.
+A free organic chemistry study site. The name is isomer + mentor. It was called Hydride & Seek until December 2026; the repository, web address and storage keys (`hydride-seek-*`) keep the old name so nobody's saved progress is lost.
 
 - **Topics:** 27 units from bonding to polymers (`guide/`), each with a goal, key points and practice questions.
 - **Review:** spaced-repetition cards built from the guide's flashcards and practice questions.
@@ -66,6 +66,16 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Watch mode** for every mechanism (`#/mech/<id>/watch`): the arrows are drawn one at a time with a caption each, with pause, step, speed, larger captions, a text transcript and reduced motion. It asks you to try the mechanism first. Captions come from the arrows; a step's optional `say` list in `tools/build_mech.py` overrides one where needed.
 - **Today** on the home page: one suggested next step (due reviews, the top Insights weak spot, where you left off, the next topic, an untried mechanism).
 - **How content is checked:** every Flag link sits next to a note on what a machine checked for that kind of item (About → Accuracy). Flags record the page and your last answer, and can be sent as a prefilled GitHub issue.
+
+## Features added (v6)
+
+- **New name:** Isomentor (isomer + mentor). Only the displayed name changed; the repository, web address and storage keys stay `hydride-seek-*`.
+- **Conditions and "why not":** every mechanism shows its conditions and why a rival pathway loses; every predict-the-product answer names the most tempting wrong product and why it doesn't form (`data/notes.json`, built by `tools/build_notes.py`).
+- **Hints in stages:** predict problems give what the reagents do, then the key idea; synthesis steps name the intermediate to aim for. Using hints suggests Hard instead of Good.
+- **Practice and exams** (`#/practice`): pick topics, kinds and which items (unseen, missed, weak spots, flagged); add a time limit for a mock exam with a results breakdown. Each topic page has a practice row and a "Quiz me" button.
+- **Rank and justify:** after a ranking, pick what mainly decides the order before the explanation shows.
+- **Aromatic or not?** (`#/aromatic`): 22 rings to sort into aromatic, antiaromatic and nonaromatic.
+- **Grouped menu and Ctrl+K:** the menu is grouped (study, drills, look-up, you); Ctrl+K, ⌘K or / opens a finder from any page.
 
 ## Tests and publishing
 

@@ -298,3 +298,19 @@ svg.mech .arrow.anim path:last-child{opacity:0;animation:mhead .15s var(--adur,.
 .mtrans ol{margin:.3rem 0 .6rem 1.2rem}.mtrans li.on{font-weight:600}
 .today{display:grid;gap:.4rem}.today .go{font-size:1.05rem}.today ul{margin:.2rem 0 0 1.1rem;padding:0}
 .checknote{font-size:.8rem;color:var(--muted);cursor:help;border-bottom:1px dotted currentColor;margin-left:.6rem}
+
+/* v6: grouped menu, finder, practice */
+.navsep{width:1px;align-self:stretch;background:var(--line);margin:.15rem .1rem}
+#findbtn{margin-left:auto}
+#findbtn+.themebtn{margin-left:0}
+dialog.finder{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:1rem;width:min(34rem,92vw);margin-top:12vh}
+dialog.finder::backdrop{background:rgb(0 0 0/.4)}
+dialog.finder input{width:100%;font-size:1.1rem;padding:.6rem}
+dialog.finder ul{list-style:none;padding:0;margin:.6rem 0 0;max-height:50vh;overflow:auto}
+dialog.finder li a{display:block;padding:.35rem .5rem;border-radius:6px;text-decoration:none;color:var(--ink)}
+dialog.finder li a:hover,dialog.finder li a.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+dialog.finder li small{color:var(--muted);margin-left:.4rem}
+.chpractice{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.justify textarea{width:100%;min-height:4rem}
+.aro-mol{display:flex;justify-content:center;margin:.5rem 0}
+@media (max-width:720px){ .navsep{margin:.3rem 0} }

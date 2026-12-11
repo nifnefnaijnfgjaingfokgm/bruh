@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hydride &amp; Seek · organic chemistry</title>
+<title>Isomentor · organic chemistry</title>
 <meta name="description" content="Free organic chemistry study site: topic guides, spaced-repetition cards, and a name-to-3D molecule viewer.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,22 +15,28 @@
 <body>
 <button class="skip" type="button" onclick="document.getElementById('app').focus()">Skip to content</button>
 <header class="top">
-  <a class="brand" href="#/"><img src="icon.svg" alt="" width="28" height="28"><span>Hydride <b>&amp;</b> Seek</span></a>
-  <nav>
+  <a class="brand" href="#/"><img src="icon.svg" alt="" width="28" height="28"><span>Iso<b>mentor</b></span></a>
+  <nav aria-label="Main">
     <a href="#/">Learn</a>
     <a href="#/review">Review <span id="due" class="pill" hidden></span></a>
+    <a href="#/practice">Practice</a>
+    <span class="navsep" aria-hidden="true"></span>
     <a href="#/mech">Mechanisms</a>
-    <a href="#/rank">Rank</a><a href="#/rxn">Reactions</a>
-    <a href="#/play">Play</a>
-    <a href="#/draw">Draw</a>
+    <a href="#/rxn">Reactions</a>
+    <a href="#/rank">Rank</a>
     <a href="#/name">Naming</a>
+    <a href="#/draw">Draw</a>
+    <a href="#/play">Play</a>
+    <span class="navsep" aria-hidden="true"></span>
     <a href="#/mol">Molecules</a>
     <a href="#/reagents">Reagents</a>
     <a href="#/ref">Reference</a>
     <a href="#/glossary">Glossary</a>
+    <span class="navsep" aria-hidden="true"></span>
     <a href="#/stats">Stats</a>
     <a href="#/about">About</a>
   </nav>
+  <button id="findbtn" class="themebtn" type="button" title="Search (Ctrl+K)" aria-label="Search">⌕</button>
   <button id="themebtn" class="themebtn" type="button" title="Change theme" aria-label="Change theme">◐</button>
 </header>
 <main id="app" tabindex="-1"><p class="muted">Loading…</p></main>
