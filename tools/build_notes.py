@@ -48,6 +48,14 @@ MECH = {
                'The enol does not last: the keto form is usually far more stable because C=O is a stronger bond than C=C.'),
   'acylium': ('Acid chloride with AlCl₃.',
               'Not rearranged, unlike Friedel–Crafts alkylation: resonance with oxygen (C≡O⁺) keeps the acylium ion intact.'),
+  'conj14': ('One equivalent of HBr. Cold (about −80 °C) favors the 1,2 product; warm (about 40 °C) favors the 1,4 product.',
+             'Not protonation at C2: that would give a primary carbocation with no resonance. Protonating C1 gives the allylic cation.'),
+  'nitration': ('Concentrated HNO₃ with concentrated H₂SO₄.',
+                'Not with HNO₃ alone: nitric acid is too weak an electrophile. Sulfuric acid protonates it so it loses water and gives NO₂⁺.'),
+  'snar': ('A strong nucleophile, and an electron-withdrawing group (here NO₂) ortho or para to the leaving group.',
+           'Not SN2: backside attack is impossible through the ring. Not SN1: an aryl cation is far too unstable. Not benzyne: there is no strong enough base.'),
+  'benzyne': ('NaNH₂ in liquid NH₃ (a very strong base), with no activating group needed.',
+              'Not SNAr: there is no electron-withdrawing group to hold the negative charge. Not SN2: backside attack through a ring is impossible.'),
   'decarboxylation': ('Gentle heat; a carbonyl β to the COOH.',
                       'Ordinary carboxylic acids don\'t do this: without the β-carbonyl there is no six-membered cyclic path.'),
 }
@@ -125,6 +133,34 @@ PREDICT = {
   'sandcn': 'Not phenol: CuCN swaps the diazonium group for CN. Warming the diazonium salt in water would give phenol.',
   'nitrored': 'Not the anilinium salt: the final NaOH frees the amine from its HCl salt.',
   'grigco2': 'Not benzene: kept dry, the Grignard reagent attacks CO₂ instead of picking up a proton.',
+  'conj12': 'Not the 1,4 product: cold, the reaction can’t reverse, so the faster-forming product (attack at the nearer carbon) is what you get.',
+  'conj14p': 'Not the 1,2 product: warm, 3-bromo-1-butene re-ionizes and re-forms the allylic cation, so the more stable 1,4 product accumulates.',
+  'br2diene': 'Not the 1,2 dibromide: under warm conditions the more stable product, with the internal C=C, builds up.',
+  'da_cp': 'Not polymer or a simple addition: a diene locked s-cis reacts with an electron-poor alkene in one concerted [4+2] step.',
+  'da_mvk': 'Not a Michael addition: no base or nucleophile is present, and heat drives the concerted cycloaddition.',
+  'da_dmad': 'Not a benzene ring: only one alkyne π bond reacts, and the CH₂ groups of the new ring are sp³.',
+  'birch1': 'Not cyclohexane, and not the conjugated 1,3-diene: the Birch reduction stops at the 1,4-diene, with the two C=C bonds apart.',
+  'birch2': 'Not 3-methoxy-1,4-cyclohexadiene: the donor ends up on a C=C, not on the sp³ carbon.',
+  'birch3': 'Not 1-carboxy-1,4-cyclohexadiene: a withdrawing group ends up on an sp³ carbon in the Birch product.',
+  'ringh2': 'Not cyclohexene or a cyclohexadiene: the partly reduced rings hydrogenate faster than benzene, so they never build up.',
+  'styh2': 'Not ethylcyclohexane: the ring needs far harsher conditions than a single alkene.',
+  'nitrbz': 'Not phenol or aniline: the electrophile is NO₂⁺, so a nitro group goes on.',
+  'sulfon': 'Not a sulfone or a sulfide: SO₃ adds as the sulfonic acid group, SO₃H.',
+  'desulfon': 'Not phenol: in hot dilute acid the reverse of sulfonation simply puts H back.',
+  'chlorbz': 'Not hexachlorocyclohexane: the Lewis acid makes substitution happen, which keeps the ring aromatic, instead of addition.',
+  'tolnitr': 'Not meta: methyl stabilizes the arenium ions from ortho and para attack, whose positive charge lands next to it.',
+  'nbbr': 'Not ortho or para: those arenium ions put positive charge right next to the positive nitrogen.',
+  'clnitr': 'Not meta: chlorine’s lone pairs stabilize the ortho and para arenium ions, even though chlorine slows the reaction overall.',
+  'bznitr': 'Not ortho or para: those put positive charge next to the electron-poor carboxyl carbon.',
+  'tbubz': 'Not di- or tri-tert-butylbenzene in large amounts: one bulky group already crowds the ring. (Alkylation can over-alkylate, which is a known limit.)',
+  'fcbutyl': 'Not butylbenzene: the primary species rearranges by a hydride shift to the secondary cation first.',
+  'phenbr': 'Not 4-bromophenol: without control (in water, excess Br₂) every activated position reacts.',
+  'anilbr': 'Not 4-bromoaniline: to stop at one bromine you would first turn NH₂ into the less activating acetamide.',
+  'anisac': 'Not meta: OCH₃ donates electrons by resonance and directs ortho/para.',
+  'snar1': 'Not ring addition or an SN2 at the ring carbon: methoxide adds and chloride leaves through the Meisenheimer complex.',
+  'snar2': 'Not substitution of the nitro group: fluorine, para to the nitro group, is the leaving group.',
+  'benzyne1': 'Not SNAr: there is no electron-withdrawing group. The very strong base goes through benzyne instead.',
+  'benzyne2': 'Not only 4-methylaniline: through benzyne, amide adds to either end of the triple bond.',
   'suzuki': 'Not homocoupling or addition: palladium joins the two different aryl carbons; the bromine and the boron both leave.',
 }
 
@@ -144,6 +180,7 @@ FACTORS = {
   'strain': 'Angle or torsional strain',
   'oxcount': 'Counting bonds to oxygen versus bonds to hydrogen',
   'conj': 'Conjugate pairs: a weaker base gives a stronger acid',
+  'aromatic': 'Aromaticity: 4n + 2 π electrons around a flat ring (or 4n, antiaromatic)',
 }
 RANKWHY = {
   'acidity1': ['resonance', 'electroneg'], 'acidity2': ['inductive'], 'acidity3': ['inductive'], 'acidity4': ['resonance', 'inductive'],
@@ -163,6 +200,7 @@ RANKWHY = {
   'aromatic1': ['resonance', 'inductive'], 'aromatic2': ['resonance'], 'aromatic3': ['resonance', 'inductive'],
   'physical1': ['imf'], 'physical2': ['imf'], 'physical3': ['size', 'imf'], 'physical4': ['imf'], 'physical5': ['imf'],
   'oxidatio1': ['oxcount'], 'oxidatio2': ['oxcount'],
+  'acidity13': ['aromatic', 'resonance'], 'carbocat5': ['aromatic', 'resonance'], 'aromatic4': ['inductive', 'resonance'], 'dielsald1': ['steric', 'hyper'],
 }
 
 # Aromatic or not? (id, name, SMILES, answer, reason). Answers: aromatic, antiaromatic, nonaromatic.
@@ -191,6 +229,37 @@ AROMATIC = [
   ('cyclohexene', 'cyclohexene', 'C1=CCCCC1', 'nonaromatic', 'Only one π bond and four sp³ carbons: no ring of conjugation.'),
 ]
 
+# Energy diagrams (illustrative energies, not measured). Each path is a list of stationary points:
+# (kind, energy, label), kind R (reactants), TS, I (intermediate) or P (products). With two paths, the first
+# `shared` points are common, and the paths split after them (kinetic versus thermodynamic control).
+# Questions: rds (tap the slowest step's transition state), int (tap every intermediate), steps (how many
+# steps), sign (exothermic or endothermic), hammond:N (is transition state N early or late), kin and thermo
+# (tap the kinetic or the thermodynamic product).
+ENERGY = [
+  ('sn2', 'SN2: hydroxide + bromomethane', [[('R', 0, 'CH₃Br + HO⁻'), ('TS', 95, ''), ('P', -70, 'CH₃OH + Br⁻')]], 0, ['steps', 'sign', 'hammond:1']),
+  ('sn1', 'SN1: tert-butyl bromide in water', [[('R', 0, '(CH₃)₃CBr + H₂O'), ('TS', 100, ''), ('I', 70, 'carbocation'), ('TS', 78, ''), ('I', 25, 'oxonium ion'), ('TS', 35, ''), ('P', -15, '(CH₃)₃COH + H₃O⁺')]], 0, ['rds', 'int', 'steps', 'hammond:1']),
+  ('eas', 'Brominating benzene', [[('R', 0, 'benzene + Br₂/FeBr₃'), ('TS', 105, ''), ('I', 80, 'arenium ion'), ('TS', 88, ''), ('P', -45, 'bromobenzene + HBr')]], 0, ['rds', 'int', 'sign', 'hammond:1']),
+  ('hbr', 'HBr adds to propene', [[('R', 0, 'propene + HBr'), ('TS', 75, ''), ('I', 50, 'carbocation'), ('TS', 56, ''), ('P', -65, '2-bromopropane')]], 0, ['rds', 'int', 'steps', 'hammond:2']),
+  ('hydration', 'Acid-catalyzed hydration of an alkene', [[('R', 0, 'alkene + H₃O⁺'), ('TS', 80, ''), ('I', 55, 'carbocation'), ('TS', 62, ''), ('I', 15, 'oxonium ion'), ('TS', 25, ''), ('P', -10, 'alcohol + H₃O⁺')]], 0, ['rds', 'int', 'steps', 'sign']),
+  ('imine', 'Imine formation near neutral pH (simplified)', [[('R', 0, 'ketone + amine'), ('TS', 45, ''), ('I', 10, 'carbinolamine'), ('TS', 75, ''), ('P', 30, 'imine + water')]], 0, ['rds', 'int', 'sign', 'hammond:2']),
+  ('brabs', 'A bromine atom takes H from propane', [[('R', 0, 'Br• + propane'), ('TS', 62, ''), ('P', 45, 'HBr + propyl radical')]], 0, ['sign', 'hammond:1']),
+  ('clabs', 'A chlorine atom takes H from propane', [[('R', 0, 'Cl• + propane'), ('TS', 10, ''), ('P', -20, 'HCl + propyl radical')]], 0, ['sign', 'hammond:1']),
+  ('ionize', 'Ionizing tert-butyl chloride', [[('R', 0, '(CH₃)₃CCl'), ('TS', 95, ''), ('P', 85, '(CH₃)₃C⁺ + Cl⁻')]], 0, ['sign', 'hammond:1', 'steps']),
+  ('conj', 'HBr + 1,3-butadiene: 1,2 versus 1,4', [
+     [('R', 0, 'butadiene + HBr'), ('TS', 60, ''), ('I', 30, 'allylic cation'), ('TS', 40, ''), ('P', -50, '1,2 product')],
+     [('R', 0, ''), ('TS', 60, ''), ('I', 30, ''), ('TS', 50, ''), ('P', -65, '1,4 product')]], 3, ['kin', 'thermo', 'int']),
+  ('endo', 'Diels–Alder: endo versus exo', [
+     [('R', 0, 'cyclopentadiene + maleic anhydride'), ('TS', 70, ''), ('P', -105, 'endo adduct')],
+     [('R', 0, ''), ('TS', 78, ''), ('P', -115, 'exo adduct')]], 1, ['kin', 'thermo', 'steps']),
+  ('enolate', 'Enolates of 2-methylcyclohexanone', [
+     [('R', 0, 'ketone + base'), ('TS', 40, ''), ('P', 12, 'less substituted enolate')],
+     [('R', 0, ''), ('TS', 55, ''), ('P', 2, 'more substituted enolate')]], 1, ['kin', 'thermo']),
+]
+
+# π electrons in the ring's continuous p system (only for rings that have one, flat or not).
+PI = {'benzene': 6, 'cbd': 4, 'cot': 8, 'cpanion': 6, 'cpcation': 4, 'tropylium': 6, 'pyridine': 6, 'pyrrole': 6, 'furan': 6,
+      'thiophene': 6, 'naphthalene': 10, 'cpropcation': 2, 'cpropanion': 4, 'imidazole': 6, 'indole': 10, 'annulene10': 10, 'azulene': 10}
+
 if __name__ == '__main__':
     rd = lambda p: json.loads((ROOT / p).read_text(encoding='utf-8'))
     mech_ids = {m['id'] for m in rd('data/mechanisms.json')}
@@ -202,6 +271,7 @@ if __name__ == '__main__':
     assert all(f in FACTORS for fs in RANKWHY.values() for f in fs)
     assert len({a[0] for a in AROMATIC}) == len(AROMATIC) and all(a[3] in ('aromatic', 'antiaromatic', 'nonaromatic') for a in AROMATIC)
     out = {'mech': {k: {'conditions': c, 'whynot': w} for k, (c, w) in MECH.items()}, 'predict': PREDICT, 'factors': FACTORS, 'rankwhy': RANKWHY,
-           'aromatic': [dict(zip(('id', 'name', 'smiles', 'answer', 'why'), a)) for a in AROMATIC]}
+           'energy': [{'id': i, 'title': t, 'paths': [[list(pt) for pt in path] for path in ps], 'shared': sh, 'qs': qs} for i, t, ps, sh, qs in ENERGY],
+           'aromatic': [{**dict(zip(('id', 'name', 'smiles', 'answer', 'why'), a)), **({'pi': PI[a[0]]} if a[0] in PI else {})} for a in AROMATIC]}
     (ROOT / 'data/notes.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(len(MECH), 'mechanisms,', len(PREDICT), 'problems,', len(RANKWHY), 'rank reasons,', len(AROMATIC), 'aromatic items')

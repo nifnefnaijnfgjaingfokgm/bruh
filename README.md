@@ -52,7 +52,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Arrow pushing** (`#/mech`, `js/mech.js`): drag electrons from lone pairs and bonds to atoms or bonds, then check. 21 mechanisms, 63 steps (SN1, SN2, E1, E2, HBr and Br₂ addition, hydroboration, NaBH₄, Grignard, cyanohydrin, acyl substitution, saponification, aldol, enolate alkylation, bromination of benzene, acylium ions, Diels–Alder, epoxide opening, Wittig, tautomerization, decarboxylation). Data in `data/mechanisms.json`, built by `tools/build_mech.py`, which also checks that every arrow points at a real atom, bond or lone pair.
 - **Rank it** (`#/rank`): 61 ordering drills in 12 categories (acidity, basicity, nucleophiles, leaving groups, carbocations, radicals, stability, SN1/SN2/E1/E2, carbonyls, aromatic rings, physical properties, oxidation level), each with values and an explanation. Data in `data/rankings.json`, built by `tools/build_rank.py`.
 - **Molecule games:** Isomer Hunt (draw every constitutional isomer of a formula), Group Seek (spot the functional groups), pKa Duel, Molecule Memory.
-- **Look and feel:** four themes (Lab notebook, Fume hood, Litmus, Chalkboard), Hy the hydride mascot, molecule of the day, and badges as a periodic table. Tips and game data are in `data/fun.json`.
+- **Look and feel:** four themes (Lab notebook, Fume hood, Litmus, Chalkboard), Izzy the isomer mentor (a carbon atom; the mascot was Hy the hydride before v7), molecule of the day, and badges as a periodic table. Tips and game data are in `data/fun.json`.
 
 ## Features added (v4)
 

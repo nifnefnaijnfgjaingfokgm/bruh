@@ -57,20 +57,30 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800);
 }
 
-// ---- Hy, the hydride mascot ----
-// mood: 'happy', 'peek' (hiding behind a benzene ring), 'wow', 'sad'
+// ---- Izzy, the isomer mentor: a carbon atom with four bonds (two drawn as a wedge and a dash), glasses and a cap ----
+// mood: 'happy', 'peek' (peeking out from behind a mirror: mirror images are isomers too), 'wow', 'sad'
 function hy(mood = 'happy', size = 72) {
-  const mouth = mood === 'sad' ? 'M27 45q9-6 18 0' : mood === 'wow' ? 'M33 44a3 4 0 1 0 6 0a3 4 0 1 0-6 0' : 'M26 42q10 9 20 0';
-  const eyesY = mood === 'peek' ? 30 : 33;
+  const mouth = mood === 'sad' ? 'M30 50q6-5 12 0' : mood === 'wow' ? 'M33 49a3 3.5 0 1 0 6 0a3 3.5 0 1 0-6 0' : 'M29 47q7 7 14 0';
+  const ey = mood === 'peek' ? 36 : 37;
   return `<svg class="hy hy-${mood}" width="${size}" height="${size}" viewBox="0 0 72 72" aria-hidden="true">
-    <ellipse cx="36" cy="66" rx="20" ry="3.5" fill="currentColor" opacity=".12"/>
-    <g class="hy-body"><path d="M36 8c15 0 26 12 26 27 0 16-11 27-26 27S10 51 10 35C10 20 21 8 36 8z" fill="var(--acc)"/>
-    <ellipse cx="28" cy="${eyesY}" rx="5" ry="6" fill="#fff"/><ellipse cx="45" cy="${eyesY}" rx="5" ry="6" fill="#fff"/>
-    <circle class="hy-eye" cx="29" cy="${eyesY + 1}" r="2.6" fill="#1b1b1b"/><circle class="hy-eye" cx="46" cy="${eyesY + 1}" r="2.6" fill="#1b1b1b"/>
-    ${mood === 'peek' ? '' : `<path d="${mouth}" stroke="#1b1b1b" stroke-width="2.4" fill="${mood === 'wow' ? '#1b1b1b' : 'none'}" stroke-linecap="round"/>`}
-    <text x="36" y="${mood === 'peek' ? 22 : 24}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--on-acc)" font-family="Georgia,serif">H</text>
-    <circle cx="57" cy="14" r="8" fill="var(--acc2)"/><rect x="53" y="12.8" width="8" height="2.4" rx="1" fill="#1b1b1b"/></g>
-    ${mood === 'peek' ? '<path d="M36 34l17 10v19l-17 9-17-9V44z" fill="var(--card)" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 47v13M36 69l11-6M47 47l-11-6" stroke="var(--ink)" stroke-width="2" opacity=".55"/>' : ''}
+    <ellipse cx="36" cy="68" rx="18" ry="3" fill="currentColor" opacity=".12"/>
+    <g class="hy-body">
+      <path d="M16 44L5 50" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M56 43l11 5-1.6 3.4z" fill="var(--ink)"/>
+      <path d="M28 59l-3 7M44 59l1 2M45.5 62.5l1 2M47 66l.6 1.4" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="36" cy="40" r="21" fill="var(--acc)"/>
+      <circle cx="28" cy="${ey}" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="2"/><circle cx="44" cy="${ey}" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="2"/>
+      <path d="M34.5 ${ey}h3" stroke="#1b1b1b" stroke-width="2"/>
+      <circle class="hy-eye" cx="29" cy="${ey + 1}" r="2.5" fill="#1b1b1b"/><circle class="hy-eye" cx="45" cy="${ey + 1}" r="2.5" fill="#1b1b1b"/>
+      ${mood === 'peek' ? '' : `<path d="${mouth}" stroke="#1b1b1b" stroke-width="2.4" fill="${mood === 'wow' ? '#1b1b1b' : 'none'}" stroke-linecap="round"/>`}
+      <text x="36" y="58" font-size="8" font-weight="700" text-anchor="middle" fill="var(--on-acc)" font-family="Georgia,serif" opacity=".75">C</text>
+      <path d="M22 20.5v4.5q14 6 28 0v-4.5z" fill="#1b1b1b"/>
+      <path d="M36 9l20 7-20 7-20-7z" fill="#1b1b1b"/>
+      <path d="M53 17v9" stroke="var(--acc2)" stroke-width="1.6"/><circle cx="53" cy="27" r="2.2" fill="var(--acc2)"/>
+    </g>
+    ${mood === 'peek' ? `<g><rect x="37" y="12" width="28" height="54" rx="13" fill="var(--card)" stroke="var(--ink)" stroke-width="2.4"/>
+      <path d="M45 24l9-6M44 31l14-9" stroke="var(--acc2)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+      <path d="M51 66v4" stroke="var(--ink)" stroke-width="2.4"/></g>` : ''}
   </svg>`;
 }
 const hyTip = () => fun.tips[Math.floor(Math.random() * fun.tips.length)];
@@ -179,7 +189,7 @@ pages[''] = () => {
       return `<a class="ch${S.read[c.number] ? ' done' : ''}" href="#/ch/${c.number}"><span class="n">${c.number}</span>${esc(c.title)}<small>${esc(c.objective)}</small><div class="bar" title="${k} of ${deck.length} cards learned"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></a>`;
     }).join('') + '</div>').join('');
   const [mName, mFact] = dayPick(fun.motd, 'motd');
-  return `<section class="card hero"><div class="hero-hy" title="Hy, the hydride">${hy('peek', 96)}</div><div>
+  return `<section class="card hero"><div class="hero-hy" title="Izzy, the isomer mentor">${hy('peek', 96)}</div><div>
     <h1>Isomentor</h1>
     <p>Organic chemistry, one electron pair at a time. Read a topic, push arrows through mechanisms, review with spaced repetition, and turn any molecule around in 3D.</p>
     <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
@@ -221,6 +231,8 @@ function chPracticeRow(n) {
     pr.length ? `<a class="btn" href="#/rxn/predict/${n}">🧪 Predict the product (${pr.length})</a>` : '',
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
+    n === 16 || n === 17 ? `<a class="btn" href="#/mo">π MO builder</a>` : '',
+    n === 6 || n === 16 ? `<a class="btn" href="#/energy">📈 Energy diagrams</a>` : '',
     `<button class="btn" data-chquiz="${n}">📝 Quiz me on this topic</button>`,
   ].filter(Boolean);
   return `<div class="chpractice">${links.join('')}</div>`;
@@ -405,7 +417,7 @@ pages.review = ([kind, arg]) => {
   if (!c && session.practice) return practiceResults();
   if (!c) {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
-    return `<h1>All done</h1>${hySays('Nothing left to find. I\'ll go hide somewhere new for tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
+    return `<h1>All done</h1>${hySays('Nothing left for now. I\'ll have a fresh set ready tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
       ${nextDue ? `<p class="muted">Next card is due ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
       <div class="row"><a class="btn pri" href="#/">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
@@ -695,7 +707,7 @@ pages.glossary = mdPage('glossary.md');
 
 // ---- about and settings ----
 pages.about = () => `<h1>About Isomentor</h1>
-  <p>The name: <b>isomer</b> + <b>mentor</b>. Isomers have the same atoms put together differently, and most of organic chemistry is learning which arrangement you get and why. The aim is a free site that gets you from “I recognize this” to “I can draw it without notes.” (The site used to be called Hydride &amp; Seek; Hy, the hydride, stayed on as the mascot.)</p>
+  <p>The name: <b>isomer</b> + <b>mentor</b>. Isomers have the same atoms put together differently, and most of organic chemistry is learning which arrangement you get and why. The aim is a free site that gets you from “I recognize this” to “I can draw it without notes.” (The site used to be called Hydride &amp; Seek.) Izzy, the mascot, is a carbon atom: four bonds, and a different isomer for every way you can arrange what’s on them.</p>
   <h2>Theme</h2>
   <div class="themes">${THEMES.map(([k, name, ic, sw]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} ${name}<span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
   <p class="note">The ◐ button at the top switches themes too.</p>
@@ -1349,7 +1361,7 @@ const whyPending = (set, cur) => NOTES.rankwhy?.[set.id] && cur.tries === 1 && c
 function whyHTML(set, cur) {
   const ok = cur.order.every((k, pos) => k === pos), good = NOTES.rankwhy[set.id];
   // Near-synonyms of a right answer would be arguable, so they're never the wrong options.
-  const CLOSE = { inductive: ['electroneg'], electroneg: ['inductive', 'conj'], size: ['imf'], imf: ['size', 'solvent'], solvent: ['imf'], strain: ['steric'], steric: ['strain'], conj: ['electroneg'] };
+  const CLOSE = { inductive: ['electroneg'], electroneg: ['inductive', 'conj'], size: ['imf'], imf: ['size', 'solvent'], solvent: ['imf'], strain: ['steric'], steric: ['strain'], conj: ['electroneg'], aromatic: ['resonance'], resonance: ['aromatic'] };
   const near = new Set(good.flatMap(f => CLOSE[f] || []));
   cur.whyOpts ||= shuffle([good[0], ...shuffle(Object.keys(NOTES.factors).filter(f => !good.includes(f) && !near.has(f))).slice(0, 4)]);
   return `<div class="card justify"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Order right.' : 'Not quite.'} Before the explanation: <b>what mainly decides this order?</b></p>
@@ -1408,7 +1420,9 @@ pages.aromatic = () => {
     <div class="card"><p class="muted ins-small">Aromatic: cyclic, flat, a p orbital on every ring atom, 4n + 2 π electrons. Antiaromatic: the same but 4n. Anything else is nonaromatic.</p>
       <figure class="aro-mol">${molImg(x.smiles, x.name, 200)}</figure><p class="q" style="text-align:center">${esc(x.name)}</p>
       <div class="choices">${AROCLS.map(([k, l]) => `<button data-aro="${k}"${done ? ' disabled' : ''} class="${done && k === x.answer ? 'right' : done && k === aro.pick ? 'wrong' : ''}">${l}</button>`).join('')}</div>
-      ${done ? `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right.' : `✗ It's ${x.answer}.`} ${esc(x.why)}</p><div class="row"><button class="pri" id="aronext">Next →</button>${flagButton('Aromatic ' + x.id)}</div>` : ''}</div>`;
+      ${done && x.pi != null && aro.pi == null ? `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right.' : `✗ It's ${x.answer}.`} Now: how many π electrons are in the ring's p-orbital system?</p>
+        <div class="choices">${[2, 4, 6, 8, 10].map(v => `<button data-aropi="${v}">${v}</button>`).join('')}</div>` : ''}
+      ${done && (x.pi == null || aro.pi != null) ? `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right.' : `✗ It's ${x.answer}.`}${x.pi != null ? ` ${aro.pi === x.pi ? '✓' : '✗'} ${x.pi} π electrons.` : ''} ${esc(x.why)}</p><div class="row"><button class="pri" id="aronext">Next →</button>${flagButton('Aromatic ' + x.id)}</div>` : ''}</div>`;
 };
 pages.aromatic.after = () => {
   const a = $('#aroagain'); if (a) { a.onclick = () => { aro = null; show(); }; return; }
@@ -1421,7 +1435,194 @@ pages.aromatic.after = () => {
     Log.add({ id: 'aro:' + x.id, kind: 'aro', score: ok, given: aro.pick, want: x.answer });
     show();
   });
-  const n = $('#aronext'); if (n) { n.onclick = () => { aro.i++; aro.pick = null; show(); }; n.focus(); }
+  app.querySelectorAll('[data-aropi]').forEach(b => b.onclick = () => {
+    aro.pi = Number(b.dataset.aropi);
+    Log.add({ id: 'aro:' + x.id + ':pi', kind: 'aro', score: aro.pi === x.pi, given: String(aro.pi), want: String(x.pi) });
+    show();
+  });
+  const n = $('#aronext'); if (n) { n.onclick = () => { aro.i++; aro.pick = null; aro.pi = null; show(); }; n.focus(); }
+};
+
+// ---- MO builder: fill the π molecular orbitals of a conjugated system (Hückel energies, generated) ----
+// Linear chain of n p orbitals: E = α + 2β·cos(kπ/(n+1)). Ring of n: E = α + 2β·cos(2πk/n) (the Frost circle).
+// β is negative, so a larger cosine means a lower (more bonding) orbital. Nothing here is stored content.
+const MOSYS = [
+  ['ethene', 'ethene', 2, 2, false], ['allylc', 'allyl cation', 3, 2, false], ['allylr', 'allyl radical', 3, 3, false], ['allyla', 'allyl anion', 3, 4, false],
+  ['butadiene', '1,3-butadiene', 4, 4, false], ['pentadienylc', 'pentadienyl cation', 5, 4, false], ['hexatriene', '1,3,5-hexatriene', 6, 6, false],
+  ['cpropc', 'cyclopropenyl cation', 3, 2, true], ['cbd', 'cyclobutadiene (if flat)', 4, 4, true], ['cpc', 'cyclopentadienyl cation', 5, 4, true],
+  ['cpa', 'cyclopentadienyl anion', 5, 6, true], ['benzene', 'benzene', 6, 6, true], ['tropylium', 'tropylium cation', 7, 6, true], ['cot', 'cyclooctatetraene (if flat)', 8, 8, true],
+];
+function moOrbitals(n, cyc) {
+  const xs = Array.from({ length: n }, (_, i) => cyc ? 2 * Math.cos(2 * Math.PI * i / n) : 2 * Math.cos((i + 1) * Math.PI / (n + 1)));
+  const orbs = xs.map((x, i) => ({ x: Math.round(x * 1000) / 1000, k: i })).sort((a, b) => b.x - a.x);
+  // Levels: orbitals with the same energy (degenerate).
+  orbs.forEach((o, i) => { o.lvl = i && orbs[i - 1].x === o.x ? orbs[i - 1].lvl : (i ? orbs[i - 1].lvl + 1 : 0); });
+  return orbs;
+}
+function moFill(orbs, e) {
+  const fill = orbs.map(() => 0), lv = [...new Set(orbs.map(o => o.lvl))];
+  for (const L of lv) {
+    const ix = orbs.map((o, i) => o.lvl === L ? i : -1).filter(i => i >= 0);
+    for (const i of ix) if (e > 0) { fill[i]++; e--; } // Hund: one in each first
+    for (const i of ix) if (e > 0) { fill[i]++; e--; }
+  }
+  return fill;
+}
+let mo = null;
+pages.mo = () => {
+  if (!mo) mo = { list: shuffle(MOSYS), i: 0, score: 0 };
+  if (mo.i >= mo.list.length) return `<h1>π MO builder</h1>${hySays(`${mo.score} of ${mo.list.length} without a slip.`, 'wow', 64)}<div class="row"><button class="pri" id="moagain">Go again</button><a class="btn" href="#/ch/16">Topic 16</a></div>`;
+  const [id, name, n, e, cyc] = mo.list[mo.i];
+  mo.cur ||= { id, orbs: moOrbitals(n, cyc), fill: Array(n).fill(0), phase: 'fill', slips: 0, msg: '' };
+  const c = mo.cur, W = 380, H = 300, cx = 190, y = x => 150 + 60 * x;
+  // Orbital positions: on the Frost polygon for rings, side by side per level for chains.
+  const pos = c.orbs.map(o => {
+    if (cyc) { const th = 2 * Math.PI * o.k / n; return { x: cx + 120 * Math.sin(th), y: 150 + 120 * Math.cos(th) }; }
+    const same = c.orbs.filter(q => q.lvl === o.lvl), j = same.indexOf(o);
+    return { x: cx + (j - (same.length - 1) / 2) * 70, y: y(o.x) };
+  });
+  const arrows = f => f === 2 ? '↑↓' : f === 1 ? '↑' : '';
+  const marks = c.homo != null || c.lumo != null;
+  const svg = `<svg class="mosvg" viewBox="0 0 ${W} ${H}" role="group" aria-label="π molecular orbital energy diagram for ${esc(name)}">
+    <text x="8" y="16" class="molab">energy ↑</text><line x1="20" x2="${W - 20}" y1="150" y2="150" class="moalpha"/><text x="${W - 22}" y="145" text-anchor="end" class="molab">α (nonbonding)</text>
+    ${cyc ? `<circle cx="${cx}" cy="150" r="120" class="mofrost"/><polygon points="${pos.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" class="mofrost"/>` : ''}
+    ${c.orbs.map((o, i) => { const p = pos[i], tag = c.homo === i ? 'HOMO' : c.lumo === i ? 'LUMO' : '';
+      return `<g class="moorb${tag ? ' mark' : ''}"><line x1="${p.x - 22}" x2="${p.x + 22}" y1="${p.y}" y2="${p.y}"/>
+        <text x="${p.x}" y="${p.y - 6}" text-anchor="middle" class="moe">${arrows(c.fill[i])}</text>
+        ${tag ? `<text x="${p.x + 26}" y="${p.y + 4}" class="molab">${tag}</text>` : ''}
+        <rect x="${p.x - 26}" y="${p.y - 22}" width="52" height="30" class="mohit" data-orb="${i}" tabindex="0" role="button" aria-label="Orbital ${i + 1} from the bottom, ${c.fill[i]} electrons"/></g>`; }).join('')}
+  </svg>`;
+  const placed = c.fill.reduce((a, b) => a + b, 0);
+  const prompt = { fill: `Tap an orbital to add an electron (tap again to add a second, a third time to empty it). Place all ${e} π electrons. <b>${placed} of ${e} placed.</b>`,
+    homo: 'Now tap the <b>HOMO</b>, the highest occupied orbital.', lumo: 'Now tap the <b>LUMO</b>, the lowest unoccupied orbital.',
+    q: cyc ? 'Flat and fully conjugated: is this ring <b>aromatic</b> or <b>antiaromatic</b>?' : 'How many <b>nodes</b> does the HOMO have?', done: '' }[c.phase];
+  const qbtns = c.phase !== 'q' ? '' : `<div class="choices">${(cyc ? ['Aromatic', 'Antiaromatic'] : Array.from({ length: n }, (_, k) => String(k))).map(v => `<button data-moq="${v}">${v}</button>`).join('')}</div>`;
+  return `<p class="crumbs"><a href="#/ch/16">Topic 16</a> · π MO builder · ${mo.i + 1} of ${mo.list.length}</p>
+    <div class="card"><h2 style="margin-top:0">${esc(name)} <small class="muted">${n} p orbitals, ${e} π electrons</small></h2>
+      <p class="muted ins-small">${cyc ? 'For a ring, the orbitals sit at the corners of the ring drawn point-down inside a circle (a Frost circle).' : 'For a chain, the lowest orbital has no nodes, and each orbital up adds one.'} Orbitals below the line are bonding, on it nonbonding, above it antibonding.</p>
+      ${svg}<p>${prompt}</p>${qbtns}<p id="momsg" aria-live="polite">${c.msg}</p>
+      <div class="row">${c.phase === 'fill' ? '<button class="pri" id="mocheck">Check filling</button><button id="moclear">Clear</button>' : ''}${c.phase === 'done' ? `<button class="pri" id="monext">Next →</button>` : ''}</div></div>`;
+};
+pages.mo.after = () => {
+  const ag = $('#moagain'); if (ag) { ag.onclick = () => { mo = null; show(); }; return; }
+  const c = mo.cur, [id, , n, e, cyc] = mo.list[mo.i], right = moFill(c.orbs, e);
+  const lvOf = i => c.orbs[i].lvl;
+  const tap = i => {
+    if (c.phase === 'fill') { c.fill[i] = (c.fill[i] + 1) % 3; c.msg = ''; return show(); }
+    if (c.phase === 'homo') {
+      const top = Math.max(...c.orbs.map((o, k) => right[k] ? o.lvl : -1));
+      if (lvOf(i) === top) { c.homo = i; c.phase = 'lumo'; c.msg = '<span class="ok">✓ That\'s the HOMO.</span>'; }
+      else { c.slips++; c.msg = '<span class="no">Not that one: find the highest orbital that has any electrons.</span>'; }
+      return show();
+    }
+    if (c.phase === 'lumo') {
+      const low = Math.min(...c.orbs.map((o, k) => right[k] === 0 ? o.lvl : 99));
+      if (lvOf(i) === low && right[i] === 0) { c.lumo = i; c.phase = 'q'; c.msg = '<span class="ok">✓ That\'s the LUMO.</span>'; }
+      else { c.slips++; c.msg = '<span class="no">Not that one: find the lowest orbital with no electrons at all.</span>'; }
+      return show();
+    }
+  };
+  app.querySelectorAll('[data-orb]').forEach(r => { r.onclick = () => tap(Number(r.dataset.orb)); r.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(Number(r.dataset.orb)); } }; });
+  const ck = $('#mocheck'); if (ck) ck.onclick = () => {
+    const placed = c.fill.reduce((a, b) => a + b, 0);
+    if (placed !== e) { c.msg = `<span class="no">${placed} placed; this system has ${e} π electrons.</span>`; return show(); }
+    const lv = [...new Set(c.orbs.map(o => o.lvl))];
+    const ok = lv.every(L => { const ix = c.orbs.map((o, k) => o.lvl === L ? k : -1).filter(k => k >= 0);
+      return ix.map(k => c.fill[k]).sort().join() === ix.map(k => right[k]).sort().join(); });
+    if (ok) { c.fill = right.slice(); c.phase = 'homo'; c.msg = '<span class="ok">✓ Filled from the bottom up' + (lv.some(L => c.orbs.filter(o => o.lvl === L).length > 1 && c.orbs.some((o, k) => o.lvl === L && right[k] === 1)) ? ', with one electron in each orbital of the same energy before any pair (Hund\'s rule).' : '.') + '</span>'; }
+    else { c.slips++; c.msg = '<span class="no">Not quite. Fill the lowest orbitals first, two electrons each. Orbitals with the same energy get one electron each before any gets a second.</span>'; }
+    show();
+  };
+  const cl = $('#moclear'); if (cl) cl.onclick = () => { c.fill.fill(0); c.msg = ''; show(); };
+  app.querySelectorAll('[data-moq]').forEach(b => b.onclick = () => {
+    let ok, why;
+    if (cyc) { const want = e % 4 === 2 ? 'Aromatic' : 'Antiaromatic'; ok = b.dataset.moq === want;
+      why = want === 'Aromatic' ? `Every bonding orbital is full and nothing is left over: ${e} = 4n + 2. That closed shell is aromatic.` : `${e} = 4n: the last two electrons sit unpaired in two orbitals of the same energy. That open shell is antiaromatic.`; }
+    else { const k = c.orbs[c.homo].lvl, want = String(k); ok = b.dataset.moq === want;
+      why = `The HOMO is orbital ${k + 1} from the bottom, so it has ${k} node${k === 1 ? '' : 's'}.`; }
+    if (!ok) c.slips++;
+    c.msg = `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${why}</span>`; c.phase = 'done';
+    Log.add({ id: 'mo:' + id, kind: 'mo', score: c.slips === 0 });
+    if (c.slips === 0) mo.score++;
+    show();
+  });
+  const nx = $('#monext'); if (nx) { nx.onclick = () => { mo.i++; mo.cur = null; show(); }; nx.focus(); }
+};
+
+// ---- Energy diagrams: read a reaction coordinate diagram ----
+let en = null;
+const ENQ = {
+  rds: 'Tap the transition state of the slowest (rate-determining) step.',
+  int: 'Tap every intermediate, then press Check.',
+  steps: 'How many steps does this reaction have?',
+  sign: 'Overall, is this reaction exothermic or endothermic?',
+  hammond: 'Hammond postulate: does the marked transition state look more like the starting side of its step (early) or the product side (late)?',
+  kin: 'Two products can form. Tap the kinetic product (the one that forms faster).',
+  thermo: 'Tap the thermodynamic product (the more stable one).',
+};
+function enPoints(pr) {
+  // Every stationary point once: shared ones from path 0, the rest per path.
+  const pts = [];
+  pr.paths.forEach((path, pi) => path.forEach((pt, j) => { if (pi && j < pr.shared) return; pts.push({ id: (pi ? 'b' : 'a') + j, kind: pt[0], e: pt[1], label: pt[2], j, pi }); }));
+  return pts;
+}
+function enAnswer(pr, q) {
+  const pts = enPoints(pr), main = pts.filter(p => p.pi === 0), [kind, arg] = q.split(':');
+  const tsN = main.filter(p => p.kind === 'TS');
+  if (kind === 'rds') { const t = tsN.reduce((a, b) => b.e > a.e ? b : a); return { ids: [t.id], why: `The slowest step has the highest transition state on the diagram, ${t.e} units above the start.` }; }
+  if (kind === 'int') { const ids = main.filter(p => p.kind === 'I').map(p => p.id); return { ids, why: `Intermediates sit in the valleys between transition states: ${ids.length} here. Transition states are the peaks; nothing can be isolated there.` }; }
+  if (kind === 'steps') return { choice: String(tsN.length), why: `Each step has one transition state (one peak): ${tsN.length}.` };
+  if (kind === 'sign') { const d = main.at(-1).e - main[0].e; return { choice: d < 0 ? 'Exothermic' : 'Endothermic', why: d < 0 ? 'The products end lower than the reactants, so energy is released.' : 'The products end higher than the reactants, so energy is taken in.' }; }
+  if (kind === 'hammond') { const t = tsN[Number(arg) - 1], k = main.indexOf(t), a = main[k - 1], b = main[k + 1], late = Math.abs(t.e - b.e) < Math.abs(t.e - a.e);
+    return { ts: t.id, choice: late ? 'Late (product-like)' : 'Early (reactant-like)', why: late ? 'This step goes uphill, so its transition state is close in energy, and so in structure, to what the step makes.' : 'This step goes downhill, so its transition state is close in energy, and so in structure, to what the step starts from.' }; }
+  const tails = pr.paths.map((path, pi) => ({ p: pts.find(x => x.id === (pi ? 'b' : 'a') + (path.length - 1)), ts: Math.max(...path.slice(pr.shared).filter(x => x[0] === 'TS').map(x => x[1])) }));
+  if (kind === 'kin') { const w = tails.reduce((a, b) => b.ts < a.ts ? b : a); return { ids: [w.p.id], why: 'The kinetic product is the one reached over the lower barrier after the paths split, so it forms faster.' }; }
+  if (kind === 'thermo') { const w = tails.reduce((a, b) => b.p.e < a.p.e ? b : a); return { ids: [w.p.id], why: 'The thermodynamic product is the one lower in energy. It wins when the reaction can reverse (warmer, longer).' }; }
+}
+pages.energy = () => {
+  const all = NOTES.energy || [];
+  if (!all.length) return '<h1>Energy diagrams</h1><p class="muted">Loading…</p>';
+  if (!en) en = { list: shuffle(all), i: 0, score: 0 };
+  if (en.i >= en.list.length) return `<h1>Energy diagrams</h1>${hySays(`${en.score} of ${en.list.length} diagrams read without a slip.`, 'wow', 64)}<div class="row"><button class="pri" id="enagain">Go again</button><a class="btn" href="#/ch/16">Topic 16</a></div>`;
+  const pr = en.list[en.i];
+  en.cur ||= { qi: 0, picks: new Set(), slips: 0, msg: '', answered: false };
+  const c = en.cur, q = pr.qs[c.qi], ans = q ? enAnswer(pr, q) : null, kind = q?.split(':')[0];
+  const pts = enPoints(pr), es = pts.map(p => p.e), lo = Math.min(...es), hi = Math.max(...es);
+  const W = 600, H = 290, maxLen = Math.max(...pr.paths.map(p => p.length));
+  const X = j => 50 + j * (500 / (maxLen - 1)), Y = e => 245 - (e - lo) / (hi - lo || 1) * 200;
+  const curve = (path, from) => { let d = ''; for (let j = from; j < path.length; j++) { const x = X(j), yy = Y(path[j][1]);
+    if (j === from) d += `M${x} ${yy}`; else { const px = X(j - 1), py = Y(path[j - 1][1]), h = (x - px) / 2; d += `C${px + h} ${py} ${x - h} ${yy} ${x} ${yy}`; } } return d; };
+  const done = c.answered && c.qi === pr.qs.length - 1, tapQ = ['rds', 'int', 'kin', 'thermo'].includes(kind) && !c.answered;
+  const pick = id => c.picks.has(id), right = id => c.answered && ans?.ids?.includes(id);
+  const svg = `<svg class="ensvg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Energy diagram: ${esc(pr.title)}">
+    <path d="M30 20V265H${W - 20}" class="enaxis"/><text x="34" y="16" class="molab">energy</text><text x="${W - 22}" y="282" text-anchor="end" class="molab">reaction progress →</text>
+    ${pr.paths.map((path, pi) => `<path d="${curve(path, pi ? pr.shared - 1 : 0)}" class="encurve${pi ? ' b' : ''}"/>`).join('')}
+    ${pts.map(p => { const x = X(p.j), yy = Y(p.e), lab = p.kind === 'R' || p.kind === 'P' || done ? p.label : '', mark = ans?.ts === p.id;
+      return `<g class="enpt${pick(p.id) ? ' pick' : ''}${right(p.id) ? ' right' : ''}${mark ? ' mark' : ''}">${mark ? `<circle cx="${x}" cy="${yy}" r="13" class="enring"/><text x="${x}" y="${yy - 18}" text-anchor="middle" class="molab">this one</text>` : ''}
+        <circle cx="${x}" cy="${yy}" r="7"${tapQ ? ` data-pt="${p.id}" tabindex="0" role="button" aria-label="Point ${p.j + 1}${p.pi ? ' on the second path' : ''}"` : ''}/>
+        ${lab ? `<text x="${x}" y="${p.kind === 'TS' ? yy - 12 : yy + 20}" text-anchor="middle" class="molab">${esc(lab)}</text>` : ''}</g>`; }).join('')}
+  </svg>`;
+  const choices = { steps: ['1', '2', '3', '4'], sign: ['Exothermic', 'Endothermic'], hammond: ['Early (reactant-like)', 'Late (product-like)'] }[kind];
+  return `<p class="crumbs"><a href="#/ch/16">Topic 16</a> · Energy diagrams · ${en.i + 1} of ${en.list.length}</p>
+    <div class="card"><h2 style="margin-top:0">${esc(pr.title)}</h2>${svg}<p class="note">Energies are illustrative, not measured.</p>
+      <p><b>Question ${c.qi + 1} of ${pr.qs.length}.</b> ${ENQ[kind]}</p>
+      ${choices && !c.answered ? `<div class="choices">${choices.map(v => `<button data-enc="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}
+      <p id="enmsg" aria-live="polite">${c.msg}</p>
+      <div class="row">${kind === 'int' && !c.answered ? '<button class="pri" id="encheck">Check</button>' : ''}${c.answered && c.qi < pr.qs.length - 1 ? '<button class="pri" id="enq">Next question →</button>' : ''}${c.answered && c.qi === pr.qs.length - 1 ? `<button class="pri" id="ennext">Next diagram →</button>${flagButton('Energy ' + pr.id)}` : ''}</div></div>`;
+};
+pages.energy.after = () => {
+  const ag = $('#enagain'); if (ag) { ag.onclick = () => { en = null; show(); }; return; }
+  const pr = en.list[en.i], c = en.cur, q = pr.qs[c.qi];
+  const ans = q ? enAnswer(pr, q) : null, kind = q?.split(':')[0];
+  const settle = ok => { c.answered = true; if (!ok) c.slips++; c.msg = `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${ans.why}</span>`;
+    if (c.qi === pr.qs.length - 1) { Log.add({ id: 'en:' + pr.id, kind: 'energy', score: c.slips === 0 }); if (!c.slips) en.score++; }
+    show(); };
+  const tap = id => { if (kind === 'int') { c.picks.has(id) ? c.picks.delete(id) : c.picks.add(id); return show(); } c.picks = new Set([id]); settle(ans.ids.includes(id)); };
+  app.querySelectorAll('[data-pt]').forEach(el => { el.onclick = () => tap(el.dataset.pt); el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(el.dataset.pt); } }; });
+  const ck = $('#encheck'); if (ck) ck.onclick = () => settle([...c.picks].sort().join() === [...ans.ids].sort().join());
+  app.querySelectorAll('[data-enc]').forEach(b => b.onclick = () => settle(b.dataset.enc === ans.choice));
+  const nq = $('#enq'); if (nq) { nq.onclick = () => { c.qi++; c.answered = false; c.picks = new Set(); c.msg = ''; show(); }; nq.focus(); }
+  const nd = $('#ennext'); if (nd) { nd.onclick = () => { en.i++; en.cur = null; show(); }; nd.focus(); }
 };
 
 // ---- reactions: predict the product, and multi-step synthesis ----
@@ -1561,7 +1762,9 @@ function describeItem(itemId) {
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); const w = NOTES.rankwhy?.[itemId.slice(4)];
     if (set) f.push(['rc:' + set.cat, `rankings: ${set.cat.toLowerCase()}`, 'rankcat']); if (w) f.push(['rw:' + w[0], `reasons: ${NOTES.factors[w[0]].split(':')[0].toLowerCase()}`, 'reason']);
     f.push(['deck:why', 'ranking reasons', 'deck']); return { features: f }; }
-  if (itemId.startsWith('aro:')) { topic(17); f.push(['deck:aro', 'aromatic or not', 'deck']); const a = NOTES.aromatic?.find(x => x.id === itemId.slice(4)); if (a) f.push(['aro:' + a.answer, `${a.answer} rings`, 'aroclass']); return { features: f }; }
+  if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
+  if (itemId.startsWith('en:')) { topic(16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
+  if (itemId.startsWith('aro:')) { topic(17); f.push(['deck:aro', 'aromatic or not', 'deck']); const a = NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0]); if (a) f.push(['aro:' + a.answer, `${a.answer} rings`, 'aroclass']); return { features: f }; }
   const n = nameOf(itemId);
   if (n) { topic(n.ch); f.push(['sk:' + n.skill, `naming and drawing: ${n.skill}`, 'naming']); return { features: f }; }
   const c = cardOf(itemId); if (!c) return { features: [] };
@@ -1576,7 +1779,9 @@ const cut = (t, n = 56) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 function itemLabel(itemId) {
   if (itemId.startsWith('name:')) return itemId.slice(5);
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? cut('Why? ' + set.q) : itemId; }
-  if (itemId.startsWith('aro:')) return 'Aromatic? ' + (NOTES.aromatic?.find(x => x.id === itemId.slice(4))?.name || itemId.slice(4));
+  if (itemId.startsWith('mo:')) return 'MO builder: ' + (MOSYS.find(x => x[0] === itemId.slice(3))?.[1] || itemId.slice(3));
+  if (itemId.startsWith('en:')) return 'Energy diagram: ' + (NOTES.energy?.find(x => x.id === itemId.slice(3))?.title || itemId.slice(3));
+  if (itemId.startsWith('aro:')) return 'Aromatic? ' + (NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0])?.name || itemId.slice(4));
   if (itemId.startsWith('pka:')) return 'pKa: ' + itemId.slice(4);
   const c = cardOf(itemId); if (!c) return itemId;
   if (c.kind === 'mech') return `${c.m.title}, step ${c.i + 1}`;
@@ -1590,6 +1795,8 @@ function itemHref(itemId) {
   if (itemId.startsWith('name:')) return '#/mol/' + encodeURIComponent(itemId.slice(5));
   if (itemId.startsWith('why:')) { const set = RANKS?.find(r => r.id === itemId.slice(4)); return set ? '#/rank/' + encodeURIComponent(set.cat) : null; }
   if (itemId.startsWith('aro:')) return '#/aromatic';
+  if (itemId.startsWith('mo:')) return '#/mo';
+  if (itemId.startsWith('en:')) return '#/energy';
   const c = cardOf(itemId); if (!c) return null;
   return c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
     : c.deck === 'reagent' ? '#/reagents' : c.ch ? '#/ch/' + c.ch : null;
@@ -1647,6 +1854,7 @@ const CHECKS = {
   Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
   Name: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
   Draw: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
+  Energy: 'Machine-checked: every answer is computed from the diagram itself (highest peak, valleys, lower barrier, lower product). The energies are illustrative.',
   Aromatic: 'Partly machine-checked: every ring written in aromatic notation is marked aromatic. The rest, and the reasons, were written for this site and have not been reviewed by a chemist.',
   Card: 'Written for this site. Text answers can\'t be machine-checked, and no chemist has reviewed them yet.',
   Topic: 'Written for this site. No chemist has reviewed it yet.',
@@ -1686,7 +1894,7 @@ function issueLink(list) {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'],
+const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -1730,7 +1938,7 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
   const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
   if (['ch', 'mech', 'rank', 'rxn'].includes(name) && args[0] && args[1] !== 'watch') {

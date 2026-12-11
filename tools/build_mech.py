@@ -338,6 +338,100 @@ mech('decarboxylation', 'Decarboxylating a β-keto acid', 21, 'Pericyclic', [
     [('Me', 'Ck'), ('Ck', 'Ok'), ('Ck', 'Ca', 2), ('Cc', 'Oc', 2), ('Cc', 'Oh', 2)])
 ], 'β-Keto acids lose CO₂ on gentle heating, the last step of the acetoacetic and malonic ester syntheses.')
 
+# 22 Conjugate (1,4) addition of HBr to 1,3-butadiene
+def bd(c2='', c4='', br=None):
+    at = [A('C1', 'H₂C', 100, 150), A('C2', 'CH', 165, 115, 0, c2 or None), A('C3', 'CH', 235, 150), A('C4', 'CH₂', 300, 115, 0, c4 or None), A('H', 'H', 70, 85)]
+    return at + ([br] if br else [])
+mech('conj14', 'HBr + 1,3-butadiene: 1,2 and 1,4 addition', 16, 'Addition', [
+  step('Step 1 of 3: the end π bond takes the proton.',
+    [A('C1', 'H₂C', 100, 150), A('C2', 'CH', 165, 115), A('C3', 'CH', 235, 150), A('C4', 'CH₂', 300, 115), A('H', 'H', 100, 60), A('Br', 'Br', 180, 40, 3)],
+    [('C1', 'C2', 2), ('C2', 'C3'), ('C3', 'C4', 2), ('H', 'Br')],
+    [('b:C1-C2', 'H'), ('b:H-Br', 'Br')],
+    'Protonating an end carbon leaves the positive charge next to the other C=C: an allylic cation, stabilized by resonance.'),
+  step('Step 2 of 3: draw the other resonance form of the allylic cation.',
+    bd(c2='+', br=A('Br', 'Br', 380, 190, 4, '-')),
+    [('C1', 'C2'), ('C2', 'C3'), ('C3', 'C4', 2), ('C1', 'H')],
+    [('b:C3-C4', 'b:C2-C3')],
+    'The π bond shifts toward the cation, so the charge now shows on C4. The real ion is a blend: positive charge is shared by C2 and C4.'),
+  step('Step 3 of 3: bromide adds at C4 (the 1,4 product).',
+    bd(c4='+', br=A('Br', 'Br', 380, 190, 4, '-')),
+    [('C1', 'C2'), ('C2', 'C3', 2), ('C3', 'C4'), ('C1', 'H')],
+    [('lp:Br', 'C4')],
+    'Attack at C4 gives 1-bromo-2-butene, with the more substituted (internal) C=C. Attack at C2 instead gives 3-bromo-1-butene, the 1,2 product. Cold, the 1,2 product wins because it forms faster (kinetic control). Warm, the more stable 1,4 product wins (thermodynamic control).'),
+  step('Product: 1-bromo-2-butene (the 1,4 adduct).',
+    bd(br=A('Br', 'Br', 340, 185, 3)), [('C1', 'C2'), ('C2', 'C3', 2), ('C3', 'C4'), ('C1', 'H'), ('C4', 'Br')])
+], 'Protonation gives an allylic cation; its two ends lead to the 1,2 (kinetic) and 1,4 (thermodynamic) products.')
+
+# 23 Nitration of benzene
+RB = [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1')]
+mech('nitration', 'Nitrating benzene', 18, 'Aromatic', [
+  step('Step 1 of 2: the ring attacks the nitronium ion. (H₂SO₄ made NO₂⁺ from HNO₃ by protonating it and driving off water.)',
+    [*R, A('O1', 'O', 300, 45, 2), A('N', 'N', 300, 108, 0, '+'), A('O2', 'O', 300, 171, 2)],
+    [*RB, ('N', 'O1', 2), ('N', 'O2', 2)],
+    [('b:a1-a2', 'N'), ('b:N-O1', 'O1')],
+    'A ring π bond bonds to nitrogen, and one N=O π bond moves onto oxygen so nitrogen keeps an octet. The arenium ion has lost aromaticity: the slow step.'),
+  step('Step 2 of 2: restore aromaticity.',
+    [A('a1', '', 170, 85, 0, '+'), *R[1:], A('H', 'H', 230, 60), A('N', 'N', 265, 140, 0, '+'), A('O1', 'O', 325, 115, 3, '-'), A('O2', 'O', 270, 200, 2),
+     A('W', 'OSO₃H', 330, 40, 3, '-')],
+    [('a1', 'a2'), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a2', 'H'), ('a2', 'N'), ('N', 'O1'), ('N', 'O2', 2)],
+    [('lp:W', 'H'), ('b:a2-H', 'b:a1-a2')],
+    'HSO₄⁻ (or water) removes the proton from the sp³ carbon; the C–H electrons rebuild the aromatic ring.'),
+  step('Product: nitrobenzene.',
+    [*R, A('N', 'N', 265, 130, 0, '+'), A('O1', 'O', 320, 105, 3, '-'), A('O2', 'O', 270, 190, 2)],
+    [*RB, ('a2', 'N'), ('N', 'O1'), ('N', 'O2', 2)])
+], 'Nitronium ion attack, then loss of a proton: the same two steps as every electrophilic aromatic substitution.')
+
+# 24 SNAr: addition–elimination through a Meisenheimer complex
+ringS = [('a1', 170, 52), ('a2', 209, 75), ('a3', 209, 119), ('a4', 170, 142), ('a5', 131, 119), ('a6', 131, 75)]
+RS = lambda chg=None: [A(i, '', x, y, *(chg.get(i, (0, None)) if chg else (0, None))) for i, x, y in ringS]
+def nitro(o1lp=3, o1c='-', o2lp=2, o2c=None):
+    return [A('N', 'N', 170, 188, 0, '+'), A('O1', 'O', 122, 214, o1lp, o1c), A('O2', 'O', 218, 214, o2lp, o2c)]
+mech('snar', 'SNAr: methoxide + 4-chloronitrobenzene', 18, 'Aromatic', [
+  step('Step 1 of 3: methoxide adds to the carbon that carries chlorine.',
+    [*RS(), A('Cl', 'Cl', 120, 22, 3), A('Om', 'O', 285, 40, 3, '-'), A('Me', 'CH₃', 345, 40), *nitro()],
+    [*RB, ('a1', 'Cl'), ('Om', 'Me'), ('a4', 'N'), ('N', 'O1'), ('N', 'O2', 2)],
+    [('lp:Om', 'a1'), ('b:a1-a2', 'a2')],
+    'The nucleophile adds to the ring, and a ring π bond moves onto the next carbon as a lone pair. The ring is now a negatively charged Meisenheimer complex.'),
+  step('Step 2 of 3: push that charge onto the nitro group.',
+    [*RS({'a2': (1, '-')}), A('Cl', 'Cl', 120, 22, 3), A('Om', 'O', 230, 25, 2), A('Me', 'CH₃', 290, 25), *nitro()],
+    [('a1', 'a2'), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a1', 'Cl'), ('a1', 'Om'), ('Om', 'Me'), ('a4', 'N'), ('N', 'O1'), ('N', 'O2', 2)],
+    [('lp:a2', 'b:a2-a3'), ('b:a3-a4', 'b:a4-N'), ('b:N-O2', 'O2')],
+    'The charge travels around the ring to the carbon bearing the nitro group, then onto oxygen. This is why SNAr needs an electron-withdrawing group ortho or para to the leaving group.'),
+  step('Step 3 of 3: rebuild the ring and push out chloride.',
+    [*RS(), A('Cl', 'Cl', 120, 22, 3), A('Om', 'O', 230, 25, 2), A('Me', 'CH₃', 290, 25), *nitro(o2lp=3, o2c='-')],
+    [('a1', 'a2'), ('a2', 'a3', 2), ('a3', 'a4'), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a1', 'Cl'), ('a1', 'Om'), ('Om', 'Me'), ('a4', 'N', 2), ('N', 'O1'), ('N', 'O2')],
+    [('lp:O2', 'b:N-O2'), ('b:a4-N', 'b:a3-a4'), ('b:a2-a3', 'b:a1-a2'), ('b:a1-Cl', 'Cl')],
+    'The electrons flow back around the ring, and the C–Cl bond breaks. Aromaticity returns.'),
+  step('Products: 4-nitroanisole and chloride.',
+    [*RS(), A('Om', 'O', 230, 25, 2), A('Me', 'CH₃', 290, 25), *nitro(), A('Cl', 'Cl', 400, 120, 4, '-')],
+    [*RB, ('a1', 'Om'), ('Om', 'Me'), ('a4', 'N'), ('N', 'O1'), ('N', 'O2', 2)])
+], 'Nucleophilic aromatic substitution: addition first (the slow step), then loss of the leaving group. Unlike SN2, it happens at an sp² carbon, and it needs an electron-poor ring.')
+
+# 25 Benzyne: elimination–addition
+def ringB(chg=None):
+    return [A(i, '', x, y, *(chg.get(i, (0, None)) if chg else (0, None))) for i, x, y in ring]
+RB3 = [('a1', 'a2', 3), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1')]
+mech('benzyne', 'Benzyne: chlorobenzene + NaNH₂', 18, 'Aromatic', [
+  step('Step 1 of 3: amide removes the hydrogen next to chlorine, and chloride leaves.',
+    [*ringB(), A('Cl', 'Cl', 170, 35, 3), A('H', 'H', 255, 88), A('N', 'H₂N', 330, 60, 2, '-')],
+    [*RB, ('a1', 'Cl'), ('a2', 'H')],
+    [('lp:N', 'H'), ('b:a2-H', 'b:a1-a2'), ('b:a1-Cl', 'Cl')],
+    'An E2-like elimination on the ring: it makes benzyne, a very strained, very reactive ring with a "triple" bond. The extra π bond lies in the ring plane, so it overlaps poorly.'),
+  step('Step 2 of 3: a second amide adds to benzyne.',
+    [*ringB(), A('N2', 'H₂N', 170, 25, 2, '-')],
+    RB3,
+    [('lp:N2', 'a1'), ('b:a1-a2', 'a2')],
+    'Amide adds to one end of the strained bond, leaving a lone pair on the other carbon: an aryl anion. With a substituted ring, amide can add to either end, so the NH₂ may end up on the carbon next to where Cl was.'),
+  step('Step 3 of 3: the aryl anion takes a proton from ammonia.',
+    [*ringB({'a2': (1, '-')}), A('N2', 'NH₂', 170, 35, 1), A('Hn', 'H', 270, 110), A('N3', 'NH₂', 340, 110, 1)],
+    [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a1', 'N2'), ('Hn', 'N3')],
+    [('lp:a2', 'Hn'), ('b:N3-Hn', 'N3')],
+    'Ammonia (the solvent) protonates the anion and gives back amide.'),
+  step('Product: aniline.',
+    [*ringB(), A('N2', 'NH₂', 170, 35, 1), A('Hn', 'H', 250, 92)],
+    [('a1', 'a2', 2), ('a2', 'a3'), ('a3', 'a4', 2), ('a4', 'a5'), ('a5', 'a6', 2), ('a6', 'a1'), ('a1', 'N2'), ('a2', 'Hn')])
+], 'Elimination–addition: a strong base makes benzyne, then the nucleophile adds. No electron-withdrawing group is needed.')
+
 # Sanity checks: every arrow names atoms and bonds that exist in its step.
 for mm in M:
     for s in mm['steps']:

@@ -120,7 +120,7 @@ h2::before{content:"⌬ ";color:var(--acc2);font-weight:400}
 .hy .hy-body{transform-origin:36px 60px;animation:hybob 3.2s ease-in-out infinite}
 .hy-peek .hy-body{animation:hypeek 4s ease-in-out infinite}
 @keyframes hybob{50%{transform:translateY(-3px) scale(1.02,.98)}}
-@keyframes hypeek{0%,60%,100%{transform:translateY(8px)}70%,90%{transform:translateY(-2px)}}
+@keyframes hypeek{0%,60%,100%{transform:translateX(5px)}70%,90%{transform:translateX(-5px)}}
 @media (prefers-reduced-motion:reduce){.hy .hy-body{animation:none!important}}
 .hysays{display:flex;gap:.6rem;align-items:flex-start;color:var(--ink)}
 .hysays svg{flex:none}
@@ -300,7 +300,7 @@ svg.mech .arrow.anim path:last-child{opacity:0;animation:mhead .15s var(--adur,.
 .checknote{font-size:.8rem;color:var(--muted);cursor:help;border-bottom:1px dotted currentColor;margin-left:.6rem}
 
 /* v6: grouped menu, finder, practice */
-.navsep{width:1px;align-self:stretch;background:var(--line);margin:.15rem .1rem}
+.top nav a.gstart{border-left:1px solid var(--line);padding-left:.9rem}
 #findbtn{margin-left:auto}
 #findbtn+.themebtn{margin-left:0}
 dialog.finder{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:1rem;width:min(34rem,92vw);margin-top:12vh}
@@ -313,4 +313,22 @@ dialog.finder li small{color:var(--muted);margin-left:.4rem}
 .chpractice{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
 .justify textarea{width:100%;min-height:4rem}
 .aro-mol{display:flex;justify-content:center;margin:.5rem 0}
-@media (max-width:720px){ .navsep{margin:.3rem 0} }
+
+/* v7: MO builder and energy diagrams */
+.mosvg,.ensvg{width:100%;max-width:600px;display:block;margin:.4rem auto;touch-action:manipulation}
+.mosvg .moalpha{stroke:var(--muted);stroke-dasharray:4 4}
+.mosvg .mofrost{fill:none;stroke:var(--line);stroke-width:1.5}
+.mosvg .moorb line{stroke:var(--ink);stroke-width:3}
+.mosvg .moorb.mark line{stroke:var(--acc2)}
+.mosvg .moe{font-size:18px;fill:var(--acc);font-weight:700;letter-spacing:-2px}
+.mosvg .mohit{fill:transparent;cursor:pointer}
+.mosvg .mohit:hover,.mosvg .mohit:focus{fill:color-mix(in srgb,var(--acc) 15%,transparent)}
+.molab{font-size:12px;fill:var(--muted)}
+.ensvg .enaxis{fill:none;stroke:var(--muted)}
+.ensvg .encurve{fill:none;stroke:var(--acc);stroke-width:3}
+.ensvg .encurve.b{stroke:var(--acc2);stroke-dasharray:7 5}
+.ensvg .enpt circle{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.ensvg .enpt circle[data-pt]{cursor:pointer}
+.ensvg .enpt.pick circle{fill:var(--acc2)}
+.ensvg .enpt.right circle{fill:var(--acc);stroke:var(--acc)}
+.ensvg .enring{fill:none!important;stroke:var(--acc2)!important;stroke-dasharray:3 3}

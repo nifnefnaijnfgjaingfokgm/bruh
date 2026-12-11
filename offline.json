@@ -1,5 +1,6 @@
 [
 "./",
+".sprint-lock",
 "data/aliases.json",
 "data/fun.json",
 "data/mechanisms.json",

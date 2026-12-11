@@ -229,6 +229,20 @@ r(O, 'Highest oxidation level first: same carbon skeleton.', [
 
 ids = [x['id'] for x in R]
 assert len(ids) == len(set(ids))
+# ---------- Sprint 3: aromaticity and Diels–Alder (appended so earlier ids stay the same) ----------
+r('Acidity', 'Most acidic C–H first: what does losing H⁺ make?', [
+  ('cyclopentadiene', 'pKa ≈ 16'), ('indene', 'pKa ≈ 20'), ('fluorene', 'pKa ≈ 23'), ('cycloheptatriene', 'pKa ≈ 36'), ('propene', 'pKa ≈ 43')],
+  'Removing H⁺ from cyclopentadiene gives an aromatic anion (6 π electrons), so it is about as acidic as an alcohol. Fusing benzene rings on (indene, fluorene) spreads things out but adds less. The cycloheptatrienyl anion would have 8 π electrons, so aromaticity doesn’t help, and propene’s allyl anion has only ordinary resonance.')
+r('Carbocations', 'Most stable cation first: rings and aromaticity.', [
+  ('tropylium (C₇H₇⁺)', 'aromatic, 6 π'), ('benzyl cation', 'resonance into a ring'), ('allyl cation', 'two resonance forms'), ('cyclopentadienyl cation', 'antiaromatic, 4 π')],
+  'The tropylium ion is aromatic, so stable that its salts can be stored on a shelf. The cyclopentadienyl cation is antiaromatic and worse than an ordinary cation, even though it looks like it should have resonance.')
+r('Aromatic rings', 'Most meta product first, when each is nitrated.', [
+  ('nitrobenzene', '≈ 93% meta'), ('ethyl benzoate', '≈ 68% meta'), ('toluene', '≈ 4% meta'), ('anisole', 'under 2% meta')],
+  'Electron-withdrawing groups direct meta, and the stronger the pull, the cleaner the meta selectivity. Donors such as methyl and methoxy send almost everything ortho and para.')
+r('Diels–Alder', 'Fastest diene first (same dienophile).', [
+  ('cyclopentadiene', 'locked s-cis'), ('2,3-dimethyl-1,3-butadiene', 'donors, mostly s-cis'), ('1,3-butadiene', 's-cis part of the time'), ('(Z)-1,3-pentadiene', 's-cis is crowded')],
+  'The diene must be s-cis to react. A ring that holds it s-cis is fastest, and electron-donating groups on C2 and C3 help further. In (Z)-1,3-pentadiene, the methyl bumps into the hydrogen at C1 in the s-cis shape, so it reacts slowly.')
+
 json.dump(R, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 from collections import Counter
 print(len(R), 'sets', dict(Counter(x['cat'] for x in R)))

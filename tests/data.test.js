@@ -136,3 +136,36 @@ test('data: aromatic drill items are well formed, and aromatic notation is never
   }
   for (const k of ['aromatic', 'antiaromatic', 'nonaromatic']) ok(notes.aromatic.some(a => a.answer === k), 'some items are ' + k);
 });
+
+test('data: every energy diagram has one clear answer to each of its questions', async () => {
+  const notes = await load('../data/notes.json');
+  ok(notes.energy.length >= 10, 'at least 10 diagrams');
+  for (const pr of notes.energy) {
+    const main = pr.paths[0], ts = main.filter(p => p[0] === 'TS');
+    ok(main[0][0] === 'R' && main.at(-1)[0] === 'P', pr.id + ' starts with reactants and ends with products');
+    for (let k = 1; k < main.length - 1; k++) {
+      const [a, b, c] = [main[k - 1], main[k], main[k + 1]];
+      if (b[0] === 'TS') ok(b[1] > a[1] && b[1] > c[1], pr.id + ': a transition state is a peak');
+      if (b[0] === 'I') ok(b[1] < a[1] && b[1] < c[1], pr.id + ': an intermediate is a valley');
+    }
+    for (const q of pr.qs) {
+      const [kind, arg] = q.split(':');
+      if (kind === 'rds') { const es = ts.map(t => t[1]).sort((x, y) => y - x); ok(es.length < 2 || es[0] - es[1] >= 5, pr.id + ': the highest peak stands out'); }
+      if (kind === 'hammond') { const k = main.indexOf(ts[Number(arg) - 1]); ok(k > 0, pr.id + ': transition state ' + arg + ' exists');
+        ok(Math.abs(Math.abs(main[k][1] - main[k - 1][1]) - Math.abs(main[k][1] - main[k + 1][1])) >= 10, pr.id + ': early or late is clear'); }
+      if (kind === 'sign') ok(main.at(-1)[1] !== main[0][1], pr.id + ': not thermoneutral');
+      if (kind === 'kin' || kind === 'thermo') {
+        ok(pr.paths.length === 2, pr.id + ' has two paths');
+        const tails = pr.paths.map(p => ({ ts: Math.max(...p.slice(pr.shared).filter(x => x[0] === 'TS').map(x => x[1])), e: p.at(-1)[1] }));
+        ok(tails[0].ts !== tails[1].ts && tails[0].e !== tails[1].e, pr.id + ': barriers and product energies differ');
+        ok((tails[0].ts < tails[1].ts) !== (tails[0].e < tails[1].e), pr.id + ': the kinetic and thermodynamic products are different products');
+        for (let j = 0; j < pr.shared; j++) eq(pr.paths[1][j][1], pr.paths[0][j][1], pr.id + ': shared points match');
+      }
+    }
+  }
+});
+
+test('data: aromatic π counts agree with the answers', async () => {
+  const notes = await load('../data/notes.json');
+  for (const a of notes.aromatic) if (a.pi != null && a.answer !== 'nonaromatic') eq(a.pi % 4 === 2 ? 'aromatic' : 'antiaromatic', a.answer, a.id + ': 4n + 2 or 4n');
+});
