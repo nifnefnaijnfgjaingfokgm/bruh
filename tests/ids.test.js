@@ -19,6 +19,9 @@ async function currentIds() {
   for (const x of [...rx.predict, ...rx.synth]) ids.add(cardId('rxn:' + x.id));
   for (const x of ranks) ids.add(cardId('rank:' + x.id));
   for (const x of (await load('../data/spectra.json')).filter(x => x.use === 'puzzle')) ids.add(cardId('sid:' + x.id));
+  const paths = await load('../data/paths.json');
+  for (const x of paths.pairs) ids.add(cardId('pair:' + x.id));
+  for (const x of paths.picks) ids.add(cardId('pick:' + x.id));
   return ids;
 }
 

@@ -199,6 +199,9 @@ svg.mech .arrow path:first-child{stroke:var(--acc)}svg.mech .arrow path:last-chi
 svg.mech .arrow{cursor:pointer}
 svg.mech .arrow.good path:first-child{stroke:var(--good)}svg.mech .arrow.good path:last-child{fill:var(--good)}
 svg.mech .arrow.bad path:first-child{stroke:var(--bad)}svg.mech .arrow.bad path:last-child{fill:var(--bad)}
+svg.mech .anum{fill:var(--bg);stroke:var(--bad);stroke-width:1.6}svg.mech .anumt{font:700 12px/1 sans-serif;fill:var(--bad)}
+.whyarrows{margin:.3rem 0;padding:0;list-style:none;counter-reset:w}.whyarrows li{counter-increment:w;position:relative;padding:.15rem 0 .35rem 2rem;max-width:68ch}
+.whyarrows li::before{content:counter(w);position:absolute;left:0;top:.2rem;width:1.35rem;height:1.35rem;border-radius:50%;border:1.6px solid var(--bad);color:var(--bad);font:700 .8rem/1.25rem sans-serif;text-align:center}
 svg.mech .arrow.preview{pointer-events:none;opacity:.7}
 svg.mech .arrow.preview path:first-child{stroke:var(--acc2);stroke-dasharray:5 4}svg.mech .arrow.preview path:last-child{fill:var(--acc2)}
 svg.mech .hintring{fill:none;stroke:var(--acc2);stroke-width:3;animation:pulse 1s ease-in-out 3}
@@ -393,3 +396,25 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
 .nbrow input{flex:1 1 9rem;min-width:0}.nbrow select{flex:1 1 9rem;min-width:0;max-width:100%}
 .nbprint article{break-inside:avoid;margin-bottom:1.2rem}
 @media print{header,nav,footer,.noprint,.foot{display:none!important}.nbprint{color:#000}.nbprint .molimg{max-width:160px}}
+
+/* Topic paths: the pair and pathway cards, and the Come back page. */
+.ptabs{flex-wrap:wrap}.ptabs small{opacity:.85;font-variant-numeric:tabular-nums}.ppos{margin:0}
+.pathlink{justify-content:space-between}
+.phead{display:flex;flex-wrap:wrap;gap:.3rem 1rem;justify-content:space-between;align-items:center}.phead .q{margin:.3rem 0}.phy{font-size:.85rem}
+.ppair{display:grid;grid-template-columns:1fr 1fr;margin:.6rem 0 1rem}.ppair.one{grid-template-columns:1fr}
+.pside{min-width:0;padding:0 .6rem;text-align:center}.pside+.pside{border-left:1px solid var(--line)}
+.pfig{margin:0}.pfig figcaption{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.pmol{display:block;width:100%;height:170px}.pmol text{fill:currentColor;text-anchor:middle;dominant-baseline:central;font-family:var(--head)}.pmol line{stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.pmol path{fill:currentColor}
+.diff{border:2.5px solid var(--acc2);border-radius:10px;background:var(--mark);padding:.2rem .7rem}.diff .pfig figcaption{color:inherit}
+.prg{font-weight:600;font-size:1.1rem;margin:.6rem 0 0}.prg .diff{display:inline-block}.prg small{display:block;font-weight:400;color:var(--muted);margin-top:.25rem}
+.pask{display:grid;gap:1rem}.pask.two{grid-template-columns:1fr 1fr}.pask .wide{grid-column:1/-1}
+.pask fieldset{border:0;margin:0;padding:0;min-width:0}.pask legend{font-weight:700;padding:0;margin-bottom:.35rem}
+.opts{display:flex;flex-wrap:wrap;gap:.4rem}.opts label{display:flex;gap:.45rem;align-items:center;min-height:44px;padding:.3rem .8rem;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opts label:has(:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}.opts label:has(:focus-visible){outline:3px solid var(--acc2);outline-offset:2px}
+.opts input{accent-color:var(--acc);width:1.1rem;height:1.1rem;margin:0;flex:none}
+.pwhy:not(:empty){border-top:1px dashed var(--line);margin-top:.9rem;padding-top:.2rem}.pwhy p{max-width:68ch}.pwhy h3{margin:.6rem 0}
+#pnext:not(:empty){margin-top:.8rem}
+.pback{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem;align-items:start}.pback h2{margin-top:.2rem}
+.prow{display:flex;justify-content:space-between;gap:1rem}
+.pdays{list-style:none;margin:.4rem 0 1rem;padding:0}.pdays li{display:grid;grid-template-columns:7em 1fr;gap:.8rem;padding:.5rem 0;border-top:1px solid var(--line)}
+@media (max-width:640px){.ptabs{flex-wrap:nowrap}.ptabs .btn{flex:1 1 auto;display:grid;place-items:center;align-content:center;padding:.3rem .2rem;line-height:1.2;font-size:.92rem;text-align:center}.pback{grid-template-columns:1fr}.pside{padding:0 .35rem}.pmol{height:130px}.prg{font-size:1rem}.diff{padding:.15rem .4rem}.pask.two .opts{display:grid}.pask.two .wide .opts{display:flex}}

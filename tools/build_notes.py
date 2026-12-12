@@ -374,6 +374,55 @@ ENERGY = [
      [('R', 0, ''), ('TS', 55, ''), ('P', 2, 'more substituted enolate')]], 1, ['kin', 'thermo']),
 ]
 
+# Why a particular wrong arrow is wrong, step by step: ({arrow: reason}, [a nudge for each answer arrow not drawn yet]).
+# Arrows are "source>target" as in build_mech.py, bond ids in alphabetical order. Anything not listed here gets a general
+# reason from js/why.js. First drafts, not yet checked by a chemist.
+BR_END = 'Right bond, wrong end. Bromine is the more electronegative atom, so it leaves with both electrons.'
+O_KEEPS = 'Oxygen keeps these electrons. That’s how it loses its positive charge.'
+OCTET = 'That oxygen is positive, but it already has a full octet. '
+FULL_C = 'That carbon already has four bonds. Look for the one with a positive charge.'
+H_TWO = 'That hydrogen would have two bonds. Its old bond has to break.'
+H_HOME = 'The hydrogen is leaving, so the electrons from its C–H bond need somewhere to go.'
+TO_PI = 'Very close. Let go on the middle of the C–C bond, because these electrons become its second bond.'
+ARROWS = {
+  'sn2': [({
+      'b:Br-C>C': BR_END,
+      'lp:O>Br': 'Bromine already has plenty of electrons. The electron-poor atom is the carbon next to it.',
+      'lp:Br>C': 'Bromine is leaving, not attacking. Electrons should end up on it.',
+      'lp:O>b:Br-C': 'Aim at the carbon itself. The new bond forms there.',
+      **{f'lp:O>{h}': 'That makes hydroxide a base. There’s no second carbon to form an alkene with, so it attacks carbon instead.' for h in ('H1', 'H2', 'H3')}},
+    ['Bromide is leaving, but nothing is taking its place. A bare CH₃⁺ is far too unstable to form.',
+     'Carbon would have five bonds. One has to break.'])],
+  'e2': [({
+      'lp:O>Ca': 'That would be SN2. Ethoxide is a strong base and this carbon is secondary, so taking a β-hydrogen wins.',
+      'lp:O>Hc': 'That hydrogen is on the carbon that holds bromine. E2 takes one from the next carbon over, the β-carbon.',
+      'lp:O>Cb': 'Very close. The base takes the hydrogen, not its carbon.',
+      'b:Cb-H1>Ca': TO_PI,
+      'b:Cb-H1>H1': 'Hydrogen would leave with the electrons. The base only needs the proton, so the electrons stay behind.',
+      'b:Cb-H1>Cb': 'That would leave a negative carbon. Send the electrons into the C–C bond instead.',
+      'b:Br-Ca>Ca': BR_END,
+      'lp:O>Br': 'Bromine already has plenty of electrons. Look for a hydrogen to take.'},
+    ['Nothing has taken the hydrogen yet. Which species is the base?', H_HOME,
+     'Carbon would have five bonds. Something has to leave at the same moment.'])],
+  'sn1': [({'b:Br-C>C': BR_END, 'lp:Br>C': 'Bromine is leaving, not attacking. Electrons should end up on it.'},
+           ['Nothing here can attack this crowded carbon. Which bond can break without help?']),
+          ({f'lp:O>{k}': FULL_C for k in ('M1', 'M2', 'M3')},
+           ['The carbocation is short of electrons. What nearby has a pair to share?']),
+          ({'b:Hb-O>Hb': O_KEEPS, 'b:Ha-O>Ha': O_KEEPS, 'lp:W>O': OCTET + 'Take one of its hydrogens.',
+            'lp:W>C': 'That carbon already has four bonds. The extra proton is on oxygen.'},
+           ['Oxygen still has three bonds and a positive charge. What can take a proton from it?', H_TWO])],
+  'e1': [({'lp:O>Ow': OCTET + 'Reach for its hydrogen.', 'b:Ha-Ow>Ha': O_KEEPS,
+           'b:C-O>O': 'OH⁻ is a poor leaving group. It needs a proton first.'},
+          ['The OH can’t leave until it gains a proton. Which lone pair can reach for one?', H_TWO]),
+         ({'b:C-O>C': 'Right bond, wrong end. Oxygen takes both electrons, which also cancels its positive charge.'},
+          ['Water is ready to leave. Which bond has to break?']),
+         ({'lp:W>C': 'That would be SN1 and give the alcohol back. In hot acid, losing a β-proton leads to the product here.',
+           'lp:W>Cb': 'Very close. Water takes the hydrogen, not its carbon.', 'b:Cb-Hb>C': TO_PI,
+           'b:Cb-Hb>Hb': 'Hydrogen would leave with the electrons. Water only needs the proton.',
+           'b:Cb-Hb>Cb': 'That would leave a negative carbon beside a positive one. Put the electrons between them.'},
+          ['The cation still needs to lose a proton from the next carbon. What can take it?', H_HOME])],
+}
+
 # π electrons in the ring's continuous p system (only for rings that have one, flat or not).
 PI = {'benzene': 6, 'cbd': 4, 'cot': 8, 'cpanion': 6, 'cpcation': 4, 'tropylium': 6, 'pyridine': 6, 'pyrrole': 6, 'furan': 6,
       'thiophene': 6, 'naphthalene': 10, 'cpropcation': 2, 'cpropanion': 4, 'imidazole': 6, 'indole': 10, 'annulene10': 10, 'azulene': 10}
@@ -388,7 +437,9 @@ if __name__ == '__main__':
     assert set(RANKWHY) <= rank_ids, set(RANKWHY) - rank_ids
     assert all(f in FACTORS for fs in RANKWHY.values() for f in fs)
     assert len({a[0] for a in AROMATIC}) == len(AROMATIC) and all(a[3] in ('aromatic', 'antiaromatic', 'nonaromatic') for a in AROMATIC)
-    out = {'mech': {k: {'conditions': c, 'whynot': w} for k, (c, w) in MECH.items()}, 'predict': PREDICT, 'factors': FACTORS, 'rankwhy': RANKWHY,
+    assert set(ARROWS) <= mech_ids, set(ARROWS) - mech_ids
+    written = lambda k: {'arrows': [{'no': no, 'miss': miss} for no, miss in ARROWS[k]]} if k in ARROWS else {}
+    out = {'mech': {k: {'conditions': c, 'whynot': w, **written(k)} for k, (c, w) in MECH.items()}, 'predict': PREDICT, 'factors': FACTORS, 'rankwhy': RANKWHY,
            'energy': [{'id': i, 'title': t, 'paths': [[list(pt) for pt in path] for path in ps], 'shared': sh, 'qs': qs} for i, t, ps, sh, qs in ENERGY],
            'aromatic': [{**dict(zip(('id', 'name', 'smiles', 'answer', 'why'), a)), **({'pi': PI[a[0]]} if a[0] in PI else {})} for a in AROMATIC]}
     (ROOT / 'data/notes.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')

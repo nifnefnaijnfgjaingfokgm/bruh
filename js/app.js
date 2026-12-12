@@ -6,6 +6,8 @@ import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow } from './mech.js';
+import { explainCheck } from './why.js';
+import * as Path from './path.js';
 import { createPrefs } from './prefs.js';
 import { parseSmiles, formulaOf, formulaText, spokenFormula, findGroups, statedStereocenters, structAlt, GROUP_INFO } from './groups.js';
 const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (any page; Ctrl+K works too)']] });
@@ -101,9 +103,9 @@ const dayPick = (list, salt = '') => { let h = 0; for (const c of salt + new Dat
 
 // ---- data ----
 let guide, cards, reagents, names, fun;
-const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', sid: 'Structure ID', own: 'My cards' };
+const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', pair: 'Compare and choose', sid: 'Structure ID', own: 'My cards' };
 // Interactive decks join your reviews once you have tried an item on its own page (or reviewed that deck on purpose).
-const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth', 'sid']);
+const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth', 'sid', 'pair']);
 function buildCards() {
   const list = [], have = new Set();
   const add = (front, back, ch, deck) => { if (have.has(front)) return; have.add(front); list.push({ id: cardId(front), front, back, ch, deck }); };
@@ -116,6 +118,9 @@ function buildCards() {
     list.push({ id: mechCardId(m.id, i), front: `${m.title}: ${st.note}`, back: st.after, ch: m.ch || 0, deck: 'mech', kind: 'mech', m, i }); });
   for (const x of RXN?.predict || []) list.push({ id: rxnCardId(x.id), front: `Product of ${x.sname} with ${x.reagents}`, back: x.why, ch: x.ch, deck: 'rxn', kind: 'rxn', x });
   for (const x of RXN?.synth || []) list.push({ id: rxnCardId(x.id), front: `Synthesis: ${x.sname} to ${x.tname}`, back: x.why, ch: x.ch, deck: 'synth', kind: 'synth', x });
+  // Pairs and pathway questions from the topic paths (js/path.js).
+  for (const x of PATHS.pairs) list.push({ id: cardId('pair:' + x.id), front: `Compare: ${[...new Set(x.m.map(m => PATHS.mols[m].n))].join(' and ')} with ${[...new Set(x.r)].join(' and ')}`, back: `${x.w.join(' ')} What made the difference: ${x.k[0]}.`, ch: x.ch, deck: 'pair', kind: 'pair', x });
+  for (const x of PATHS.picks) list.push({ id: cardId('pick:' + x.id), front: `Main pathway: ${PATHS.mols[x.m].n} with ${x.r}`, back: `${x.a}. ${x.w}`, ch: x.ch, deck: 'pair', kind: 'pick', x });
   for (const set of RANKS || []) list.push({ id: rankCardId(set.id), front: set.q, back: set.why, ch: 0, deck: 'rank', kind: 'rank', set });
   (SPEC || []).filter(x => x.use === 'puzzle').forEach((x, k) => list.push({ id: sidCardId(x.id), front: `Structure ID puzzle ${k + 1}`, back: x.name, ch: 15, deck: 'sid', kind: 'sid', x }));
   // Topic order: new cards arrive topic by topic, foundations first.
@@ -133,9 +138,10 @@ const loadData = () => Promise.all([
   fetch('data/reactions.json').then(r => r.json()),
   fetch('data/aliases.json').then(r => r.json()).catch(() => ({})),
   fetch('data/notes.json').then(r => r.json()).catch(() => ({ mech: {}, predict: {} })),
-  fetch('data/spectra.json').then(r => r.json()).catch(() => [])
-]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al, nt, sp]) => {
-  NOTES = nt; SPEC = sp;
+  fetch('data/spectra.json').then(r => r.json()).catch(() => []),
+  fetch('data/paths.json').then(r => r.json()).catch(() => PATHS)
+]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al, nt, sp, pt]) => {
+  NOTES = nt; SPEC = sp; PATHS = pt;
   fun = fn; MECHS = mx; RANKS = rx; RXN = rn;
   guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
   reagents = rg; names = nm; buildCards(); moveAliased(al);
@@ -164,12 +170,15 @@ function reviewMinutes(n) {
 }
 function todayHTML(due, left) {
   const items = [];
+  for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
   if (due) items.push([`#/review`, `Review ${due} due card${due > 1 ? 's' : ''}`, `about ${reviewMinutes(due)} min`]);
   const lv = S.lastVisit, [lname, larg] = (lv?.h || '').replace(/^#\//, '').split('/');
-  const lvOpen = lv && Date.now() - lv.at < 14 * 864e5 && !(lname === 'ch' && S.read[larg]) && !(lname === 'mech' && mechDone(larg));
+  const lvOpen = lv && Date.now() - lv.at < 14 * 864e5 && !(lname === 'ch' && S.read[larg]) && !(lname === 'mech' && mechDone(larg)) && !(lname === 'path' && S.path?.[larg]?.due);
   if (lvOpen) items.push([lv.h, `Continue: ${lv.t}`, 'where you left off']);
   const exDays = S.plan?.date ? Math.round((new Date(S.plan.date + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : -1;
   if (exDays > 0) items.push(['#/plan', `Today's study plan`, `${exDays} day${exDays > 1 ? 's' : ''} to the exam`]);
+  const newPath = PATHS.paths.find(p => !Object.keys(S.path?.[p.ch]?.first || {}).length);
+  if (newPath && lname !== 'path') items.push([`#/path/${newPath.ch}`, `Work through ${newPath.title.toLowerCase()}`, 'draw, compare, check']);
   const unread = guide.chapters.find(c => !S.read[c.number]);
   if (unread) items.push([`#/ch/${unread.number}`, `Read topic ${unread.number}: ${unread.title}`, unread.objective || '']);
   const untried = MECHS?.find(m => !mechTried(m));
@@ -269,6 +278,7 @@ pages.ch = ([n]) => {
   const deck = cards.filter(x => x.ch === c.number);
   return `<p class="tag">${esc(c.module)} · topic ${c.number} of ${guide.chapters.length}</p>
     <h1>${esc(c.title)}</h1><p><b>Goal:</b> ${rich(c.objective)}</p>${pre}
+    ${PATHS.paths.filter(p => p.ch === c.number || p.also?.includes(c.number)).map(p => `<div class="card row pathlink"><span><b>${p.ch === c.number ? 'Work through this topic' : esc(p.title)}</b><br><span class="muted">Draw the arrows, compare similar reactions, then check yourself.</span></span><a class="btn pri" href="#/path/${p.ch}">${Object.keys(S.path?.[p.ch]?.first || {}).length ? 'Continue' : 'Start'}</a></div>`).join('')}
     <h2>What to learn</h2><ul>${c.takeaways.map(t => `<li>${rich(t)}</li>`).join('')}</ul>
     ${rg.length ? `<h2>Reagents in this topic</h2>${reagentTable(rg)}` : ''}
     <h2>Practice</h2>${chPracticeRow(c.number)}<p class="muted">Answer from memory first. For mechanisms, draw the arrows, charges and products before you look.</p>
@@ -307,7 +317,7 @@ pages.reagents.after = () => {
 // ---- review ----
 let session = null;
 // Review answers go in the answer log (log.js) for Insights; the kind is the deck's letter.
-const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's' };
+const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's', pair: 'p' };
 const logStack = []; let shownAt = 0;
 function logReview(c, g) {
   logStack.push(Log.add({ id: c.id, kind: KIND_OF[c.deck] || 'q', score: g, ms: Date.now() - shownAt, extra: { st: S.cards[c.id]?.reps ? 2 : 0 } }));
@@ -325,7 +335,7 @@ function buildQueue(kind, arg) {
 // ---- Practice and exam sets: a slice of everything, by topic, kind and history ----
 // A set runs through the normal review screen (answers are graded and scheduled as usual). An exam has a timer,
 // shows each item once (no relearning within the set), and ends on a results page.
-const PKINDS = [['guide', 'Topic questions'], ['reagent', 'Reagents'], ['mech', 'Arrow pushing'], ['rxn', 'Predict the product'], ['synth', 'Synthesis'], ['rank', 'Rankings']];
+const PKINDS = [['guide', 'Topic questions'], ['reagent', 'Reagents'], ['mech', 'Arrow pushing'], ['rxn', 'Predict the product'], ['synth', 'Synthesis'], ['pair', 'Compare and choose'], ['rank', 'Rankings']];
 const PFILTERS = [['all', 'Everything'], ['unseen', 'Not seen yet'], ['missed', 'Missed before'], ['weak', 'Insights weak spots'], ['flagged', 'Flagged by me']];
 function flaggedIds() {
   const ids = new Set();
@@ -335,6 +345,7 @@ function flaggedIds() {
     else if ((m = f.where.match(/^Mechanism (\S+) step (\d+)/))) ids.add(mechCardId(m[1], Number(m[2]) - 1));
     else if ((m = f.where.match(/^(?:Predict|Synthesis) (\S+)$/))) ids.add(rxnCardId(m[1]));
     else if ((m = f.where.match(/^Ranking (\S+)$/))) ids.add(rankCardId(m[1]));
+    else if ((m = f.where.match(/^Comparison (\S+)$/))) ids.add(cardId(m[1]));
   }
   return ids;
 }
@@ -470,6 +481,17 @@ pages.review = ([kind, arg]) => {
     </div></div>
     <p class="note">${prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
+// The working part of an arrow-pushing, pair or pathway card, shared by reviews and topic paths.
+function cardBody(c) {
+  if (c.kind !== 'mech') return '<div id="cmp"></div>';
+  const st = c.m.steps[c.i], n = c.m.steps.filter(s => s.arrows.length).length;
+  return `<p class="crumbs">${esc(c.m.title)}${n > 1 ? ` · step ${c.i + 1} of ${n}` : ''}</p>
+      <p class="mnote">${esc(st.note)} <span class="tag">${st.arrows.length} arrow${st.arrows.length > 1 ? 's' : ''}</span></p>
+      <div id="mech"></div>
+      <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      <div id="mfb" aria-live="polite"></div>`;
+}
+const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step ${c.i + 1}` : `Comparison ${c.kind}:${c.x.id}`);
 const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, k) => `<button class="${k === 0 ? 'again' : ''}${k + 1 === sugg ? ' pri' : ''}" data-g="${k + 1}">${n}<small>${p[k]}</small></button>`).join('')}</div>`;
 function interactiveCard(c, scope, isNew, p) {
   const head = `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>`;
@@ -479,15 +501,12 @@ function interactiveCard(c, scope, isNew, p) {
   if (c.kind === 'rxn' || c.kind === 'synth') return `${head}<div class="card">${(c.kind === 'rxn' ? predictHTML : synthHTML)(c.x)}
       <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem">${flagButton((c.kind === 'rxn' ? 'Predict ' : 'Synthesis ') + c.x.id)}</div></div></div>${foot}`;
   if (c.kind === 'mech') {
-    const st = c.m.steps[c.i], n = c.m.steps.length;
-    return `${head}<div class="card mechcard"><p class="crumbs">${esc(c.m.title)} · step ${c.i + 1} of ${n}</p>
-      <p class="mnote">${esc(st.note)} <span class="tag">${st.arrows.length} arrow${st.arrows.length > 1 ? 's' : ''}</span></p>
-      <div id="mech"></div>
-      <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
-      <div id="mfb" aria-live="polite"></div>
+    return `${head}<div class="card mechcard">${cardBody(c)}
       <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div>
-        <div class="row" style="margin-top:.4rem"><a href="#/mech/${c.m.id}">Open the whole mechanism</a>${flagButton('Mechanism ' + c.m.id + ' step ' + (c.i + 1))}</div></div></div>${foot}`;
+        <div class="row" style="margin-top:.4rem"><a href="#/mech/${c.m.id}">Open the whole mechanism</a>${cardFlag(c)}</div></div></div>${foot}`;
   }
+  if (c.kind === 'pair' || c.kind === 'pick') return `${head}<div class="card">${cardBody(c)}
+      <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem"><a href="#/path/${c.ch}">Open this topic’s path</a>${cardFlag(c)}</div></div></div>${foot}`;
   const set = c.set;
   return `${head}<div class="card"><p class="crumbs">${esc(set.cat)}</p><p class="q">${esc(set.q)}</p>
     <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
@@ -501,11 +520,12 @@ function mountInteractive(c, done) {
   if (c.kind === 'sid') return (async () => { specMod ||= await import('./specpage.js'); const host = $('#sidhost'); if (host) specMod.mountPuzzle(specSite(), host, c.x, done, { log: false }); })();
   if (c.kind === 'rxn') return mountPredict(c.x, done);
   if (c.kind === 'synth') return mountSynth(c.x, done);
+  if (c.kind === 'pair' || c.kind === 'pick') return Path.mountCompare($('#cmp'), c, PATHS.mols, done);
   if (c.kind === 'mech') {
     const st = c.m.steps[c.i], fb = $('#mfb'); let help = false;
     const sim = createMech($('#mech'), st, { onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`; done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
-    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; help = true;
-      fb.innerHTML = `<p class="no">${[r.right && `${r.right} right`, r.wrong && `${r.wrong} wrong (red)`, r.missing && `${r.missing} still missing`].filter(Boolean).join(', ')}.</p>`; };
+    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) help = true;
+      fb.innerHTML = arrowFeedback(r, c.m, c.i); };
     $('#mhint').onclick = () => { const h = sim.hint(); help = true; fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
     $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
     $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
@@ -1226,6 +1246,7 @@ function memAfter() {
 }
 
 // ---- mechanisms: drag the electrons ----
+let PATHS = { mols: {}, pairs: [], picks: [], paths: [] };
 let MECHS = null, RANKS = null, RXN = null, NOTES = { mech: {}, predict: {} };
 const getJSON = async (u, cache) => cache || (await fetch(u)).json();
 function deckDue(deck, wrap = true) {
@@ -1238,6 +1259,11 @@ const mechCardId = (mid, i) => cardId(`mech:${mid}:${i}`), rankCardId = rid => c
 // Clean solve → Good, solved after a hint or a wrong check → Hard, answer shown or wrong order → Again.
 function scheduleFirst(id, g) { if (S.cards[id]?.reps) return; grade(id, g); updateDue(); }
 const mechDone = id => !!S.mech?.[id];
+// After Check: how many are right, why each numbered arrow is wrong, and a nudge toward the next one.
+function arrowFeedback(r, m, i) {
+  const x = explainCheck(r, m, i, NOTES.mech[m.id]);
+  return `<p class="${x.bad.length ? 'no' : 'muted'}"><b>${esc(x.title)}</b></p>${x.bad.length ? `<ol class="whyarrows">${x.bad.map(w => `<li>${esc(w)}</li>`).join('')}</ol>` : ''}${x.next ? `<p>${esc(x.next)}</p>` : ''}${x.bad.length ? '<p class="muted ins-small">Tap a numbered arrow to remove it.</p>' : ''}`;
+}
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
 const mechTried = m => !!S.mech?.[m.id] || m.steps.some((_, i) => S.cards[mechCardId(m.id, i)]);
@@ -1369,12 +1395,8 @@ pages.mech.after = async ([id, mode]) => {
   $('#mcheck').onclick = () => {
     const r = sim.check();
     if (!r.wrong && !r.missing) return;
-    tally.help = true;
-    const bits = [];
-    if (r.right) bits.push(`${r.right} right`);
-    if (r.wrong) bits.push(`${r.wrong} wrong (red)`);
-    if (r.missing) bits.push(`${r.missing} still missing`);
-    fb.innerHTML = `<p class="no">${bits.join(', ')}. ${r.wrong ? 'Tap a red arrow to remove it.' : ''}</p>`;
+    if (r.items.length) tally.help = true; // Check with nothing drawn isn't a mistake
+    fb.innerHTML = arrowFeedback(r, m, mcur.i);
   };
   $('#mhint').onclick = () => {
     const h = sim.hint(); tally.help = true;
@@ -1388,6 +1410,24 @@ pages.mech.after = async ([id, mode]) => {
     $('#mnext').onclick = advance;
   };
 };
+
+// ---- topic paths (js/path.js) ----
+// Right on the first try isn't added to reviews, because the topic's own return visits cover it. Misses are.
+const itemCard = item => { const id = cardId(item); return cards.find(c => c.id === id); };
+const pathCtx = () => ({ $, S, save, show, today, DATA: PATHS, itemCard, cardBody, mount: mountInteractive, flag: cardFlag,
+  afterNote: c => c.kind === 'mech' && !c.m.steps[c.i + 1]?.arrows.length && NOTES.mech[c.m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[c.m.id].whynot)}</p>` : '',
+  record(item, g, got, returning) {
+    const c = itemCard(item);
+    Log.add({ id: c.id, kind: c.kind === 'mech' ? 'mech' : 'pair', score: g >= 3, ...got });
+    if (returning && S.cards[c.id]?.reps) { grade(c.id, g); updateDue(); } else if (g < 3) scheduleFirst(c.id, g);
+    // Every step drawn without being shown: the mechanism counts as finished on its own page too.
+    if (c.kind === 'mech' && !S.mech?.[c.m.id]) {
+      const last = Object.assign({}, ...Object.values(S.path || {}).map(x => x.last), { [item]: g });
+      if (c.m.steps.every((s, i) => !s.arrows.length || last[`mech:${c.m.id}:${i}`] > 1)) { S.mech ||= {}; S.mech[c.m.id] = today(); }
+    }
+  } });
+pages.path = args => Path.render(pathCtx(), args) ?? notFound();
+pages.path.after = args => Path.after(pathCtx(), args);
 
 // ---- ranking drills ----
 let rk = null; // { list, i, order:[], checked }
@@ -1912,6 +1952,7 @@ function describeItem(itemId) {
   if (c.deck !== 'own') f.push(['deck:' + c.deck, DECKS[c.deck].toLowerCase(), 'deck']);
   if (c.kind === 'mech') f.push(['mk:' + c.m.kind, `${c.m.kind.toLowerCase()} mechanisms`, 'mechkind']);
   if (c.kind === 'rxn' && c.x.type) f.push(['rt:' + c.x.type, `${c.x.type} reactions`, 'rxntype']);
+  if (c.kind === 'pair') f.push(['pk:' + c.x.k[0], `pairs decided by: ${c.x.k[0][0].toLowerCase() + c.x.k[0].slice(1)}`, 'pairkey']);
   if (c.kind === 'rank') f.push(['rc:' + c.set.cat, `rankings: ${c.set.cat.toLowerCase()}`, 'rankcat']);
   return { features: f };
 }
@@ -1951,7 +1992,7 @@ function itemHref(itemId) {
   if (itemId.startsWith('mo:')) return '#/mo';
   if (itemId.startsWith('en:')) return '#/energy';
   const c = cardOf(itemId); if (!c) return null;
-  return c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
+  return c.deck === 'pair' ? '#/path/' + c.ch : c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
     : c.deck === 'reagent' ? '#/reagents' : c.ch ? '#/ch/' + c.ch : null;
 }
 // Rankings: the pairs you put the wrong way round (the higher one placed below the lower one), across every set.
@@ -1988,9 +2029,9 @@ function practiceItems(items) {
 }
 let insMod = null;
 const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: '',
-  family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', reagrole: 'Reagent roles', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
-  kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis',
-    mech: 'Arrow pushing', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles', sugar: 'Sugars drill', amino: 'Amino acids drill', sfam: 'Synthesis: mechanism family', sst: 'Synthesis: stereochemistry', sback: 'Synthesis: backward', reason: 'Synthesis reasons (self-graded)', retro: 'Open retrosynthesis' },
+  family: { topic: 'Topics', deck: 'Kinds of card', mechkind: 'Mechanism types', rxntype: 'Reaction types', rankcat: 'Ranking categories', reagrole: 'Reagent roles', pairkey: 'What decides a pair', naming: 'Naming skills', time: 'Time of day', session: 'Long sessions' },
+  kind: { q: 'Review: topic questions', g: 'Review: reagents', o: 'Review: my cards', m: 'Review: arrow pushing', k: 'Review: rankings', x: 'Review: predict the product', s: 'Review: synthesis', p: 'Review: compare and choose',
+    mech: 'Arrow pushing', pair: 'Compare and choose', rank: 'Rank it', predict: 'Predict the product', synth: 'Synthesis', name: 'Naming', draw: 'Drawing', reagent: 'Reagent quizzes (games)', pka: 'pKa Duel', aro: 'Aromatic or not?', mo: 'MO builder', energy: 'Energy diagrams', rr: 'Reagent roles', sugar: 'Sugars drill', amino: 'Amino acids drill', sfam: 'Synthesis: mechanism family', sst: 'Synthesis: stereochemistry', sback: 'Synthesis: backward', reason: 'Synthesis reasons (self-graded)', retro: 'Open retrosynthesis' },
   intro: 'What your mistakes have in common: topics, mechanism and reaction types, ranking categories, naming skills, time of day and more, from every answer you give (reviews, arrow pushing, rankings, reactions, naming, drawing and games).',
   examples: 'groups you miss more often than your mix of exercises predicts (elimination mechanisms, say, or one topic), reagents you mix up, the pairs you rank upside down',
   isItem: x => reagents.some(r => r.r === x), itemOf: x => reagents.some(r => r.r === x) ? reagentId(x) : null, compare: compareReagents, extras: insightsExtras, practice: practiceItems });
@@ -2032,6 +2073,7 @@ pages.insights.after = () => insMod?.after(insSite());
 const CHECKS = {
   Spectra: 'Machine-checked: each name and structure give the same InChIKey (OPSIN and RDKit), integrations add up to the formula, splitting follows n+1 from the structure, every shift lies in its textbook region, about 25 familiar compounds land within 0.3 ppm of typical values, signal counts match classic answers, and puzzle drawings are compared by InChI. The spectra are teaching spectra worked out from tables, not measured, and no chemist has reviewed them.',
   Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
+  Comparison: 'Partly machine-checked: every structure has the right formula and four bonds to each carbon. Which pathway wins, and why, was written for this site and has not been reviewed by a chemist.',
   Predict: 'Machine-checked: your drawing is compared by InChIKey with the stored product, and the product differs from the starting material. The chemistry itself has not been reviewed by a chemist.',
   Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, the wrong reagent choices differ from the right one, every step has a mechanism family and a stereochemistry from fixed lists with wrong choices that differ from the answer, and backward decoys are never a real precursor of that product in any route. The families, stereochemistry, reasons and disconnections were written for this site and have not been reviewed by a chemist. Your own reasons are self-graded.',
   Retrosynthesis: 'Machine-checked: every intermediate in the key has an InChIKey, every starting material meets the constraint, every route ends at the target and uses only the cards on offer. Your drawings are compared by InChIKey; a route not in our key is never marked wrong. The routes were written for this site and have not been reviewed by a chemist.',
@@ -2081,7 +2123,7 @@ function issueLink(list) {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Learn (topics)'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2124,11 +2166,11 @@ async function show() {
   const page = pages[name] || notFound;
   app.innerHTML = await page(args);
   prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
-  const titles = { '': '', rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+  const titles = { '': '', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
-  if (['ch', 'mech', 'rank', 'rxn', 'studio', 'retro', 'spec'].includes(name) && args[0] && args[1] !== 'watch') {
+  if (['path', 'ch', 'mech', 'rank', 'rxn', 'studio', 'retro', 'spec'].includes(name) && args[0] && args[1] !== 'watch') {
     S.lastVisit = { h: location.hash, t: name === 'ch' ? `Topic ${args[0]}: ${titles.ch}` : name === 'rank' ? `Rank it: ${decodeURIComponent(args[0])}` : name === 'rxn' ? (args[0] === 'synth' ? 'Synthesis routes' : `Predict the product${args[1] ? ` · topic ${args[1]}` : ''}`) : name === 'studio' ? `Route view: ${RXN?.synth.find(x => x.id === args[0])?.title || ''}` : name === 'retro' ? 'Open retrosynthesis' : titles[name], at: Date.now() }; save();
   }
   if (page.after) await page.after(args);

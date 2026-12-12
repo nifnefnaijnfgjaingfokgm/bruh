@@ -12,7 +12,7 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
   const W = step.w || 520, H = step.h || 240;
   const atoms = Object.fromEntries(step.atoms.map(a => [a.id, a]));
   const bonds = step.bonds.map(([a, b, o = 1, style]) => ({ a, b, o, style, k: bkey(a, b) }));
-  const answers = [step.arrows, ...(step.alts || [])].map(set => new Set(set.map(arrowKey)));
+  const answerSets = [step.arrows, ...(step.alts || [])], answers = answerSets.map(set => new Set(set.map(arrowKey)));
   let drawn = [], marks = null, solved = !step.arrows.length;
   const cx = step.atoms.reduce((s, a) => s + a.x, 0) / step.atoms.length, cy = step.atoms.reduce((s, a) => s + a.y, 0) / step.atoms.length;
   const labeled = a => a.t !== '';
@@ -56,7 +56,7 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     const d = Math.hypot(toward.x - a.x, toward.y - a.y) || 1, r = Math.max(10, labelR(a));
     return { x: a.x + (toward.x - a.x) / d * r, y: a.y + (toward.y - a.y) / d * r };
   };
-  function curve(f, t, cls = '') {
+  function curve(f, t, cls = '', num = 0) {
     const p0 = pointOf(f, typeof t === 'string' ? pointOf(t) : t), p1 = typeof t === 'string' ? pointOf(t, p0) : t;
     const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2, dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy) || 1;
     let nx = -dy / len, ny = dx / len;
@@ -64,7 +64,7 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     const bend = Math.min(60, 18 + len * 0.3), qx = mx + nx * bend, qy = my + ny * bend;
     const ang = Math.atan2(p1.y - qy, p1.x - qx), h = 9;
     const head = `M${p1.x} ${p1.y}L${p1.x - h * Math.cos(ang - 0.45)} ${p1.y - h * Math.sin(ang - 0.45)}L${p1.x - h * Math.cos(ang + 0.45)} ${p1.y - h * Math.sin(ang + 0.45)}Z`;
-    return `<g class="arrow ${cls}"><path d="M${p0.x} ${p0.y}Q${qx} ${qy} ${p1.x} ${p1.y}" fill="none" stroke-width="2.4" pathLength="1"/><path d="${head}"/></g>`;
+    return `<g class="arrow ${cls}"><path d="M${p0.x} ${p0.y}Q${qx} ${qy} ${p1.x} ${p1.y}" fill="none" stroke-width="2.4" pathLength="1"/>${num ? `<circle class="anum" cx="${(mx + qx) / 2}" cy="${(my + qy) / 2}" r="9"/><text class="anumt" x="${(mx + qx) / 2}" y="${(my + qy) / 2}" text-anchor="middle" dominant-baseline="central">${num}</text>` : ''}<path d="${head}"/></g>`;
   }
 
   // Keyboard: Tab to an electron source (a lone pair or a bond) and press Enter, then Tab to the target (an atom or a
@@ -95,7 +95,9 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     for (const a of step.atoms) {
       const an = anchor(a);
       if (labeled(a)) h += `<text x="${a.x + (an === 'start' ? -6.5 : an === 'end' ? 6.5 : 0)}" y="${a.y}" class="atom${a.hl ? ' hl' : ''}" text-anchor="${an}" dominant-baseline="central">${a.t}</text>`;
-      if (a.c) h += `<circle cx="${a.x + labelR(a) * 0.75 + 4}" cy="${a.y - 13}" r="7" class="chgring"/><text x="${a.x + labelR(a) * 0.75 + 4}" y="${a.y - 13}" class="chg" text-anchor="middle" dominant-baseline="central">${a.c === '-' ? '−' : a.c}</text>`;
+      // The charge sits up and to the right of the label, or at angle ca (degrees) where a bond is in the way.
+      const ca = a.ca == null ? null : a.ca * Math.PI / 180, qx = ca == null ? a.x + labelR(a) * 0.75 + 4 : a.x + 22 * Math.cos(ca), qy = ca == null ? a.y - 13 : a.y + 22 * Math.sin(ca);
+      if (a.c) h += `<circle cx="${qx}" cy="${qy}" r="7" class="chgring"/><text x="${qx}" y="${qy}" class="chg" text-anchor="middle" dominant-baseline="central">${a.c === '-' ? '−' : a.c}</text>`;
       for (const p of lpPos[a.id] || []) {
         const ox = 3.2 * Math.cos(p.th + Math.PI / 2), oy = 3.2 * Math.sin(p.th + Math.PI / 2);
         h += `<circle cx="${p.x + ox}" cy="${p.y + oy}" r="2.1" class="lp"/><circle cx="${p.x - ox}" cy="${p.y - oy}" r="2.1" class="lp"/>`;
@@ -105,7 +107,9 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
       if (interactive) hA += `<circle cx="${a.x}" cy="${a.y}" r="${Math.max(11, labelR(a))}" class="hit" data-tgt="${a.id}"${kb(a.id, 'atom')}/>`;
     }
     h += hA + hB + hL;
-    drawn.forEach((ar, i) => { h += curve(ar[0], ar[1], marks ? (marks[i] ? 'good' : 'bad') : 'user'); });
+    // Wrong arrows are numbered, so each one's explanation (js/why.js) can point at it.
+    let wrongNo = 0;
+    drawn.forEach((ar, i) => { const bad = marks && !marks[i]; h += curve(ar[0], ar[1], marks ? (bad ? 'bad' : 'good') : 'user', bad ? ++wrongNo : 0); });
     if (step.show) step.arrows.forEach(ar => { h += curve(ar[0], ar[1], 'shown'); });
     if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + (animate && i === shown - 1 ? ' anim' : '')); });
     if (preview) h += curve(preview.f, preview.p, 'preview');
@@ -130,7 +134,9 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     };
     svg.addEventListener('pointerdown', e => {
       if (solved) return;
-      const src = e.target.closest?.('[data-src]')?.dataset.src;
+      // Starting on an atom that has a lone pair means that lone pair (easier to hit with a finger).
+      const on = e.target.closest?.('[data-tgt]')?.dataset.tgt;
+      const src = e.target.closest?.('[data-src]')?.dataset.src || (atoms[on]?.lp ? 'lp:' + on : null);
       if (!src) {
         // Tapping an arrow you drew removes it.
         const g = e.target.closest?.('.arrow.user,.arrow.bad,.arrow.good');
@@ -170,7 +176,9 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
       const right = marks.filter(Boolean).length, wrong = marks.length - right, missing = best.size - right;
       draw();
       if (!wrong && !missing) { solved = true; onSolved(); }
-      return { right, wrong, missing, total: best.size };
+      // items: each drawn arrow and whether it is right; missAt: the first answer arrow not drawn yet (-1 if none).
+      const missAt = answerSets[answers.indexOf(best)].findIndex(a => !got.includes(arrowKey(a)));
+      return { right, wrong, missing, total: best.size, items: drawn.map((arrow, i) => ({ arrow: [...arrow], ok: marks[i] })), missAt };
     },
     hint() {
       const got = new Set(drawn.map(arrowKey));

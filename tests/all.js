@@ -5,4 +5,6 @@ await import('./insights.test.js');
 await import('./data.test.js');
 await import('./ids.test.js');
 await import('./spec.test.js');
+await import('./why.test.js');
+await import('./paths.test.js');
 export { run } from './t.js';

@@ -1,13 +1,16 @@
 """Build data/mechanisms.json: original arrow-pushing exercises.
 Atoms: (id, label, x, y, lone pairs, charge). Label '' is a bare skeletal vertex.
+Optional: ca = where the charge sits, lpa = where the lone pairs sit (degrees clockwise from the right), for crowded atoms.
 Arrows: (source, target). Source 'lp:ID' or 'b:ID-ID'; target 'ID' (atom) or 'b:ID-ID' (bond).
 Usage: python -I -X utf8 tools/build_mech.py data/mechanisms.json"""
 import json, sys
 
-def A(i, t, x, y, lp=0, c=None):
+def A(i, t, x, y, lp=0, c=None, ca=None, lpa=None):
     d = {'id': i, 't': t, 'x': x, 'y': y}
     if lp: d['lp'] = lp
     if c: d['c'] = c
+    if ca is not None: d['ca'] = ca
+    if lpa: d['lpa'] = lpa
     return d
 
 def step(note, atoms, bonds, arrows=(), after='', alts=None, say=None):
@@ -36,23 +39,32 @@ mech('sn2', 'SN2: hydroxide + bromomethane', 7, 'Substitution', [
 ], 'Concerted backside attack; rate depends on both the substrate and the nucleophile.')
 
 # 2 SN1
-m, mb = methyls('C', [(220, 60), (160, 150), (250, 178)])
-m2, mb2 = methyls('C', [(200, 60), (145, 150), (215, 182)])
-m3, mb3 = methyls('C', [(170, 62), (115, 150), (180, 185)])
+def tbutyl(x, y, flat=False):
+    """Three methyls around a carbon at (x, y) whose fourth bond goes right; flat: a carbocation, 120 degrees apart."""
+    pts = [(31, -54), (-62, 0), (31, 54)] if flat else [(0, -60), (-64, 0), (0, 60)]
+    ms, bs = methyls('C', [(x + dx, y + dy) for dx, dy in pts])
+    ms[1]['t'] = 'H₃C'
+    return ms, bs
+m, mb = tbutyl(220, 120)
+m2, mb2 = tbutyl(200, 120)
+mc, mbc = tbutyl(200, 120, flat=True)
+m3, mb3 = tbutyl(170, 120)
+WATER = [135, 225]
 mech('sn1', 'SN1: tert-butyl bromide in water', 7, 'Substitution', [
   step('Step 1 of 3: the leaving group leaves on its own.',
     [A('C', 'C', 220, 120), *m, A('Br', 'Br', 330, 120, 3)], [*mb, ('C', 'Br')],
     [('b:C-Br', 'Br')],
     'The C–Br bond breaks with bromide taking both electrons. This slow step makes a tertiary carbocation, so the rate depends only on the substrate.'),
   step('Step 2 of 3: water meets the carbocation.',
-    [A('C', 'C', 200, 120, 0, '+'), *m2, A('O', 'O', 340, 120, 2), A('Ha', 'H', 385, 88), A('Hb', 'H', 385, 152)], [*mb2, ('O', 'Ha'), ('O', 'Hb')],
+    [A('C', 'C', 200, 120, 0, '+', ca=-120), *mc, A('O', 'O', 340, 120, 2, lpa=WATER), A('Ha', 'H', 385, 88), A('Hb', 'H', 385, 152)], [*mbc, ('O', 'Ha'), ('O', 'Hb')],
     [('lp:O', 'C')],
     "Water's lone pair bonds to the carbocation's empty p orbital, giving an oxonium ion."),
   step('Step 3 of 3: lose a proton.',
-    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+'), A('Ha', 'H', 275, 68), A('Hb', 'H', 335, 140), A('W', 'O', 430, 150, 2), A('W1', 'H', 465, 118), A('W2', 'H', 465, 182)],
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+', ca=-135), A('Ha', 'H', 275, 68), A('Hb', 'H', 335, 140), A('W', 'O', 430, 150, 2, lpa=WATER), A('W1', 'H', 465, 118), A('W2', 'H', 465, 182)],
     [*mb3, ('C', 'O'), ('O', 'Ha'), ('O', 'Hb'), ('W', 'W1'), ('W', 'W2')],
     [('lp:W', 'Hb'), ('b:O-Hb', 'O')],
-    'A second water takes the proton, leaving neutral tert-butanol.'),
+    'A second water takes the proton, leaving neutral tert-butanol.',
+    alts=[[('lp:W', 'Ha'), ('b:O-Ha', 'O')]]),
   step('Products: tert-butanol and hydronium.', [A('C', 'C', 200, 120), *m2, A('O', 'OH', 285, 120, 2), A('X', 'H₃O', 420, 120, 1, '+')], [*mb2, ('C', 'O')])
 ], 'Ionization first (slow), then capture by the nucleophile, then proton transfer.')
 
@@ -69,21 +81,21 @@ mech('e2', 'E2: ethoxide + 2-bromopropane', 7, 'Elimination', [
 # 4 E1 dehydration
 mech('e1', 'E1: dehydration of tert-butanol', 12, 'Elimination', [
   step('Step 1 of 3: the acid protonates the alcohol.',
-    [A('C', 'C', 170, 120), *m3, A('O', 'O', 260, 120, 2), A('Ho', 'H', 290, 165), A('Ha', 'H', 360, 100), A('Ow', 'O', 430, 100, 1, '+'), A('W1', 'H', 470, 70), A('W2', 'H', 470, 130)],
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 260, 120, 2, lpa=[-90, 0]), A('Ho', 'H', 290, 165), A('Ha', 'H', 360, 100), A('Ow', 'O', 430, 100, 1, '+', ca=135), A('W1', 'H', 470, 70), A('W2', 'H', 470, 130)],
     [*mb3, ('C', 'O'), ('O', 'Ho'), ('Ha', 'Ow'), ('Ow', 'W1'), ('Ow', 'W2')],
     [('lp:O', 'Ha'), ('b:Ha-Ow', 'Ow')],
     'Protonating the OH turns it into water, a far better leaving group than hydroxide.'),
   step('Step 2 of 3: the leaving group leaves.',
-    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+'), A('H1', 'H', 295, 78), A('H2', 'H', 295, 162)],
+    [A('C', 'C', 170, 120), *m3, A('O', 'O', 265, 120, 1, '+', ca=-135), A('H1', 'H', 295, 78), A('H2', 'H', 295, 162)],
     [*mb3, ('C', 'O'), ('O', 'H1'), ('O', 'H2')],
     [('b:C-O', 'O')],
     'Water leaves with the C–O electrons, giving the tertiary carbocation. This is the slow step.'),
   step('Step 3 of 3: lose a β-proton.',
-    [A('C', 'C', 210, 110, 0, '+'), A('M1', 'CH₃', 210, 50), A('M2', 'CH₃', 150, 140), A('Cb', 'CH₂', 290, 150), A('Hb', 'H', 320, 205), A('W', 'O', 430, 195, 2), A('W1', 'H', 465, 165), A('W2', 'H', 465, 225)],
+    [A('C', 'C', 210, 110, 0, '+'), A('M1', 'CH₃', 210, 50), A('M2', 'H₃C', 150, 140), A('Cb', 'CH₂', 290, 150), A('Hb', 'H', 320, 205), A('W', 'O', 430, 195, 2, lpa=WATER), A('W1', 'H', 465, 165), A('W2', 'H', 465, 225)],
     [('C', 'M1'), ('C', 'M2'), ('C', 'Cb'), ('Cb', 'Hb'), ('W', 'W1'), ('W', 'W2')],
     [('lp:W', 'Hb'), ('b:Cb-Hb', 'b:C-Cb')],
     'Water removes a proton from a carbon next to the cation, and the C–H electrons form the C=C bond.'),
-  step('Products: 2-methylpropene and hydronium.', [A('C', 'C', 210, 120), A('M1', 'CH₃', 210, 60), A('M2', 'CH₃', 150, 150), A('Cb', 'CH₂', 290, 150), A('X', 'H₃O', 420, 120, 1, '+')], [('C', 'M1'), ('C', 'M2'), ('C', 'Cb', 2)])
+  step('Products: 2-methylpropene and hydronium.', [A('C', 'C', 210, 120), A('M1', 'CH₃', 210, 60), A('M2', 'H₃C', 150, 150), A('Cb', 'CH₂', 290, 150), A('X', 'H₃O', 420, 120, 1, '+')], [('C', 'M1'), ('C', 'M2'), ('C', 'Cb', 2)])
 ], 'Protonate, ionize, deprotonate. The most substituted alkene usually wins (Zaitsev).')
 
 # 5 HBr addition

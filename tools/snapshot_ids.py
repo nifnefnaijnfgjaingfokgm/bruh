@@ -44,6 +44,8 @@ def all_ids():
     ids |= {card_id('rxn:' + x['id']) for x in rx['predict'] + rx['synth']}
     ids |= {card_id('rank:' + x['id']) for x in rd('data/rankings.json')}
     ids |= {card_id('sid:' + x['id']) for x in rd('data/spectra.json') if x['use'] == 'puzzle'}
+    paths = rd('data/paths.json')
+    ids |= {card_id(f'{kind}:' + x['id']) for kind, xs in (('pair', paths['pairs']), ('pick', paths['picks'])) for x in xs}
     return sorted(ids)
 
 if __name__ == '__main__':
