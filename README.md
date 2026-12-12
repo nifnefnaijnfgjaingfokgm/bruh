@@ -8,7 +8,7 @@ A free organic chemistry study site. The name is isomer + mentor. It was called 
   1. PubChem name match (common, trade and many systematic names).
   2. OPSIN reads the name as IUPAC and returns SMILES; PubChem is asked for that structure.
   3. For a structure PubChem doesn't have, the NCI/CADD resolver builds the 3D model.
-- **Progress** stays in the browser (localStorage). No account, no tracking.
+- **Progress** stays in the browser (localStorage). No account. Visits are counted anonymously with GoatCounter (no cookies).
 
 The content has not yet been reviewed by a chemist. The site has Flag buttons that collect suspected mistakes locally.
 

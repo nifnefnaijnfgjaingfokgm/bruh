@@ -802,7 +802,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
     <div class="row"><button id="copyflags">Copy flags</button>${S.flags.length > 1 ? `<a class="btn" href="${esc(issueLink(S.flags))}" target="_blank" rel="noopener">Report all on GitHub</a>` : ''}<button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
-  <p>Progress is saved only in this browser, with no account. Moving to another device: export here, then import there.</p>
+  <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Moving to another device: export here, then import there.</p>
   <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
   <p id="datamsg" aria-live="polite" class="note"></p>
   <h2>How scheduling works</h2>
