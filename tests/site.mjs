@@ -1,12 +1,20 @@
 // What tests/browser.mjs checks on this site: the pages to open, and a simulated answer log for Insights.
 export const SITE_CHECKS = {
+  // Addresses the 18-item menu used, and the pages it led to. They must keep working, each under one of the five menu items.
+  oldLinks: ['', 'review', 'practice', 'plan', 'mech', 'rxn', 'studio', 'rank', 'spec', 'name', 'draw', 'play', 'mol', 'reagents', 'ref', 'glossary', 'stats', 'about',
+    'course', 'mock', 'insights', 'build', 'aromatic', 'mo', 'energy', 'roles', 'sugars', 'amino', 'retro', 'notebook', 'ch/7', 'search/acetal'],
   pages: ['#/spec', '#/spec/nmr', '#/spec/count', '#/spec/count/draw', '#/spec/ir', '#/spec/ms', '#/spec/sid', '#/spec/sid/butanal', '#/ch/14', '#/ch/15', '#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/path/7', '#/path/7/compare', '#/path/7/check', '#/path/7/back', '#/ch/12', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
   // Checked at a phone width (375 px) for sideways scrolling, and in every theme for errors.
-  narrow: ['#/path/7', '#/path/7/compare', '#/path/7/back', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/ir', '#/spec/ms', '#/spec/sid/propiophenone', '#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
+  narrow: ['#/learn', '#/exams', '#/practice/set', '#/path/7', '#/path/7/compare', '#/path/7/back', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/ir', '#/spec/ms', '#/spec/sid/propiophenone', '#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
   themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/path/7/compare', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about'] },
   // Clicks through the synthesis studio, the notebook and open retrosynthesis; returns what went wrong.
   interact: async page => {
     const bad = [], go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    for (const l of SITE_CHECKS.oldLinks) {
+      await go('#/' + l);
+      const [h1, on] = await page.evaluate(() => [document.querySelector('#app h1')?.textContent, document.querySelectorAll('.top nav a.on').length]);
+      if (h1 === 'Not found' || on !== 1) bad.push(`#/${l}: “${h1}”, ${on} menu items marked`);
+    }
     const text = sel => page.evaluate(s => document.querySelector(s)?.textContent || '', sel);
     const click = (attr, val) => page.evaluate(([a, v]) => { const b = [...document.querySelectorAll(`[${a}]`)].find(x => x.getAttribute(a) === v); if (b) b.click(); return !!b; }, [attr, val]);
     const [D, rx] = await page.evaluate(() => Promise.all(['data/synth.json', 'data/reactions.json'].map(u => fetch(u).then(r => r.json()))));

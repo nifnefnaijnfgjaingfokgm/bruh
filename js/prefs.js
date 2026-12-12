@@ -24,11 +24,14 @@ function luminance(hex) {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
 
-export function createPrefs({ key, site, extraKeys = [] }) {
+// navVersion: raise it when the site's menu items change, so an order or hidden items saved for the old menu are dropped.
+export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
   const PKEY = key + '-prefs';
   let P;
   try { P = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { P = {}; }
   P = { ...structuredClone(DEFAULTS), ...P, keys: { ...DEFAULTS.keys, ...(P.keys || {}) }, nav: { ...DEFAULTS.nav, ...(P.nav || {}) } };
+  const freshNav = () => ({ order: [], hidden: [], v: navVersion });
+  if ((P.nav.v || 1) !== navVersion) P.nav = freshNav();
   const save = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch {} };
   const root = document.documentElement;
   const navEl = () => document.querySelector('.top nav');
@@ -170,7 +173,7 @@ export function createPrefs({ key, site, extraKeys = [] }) {
     const move = (i, d) => { const o = curOrder(); [o[i], o[i + d]] = [o[i + d], o[i]]; P.nav.order = o; save(); apply(); rerender(); };
     document.querySelectorAll('[data-up]').forEach(b => b.onclick = () => move(Number(b.dataset.up), -1));
     document.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => move(Number(b.dataset.dn), 1));
-    $('#pf-navr').onclick = () => { P.nav = { order: [], hidden: [] }; save(); apply(); rerender(); };
+    $('#pf-navr').onclick = () => { P.nav = freshNav(); save(); apply(); rerender(); };
     document.querySelectorAll('.keycap').forEach(inp => inp.onkeydown = e => {
       if (e.key === 'Tab') return;
       e.preventDefault();

@@ -10,7 +10,7 @@ import { explainCheck } from './why.js';
 import * as Path from './path.js';
 import { createPrefs } from './prefs.js';
 import { parseSmiles, formulaOf, formulaText, spokenFormula, findGroups, statedStereocenters, structAlt, GROUP_INFO } from './groups.js';
-const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (any page; Ctrl+K works too)']] });
+const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (any page; Ctrl+K works too)']], navVersion: 2 });
 
 const app = document.getElementById('app');
 const $ = (s, el = document) => el.querySelector(s);
@@ -205,20 +205,15 @@ async function todayWeakSpot() {
 }
 pages[''] = () => {
   const read = guide.chapters.filter(c => S.read[c.number]).length;
+  const started = S.hist.length || read || Object.keys(S.path || {}).length;
   const learned = cards.filter(c => isLearned(S.cards[c.id])).length;
   const due = dueCards().length, left = Math.max(0, S.newPerDay - newToday());
-  const mods = guide.modules.map(m => `<h2>${esc(m)}</h2><div class="grid">` +
-    guide.chapters.filter(c => c.module === m).map(c => {
-      const deck = cards.filter(x => x.ch === c.number), k = deck.filter(x => isLearned(S.cards[x.id])).length;
-      return `<a class="ch${S.read[c.number] ? ' done' : ''}" href="#/ch/${c.number}"><span class="n">${c.number}</span>${esc(c.title)}<small>${esc(c.objective)}</small><div class="bar" title="${k} of ${deck.length} cards learned"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></a>`;
-    }).join('') + '</div>').join('');
   const [mName, mFact] = dayPick(fun.motd, 'motd');
   return `<section class="card hero"><div class="hero-hy" title="Izzy, the isomer mentor">${hy('peek', 96)}</div><div>
-    <h1>Isomentor</h1>
-    <p>Organic chemistry, one electron pair at a time. Read a topic, push arrows through mechanisms, review with spaced repetition, and turn any molecule around in 3D.</p>
+    ${started ? '<h1>Today</h1>' : '<h1>Isomentor</h1>\n    <p>Organic chemistry, one electron pair at a time. Draw mechanisms, find out why an arrow is wrong, and come back on the days that make it stick.</p>'}
     <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
     ${todayHTML(due, left)}
-    <div class="row"><a class="btn" href="#/play">Play</a><a class="btn" href="#/draw">Draw</a><a class="btn" href="#/name">Name</a><a class="btn" href="#/mol">Look up a molecule</a></div></div></section>
+    </div></section>
     <div class="home-row">
       <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span><img src="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(mName)}/PNG?image_size=160x160" alt="Structure of ${esc(mName)}" width="120" height="120" loading="lazy"><b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
       <div class="card">${hySays(esc(hyTip()), 'happy', 56)}
@@ -226,12 +221,27 @@ pages[''] = () => {
         <p><a href="#/mech">⤵ Push some arrows</a> · <a href="#/rank">⇅ Rank some compounds</a></p></div>
     </div>
     <form id="sf" class="row"><input type="text" id="sq" placeholder="Search topics, cards and reagents: e.g. Grignard, E2, acetal" autocomplete="off" style="flex:1"><button>Search</button></form>
-    <div id="sres"></div>` + mods;
+    <div id="sres"></div>`;
 };
 pages[''].after = () => {
   todayWeakSpot();
   $('#sf').onsubmit = e => { e.preventDefault(); const q = $('#sq').value.trim(); if (q) location.hash = '#/search/' + encodeURIComponent(q); };
 };
+
+// ---- the other menu pages: Learn, Exams (Practice is below, Progress is the stats page) ----
+const tiles = list => `<div class="grid">${list.map(([h, t, sub]) => `<a class="tile" href="${h}"><b>${t}</b><small>${sub}</small></a>`).join('')}</div>`;
+pages.learn = () => {
+  const mods = guide.modules.map(m => `<h2>${esc(m)}</h2><div class="grid">` +
+    guide.chapters.filter(c => c.module === m).map(c => {
+      const deck = cards.filter(x => x.ch === c.number), k = deck.filter(x => isLearned(S.cards[x.id])).length;
+      return `<a class="ch${S.read[c.number] ? ' done' : ''}" href="#/ch/${c.number}"><span class="n">${c.number}</span>${esc(c.title)}<small>${esc(c.objective)}</small><div class="bar" title="${k} of ${deck.length} cards learned"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></a>`;
+    }).join('') + '</div>').join('');
+  return `<h1>Learn</h1>${mods}
+    <h2>Look something up</h2>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
+      ['#/ref', 'Quick reference', 'The rules and trends on one page.'], ['#/glossary', 'Glossary', 'What the words mean.'], ['#/build', 'Build a molecule', 'Start with a parent chain and add groups.']])}`;
+};
+pages.exams = () => `<h1>Exams</h1>${tiles([['#/mock', 'Mock exams', 'Full-length, timed, in two forms.'], ['#/plan', 'Study plan', S.plan?.date ? 'Your day-by-day plan up to the exam.' : 'Enter your exam date and get a day-by-day plan.'],
+  ['#/course', 'Course map', 'Match the topics here to your course.'], ['#/practice/set', 'Timed set', 'Pick the topics, the kinds of question and a time limit.']])}`;
 
 pages.search = ([q]) => {
   q = decodeURIComponent(q || '');
@@ -362,11 +372,18 @@ async function practicePool(o) {
   }
   return pool;
 }
-pages.practice = () => {
+pages.practice = ([set]) => {
+  if (set !== 'set') return `<h1>Practice</h1>
+    <h2>Mechanisms and reactions</h2>${tiles([['#/mech', 'Mechanisms', `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
+      ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
+    <h2>Structures and names</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
+      ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
+    <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.']])}
+    <h2>Mixed</h2>${tiles([['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}`;
   const o = S.practiceOpts || { from: 1, to: guide.chapters.length, kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
   const chOpt = v => guide.chapters.map(c => `<option value="${c.number}"${c.number === Number(v) ? ' selected' : ''}>${c.number}. ${esc(c.title)}</option>`).join('');
   const hist = (S.practiceHist || []).slice(-8).reverse();
-  return `<h1>Practice and exams</h1>
+  return `<h1>Practice set or timed exam</h1>
     <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Answers are graded and scheduled like any review.</p>
     <div class="row"><a class="btn" href="#/mock">Mock exams (form A and B)</a><a class="btn" href="#/plan">Study plan for an exam date</a><a class="btn" href="#/course">Course map</a></div>
     <form id="pform" class="card settings">
@@ -380,7 +397,8 @@ pages.practice = () => {
     </form>
     ${hist.length ? `<h2>Recent sets</h2><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Right first time</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}</td><td>${h.right} of ${h.n}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
-pages.practice.after = () => {
+pages.practice.after = ([set]) => {
+  if (set !== 'set') return;
   $('#pform').onsubmit = async e => {
     e.preventDefault();
     let from = Number($('#pfrom').value), to = Number($('#pto').value); if (from > to) [from, to] = [to, from];
@@ -436,7 +454,7 @@ function practiceResults() {
       ${pr.mockHTML || ''}
       ${pr.mock ? `<details><summary>Full key: all ${pr.n} items</summary><ol>${pr.ids.map(id => cards.find(x => x.id === id)).filter(Boolean).map(c => `<li>${c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">${esc(c.m.title)}, step ${c.i + 1}</a>: ${esc(c.back)}` : c.kind === 'rank' ? `${esc(c.front)} <span class="muted ins-small">${esc(c.set.items.map(x => x[0]).join(' > '))}. ${esc(c.back)}</span>` : `${rich(c.front)}<br><span class="muted ins-small">${rich(c.back)}</span>`}</li>`).join('')}</ol></details>` : ''}
       ${missed.length ? `<h2>${pr.mock ? 'Key to what you missed' : 'Missed'}</h2><ul>${missed.map(c => `<li>${c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">${esc(c.m.title)}, step ${c.i + 1}</a>` : c.kind === 'rank' ? `<a href="#/rank/${encodeURIComponent(c.set.cat)}">${esc(c.front)}</a>` : `${rich(c.front)}<br><span class="muted ins-small">${rich(c.back)}</span>`}</li>`).join('')}</ul><p class="muted ins-small">Missed items are already scheduled to come back soon in your reviews.</p>` : ''}
-      <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
+      <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice/set'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
 }
 // Same-day relearning: cards answered "Again" or still in their learning steps come back this session.
 function requeue() {
@@ -447,7 +465,7 @@ function requeue() {
 }
 pages.review = ([kind, arg]) => {
   const key = (kind || '') + ':' + (arg || '');
-  if (kind === 'practice' && session?.key !== key) return `<h1>Practice</h1><p>This set has ended. <a href="#/practice">Start a new one</a>.</p>`;
+  if (kind === 'practice' && session?.key !== key) return `<h1>Practice</h1><p>This set has ended. <a href="#/practice/set">Start a new one</a>.</p>`;
   if (!session || session.key !== key) {
     session = { key, queue: buildQueue(kind, arg), done: 0,
       scopeOk: c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true };
@@ -459,7 +477,7 @@ pages.review = ([kind, arg]) => {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
     return `<h1>All done</h1>${hySays('Nothing left for now. I\'ll have a fresh set ready tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
       ${nextDue ? `<p class="muted">Next card is due ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
-      <div class="row"><a class="btn pri" href="#/">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
+      <div class="row"><a class="btn pri" href="#/learn">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
   const isNew = !S.cards[c.id]?.reps;
   const p = preview(c.id);
@@ -762,7 +780,8 @@ pages.stats = () => {
     return `<tr><td><a href="#/ch/${c.number}">${c.number}. ${esc(c.title)}</a></td><td style="width:40%"><div class="bar"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></td><td class="tag">${k}/${deck.length}</td></tr>`;
   }).join('');
   const nm = Object.values(S.names || {}), nmRight = nm.reduce((a, r) => a + r.right, 0), nmTries = nm.reduce((a, r) => a + r.tries, 0);
-  return `<h1>Stats</h1>
+  return `<h1>Progress</h1>
+    <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">Settings and about</a></div>
     <div class="grid stats">
       <div class="card"><b>${s.total}</b><small>cards started</small></div>
       <div class="card"><b>${s.mature}</b><small>mature (interval 3 weeks or more)</small></div>
@@ -770,7 +789,6 @@ pages.stats = () => {
       <div class="card"><b>${s.streak}</b><small>day streak</small></div>
       <div class="card"><b>${nmTries ? Math.round(100 * nmRight / nmTries) + '%' : '–'}</b><small>naming drill, first-try correct (${nmTries} structures)</small></div>
     </div>
-    <p><a class="btn pri" href="#/insights">Insights: what your mistakes have in common →</a></p>
     <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
     <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
     <p class="note">The first bar includes overdue cards.</p>
@@ -2120,10 +2138,14 @@ function issueLink(list) {
 }
 
 // ---- router ----
-const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/">Back to topics</a></p>`;
+const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
+// Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
+const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
+  '#/practice': 'practice mech rxn studio retro notebook rank spec name draw play aromatic mo energy roles sugars amino',
+  '#/exams': 'exams mock plan course', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Learn (topics)'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review'], ['#/practice', 'Practice and exams'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2165,9 +2187,10 @@ async function show() {
   if (viewer) { try { viewer.clear(); } catch {} viewer = null; }
   const page = pages[name] || notFound;
   app.innerHTML = await page(args);
-  prefs.markNav(a => a.getAttribute('href').replace(/^#\/?/, '') === name);
-  const titles = { '': '', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Stats', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice and exams', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
+  const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
+  prefs.markNav(a => a.getAttribute('href') === section);
+  const titles = { '': '', learn: 'Learn', exams: 'Exams', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
   if (['path', 'ch', 'mech', 'rank', 'rxn', 'studio', 'retro', 'spec'].includes(name) && args[0] && args[1] !== 'watch') {

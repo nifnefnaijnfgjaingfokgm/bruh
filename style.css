@@ -303,7 +303,6 @@ svg.mech .arrow.anim path:last-child{opacity:0;animation:mhead .15s var(--adur,.
 .checknote{font-size:.8rem;color:var(--muted);cursor:help;border-bottom:1px dotted currentColor;margin-left:.6rem}
 
 /* v6: grouped menu, finder, practice */
-.top nav a.gstart{border-left:1px solid var(--line);padding-left:.9rem}
 #findbtn{margin-left:auto}
 #findbtn+.themebtn{margin-left:0}
 dialog.finder{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:1rem;width:min(34rem,92vw);margin-top:12vh}
@@ -418,3 +417,18 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
 .prow{display:flex;justify-content:space-between;gap:1rem}
 .pdays{list-style:none;margin:.4rem 0 1rem;padding:0}.pdays li{display:grid;grid-template-columns:7em 1fr;gap:.8rem;padding:.5rem 0;border-top:1px solid var(--line)}
 @media (max-width:640px){.ptabs{flex-wrap:nowrap}.ptabs .btn{flex:1 1 auto;display:grid;place-items:center;align-content:center;padding:.3rem .2rem;line-height:1.2;font-size:.92rem;text-align:center}.pback{grid-template-columns:1fr}.pside{padding:0 .35rem}.pmol{height:130px}.prg{font-size:1rem}.diff{padding:.15rem .4rem}.pask.two .opts{display:grid}.pask.two .wide .opts{display:flex}}
+
+/* The five-item menu: in the top bar, or along the bottom on phones. */
+.top nav{gap:.2rem 1.3rem}.top nav a{padding:.4rem 0}
+@media (max-width:720px){
+  html{scroll-padding-bottom:5rem}
+  body{padding-bottom:calc(3.4rem + env(safe-area-inset-bottom))}
+  /* A transform or a blur on the bar would trap the fixed menu inside it, so the bar hides by moving its sticky edge. */
+  .top,.top.tuck{transform:none;backdrop-filter:none;background:var(--card);transition:top .25s ease}
+  .top.tuck{top:-5rem}[data-header=pin] .top.tuck{top:0}
+  .brand span{display:inline}
+  .toast{bottom:calc(4.4rem + env(safe-area-inset-bottom))}
+  .top nav{position:fixed;inset:auto 0 0;z-index:6;gap:0;padding:0 0 env(safe-area-inset-bottom);overflow:visible;-webkit-mask-image:none;mask-image:none;background:var(--card);border-top:1px solid var(--line)}
+  .top nav a{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .25rem;min-height:3.3rem;padding:.2rem 0;font-size:.85rem;border-top:3px solid transparent}
+  .top nav a.on{border-bottom:0;border-top-color:var(--acc2);font-weight:600}
+}

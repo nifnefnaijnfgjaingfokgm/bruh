@@ -80,7 +80,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Practice and exams** (`#/practice`): pick topics, kinds and which items (unseen, missed, weak spots, flagged); add a time limit for a mock exam with a results breakdown. Each topic page has a practice row and a "Quiz me" button.
 - **Rank and justify:** after a ranking, pick what mainly decides the order before the explanation shows.
 - **Aromatic or not?** (`#/aromatic`): 22 rings to sort into aromatic, antiaromatic and nonaromatic.
-- **Grouped menu and Ctrl+K:** the menu is grouped (study, drills, look-up, you); Ctrl+K, ⌘K or / opens a finder from any page.
+- **Five-item menu and Ctrl+K:** Today, Learn, Practice, Exams and Progress, along the bottom on phones. `SECTION` in `js/app.js` says which item each page belongs to, and every older address still works; Ctrl+K, ⌘K or / opens a finder from any page.
 
 ## Features added (v7)
 
