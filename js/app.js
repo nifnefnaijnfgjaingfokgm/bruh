@@ -7,7 +7,8 @@ import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow } from './mech.js';
 import { explainCheck } from './why.js';
-import * as Path from './path.js';
+import * as Path from './path.js'; import * as Mix from './mix.js';
+import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
 import { createPrefs } from './prefs.js';
 import { parseSmiles, formulaOf, formulaText, spokenFormula, findGroups, statedStereocenters, structAlt, GROUP_INFO } from './groups.js';
 const prefs = createPrefs({ key: 'hydride-seek', site: 'hydride-seek', extraKeys: [['/', 'Search (any page; Ctrl+K works too)']], navVersion: 2 });
@@ -120,7 +121,7 @@ function buildCards() {
   for (const x of RXN?.synth || []) list.push({ id: rxnCardId(x.id), front: `Synthesis: ${x.sname} to ${x.tname}`, back: x.why, ch: x.ch, deck: 'synth', kind: 'synth', x });
   // Pairs and pathway questions from the topic paths (js/path.js).
   for (const x of PATHS.pairs) list.push({ id: cardId('pair:' + x.id), front: `Compare: ${[...new Set(x.m.map(m => PATHS.mols[m].n))].join(' and ')} with ${[...new Set(x.r)].join(' and ')}`, back: `${x.w.join(' ')} What made the difference: ${x.k[0]}.`, ch: x.ch, deck: 'pair', kind: 'pair', x });
-  for (const x of PATHS.picks) list.push({ id: cardId('pick:' + x.id), front: `Main pathway: ${PATHS.mols[x.m].n} with ${x.r}`, back: `${x.a}. ${x.w}`, ch: x.ch, deck: 'pair', kind: 'pick', x });
+  for (const x of PATHS.picks) list.push({ id: cardId('pick:' + x.id), front: `${x.q || 'Main pathway:'} ${PATHS.mols[x.m].n} with ${x.r}`, back: `${x.a}. ${x.w}`, ch: x.ch, deck: 'pair', kind: 'pick', x });
   for (const set of RANKS || []) list.push({ id: rankCardId(set.id), front: set.q, back: set.why, ch: 0, deck: 'rank', kind: 'rank', set });
   (SPEC || []).filter(x => x.use === 'puzzle').forEach((x, k) => list.push({ id: sidCardId(x.id), front: `Structure ID puzzle ${k + 1}`, back: x.name, ch: 15, deck: 'sid', kind: 'sid', x }));
   // Topic order: new cards arrive topic by topic, foundations first.
@@ -139,9 +140,10 @@ const loadData = () => Promise.all([
   fetch('data/aliases.json').then(r => r.json()).catch(() => ({})),
   fetch('data/notes.json').then(r => r.json()).catch(() => ({ mech: {}, predict: {} })),
   fetch('data/spectra.json').then(r => r.json()).catch(() => []),
-  fetch('data/paths.json').then(r => r.json()).catch(() => PATHS)
-]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al, nt, sp, pt]) => {
-  NOTES = nt; SPEC = sp; PATHS = pt;
+  fetch('data/paths.json').then(r => r.json()).catch(() => PATHS),
+  fetch('data/trends.json').then(r => r.json()).catch(() => [])
+]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al, nt, sp, pt, tr]) => {
+  NOTES = nt; SPEC = sp; PATHS = pt; TRENDS = tr;
   fun = fn; MECHS = mx; RANKS = rx; RXN = rn;
   guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
   reagents = rg; names = nm; buildCards(); moveAliased(al);
@@ -154,7 +156,7 @@ function moveAliased(al) {
 }
 const chapter = n => guide.chapters.find(c => c.number === n);
 const dueCards = () => cards.filter(c => isDue(c.id));
-function updateDue() { const n = dueCards().length, el = $('#due'); el.hidden = !n; el.textContent = n; }
+function updateDue() { const n = S.cardsOnToday ? dueCards().length : 0, el = $('#due'); el.hidden = !n; el.textContent = n; }
 
 // ---- pages ----
 const pages = {};
@@ -171,7 +173,11 @@ function reviewMinutes(n) {
 function todayHTML(due, left) {
   const items = [];
   for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
-  if (due) items.push([`#/review`, `Review ${due} due card${due > 1 ? 's' : ''}`, `about ${reviewMinutes(due)} min`]);
+  const mix = Mix.status(mixCtx()), mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
+    { new: `10 problems from topic${mix.topics.length > 1 ? 's' : ''} ${mix.topics.join(', ')}`, going: `problem ${mix.at} of ${mix.n}`, done: `today’s set: ${mix.ok} of ${mix.n} right` }[mix.state]];
+  const started = Log.all().length > 0;
+  if (started && mix.state !== 'done') items.push(mixItem);
+  if (due && S.cardsOnToday) items.push([`#/review`, `Review ${due} due card${due > 1 ? 's' : ''}`, `about ${reviewMinutes(due)} min`]);
   const lv = S.lastVisit, [lname, larg] = (lv?.h || '').replace(/^#\//, '').split('/');
   const lvOpen = lv && Date.now() - lv.at < 14 * 864e5 && !(lname === 'ch' && S.read[larg]) && !(lname === 'mech' && mechDone(larg)) && !(lname === 'path' && S.path?.[larg]?.due);
   if (lvOpen) items.push([lv.h, `Continue: ${lv.t}`, 'where you left off']);
@@ -179,11 +185,12 @@ function todayHTML(due, left) {
   if (exDays > 0) items.push(['#/plan', `Today's study plan`, `${exDays} day${exDays > 1 ? 's' : ''} to the exam`]);
   const newPath = PATHS.paths.find(p => !Object.keys(S.path?.[p.ch]?.first || {}).length);
   if (newPath && lname !== 'path') items.push([`#/path/${newPath.ch}`, `Work through ${newPath.title.toLowerCase()}`, 'draw, compare, check']);
+  if (!started || mix.state === 'done') items.push(mixItem);
   const unread = guide.chapters.find(c => !S.read[c.number]);
   if (unread) items.push([`#/ch/${unread.number}`, `Read topic ${unread.number}: ${unread.title}`, unread.objective || '']);
   const untried = MECHS?.find(m => !mechTried(m));
   if (untried) items.push([`#/mech/${untried.id}`, `Push arrows: ${untried.title}`, 'a mechanism you haven\'t tried']);
-  if (!due && left) items.push(['#/review', `Learn new cards`, `${left} left today`]);
+  if (!due && left && S.cardsOnToday) items.push(['#/review', `Learn new cards`, `${left} left today`]);
   if (!items.length) items.push(['#/play/daily', 'Today\'s daily challenge', 'five questions, about three minutes']);
   const [go, ...rest] = items;
   return `<div class="today" aria-label="Today">
@@ -206,12 +213,12 @@ async function todayWeakSpot() {
 pages[''] = () => {
   const read = guide.chapters.filter(c => S.read[c.number]).length;
   const started = S.hist.length || read || Object.keys(S.path || {}).length;
-  const learned = cards.filter(c => isLearned(S.cards[c.id])).length;
+  const solved = new Set(Log.all().filter(e => !['q', 'g', 'o'].includes(e[2])).map(e => e[1])).size;
   const due = dueCards().length, left = Math.max(0, S.newPerDay - newToday());
   const [mName, mFact] = dayPick(fun.motd, 'motd');
   return `<section class="card hero"><div class="hero-hy" title="Izzy, the isomer mentor">${hy('peek', 96)}</div><div>
     ${started ? '<h1>Today</h1>' : '<h1>Isomentor</h1>\n    <p>Organic chemistry, one electron pair at a time. Draw mechanisms, find out why an arrow is wrong, and come back on the days that make it stick.</p>'}
-    <p class="muted">${read} of ${guide.chapters.length} topics read · ${learned} of ${cards.length} cards learned${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
+    <p class="muted">${read} of ${guide.chapters.length} topics read · ${solved} problem${solved === 1 ? '' : 's'} tried${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
     ${todayHTML(due, left)}
     </div></section>
     <div class="home-row">
@@ -360,8 +367,10 @@ function flaggedIds() {
   return ids;
 }
 async function practicePool(o) {
-  const lo = Number(o.from), hi = Number(o.to), all = lo === 1 && hi === guide.chapters.length;
-  let pool = cards.filter(c => o.kinds.includes(c.deck) && (all || (c.ch >= lo && c.ch <= hi)));
+  const all = guide.chapters.map(c => c.number), chs = topicsOf(o, all), every = chs.length === all.length;
+  // A ranking belongs to the topic its category is taught in.
+  if (!every && o.kinds.includes('rank')) COURSE ||= await fetch('data/course-maps.json').then(r => r.json());
+  let pool = cards.filter(c => o.kinds.includes(c.deck) && (every || chs.includes(c.deck === 'rank' ? COURSE.rankCh[c.set.cat] : c.ch)));
   if (o.filter === 'unseen') pool = pool.filter(c => !S.cards[c.id]?.reps);
   if (o.filter === 'missed') { const miss = new Set(Log.all().filter(Log.wrong).map(e => e[1])); pool = pool.filter(c => miss.has(c.id) || S.cards[c.id]?.lapses); }
   if (o.filter === 'flagged') { const f = flaggedIds(); pool = pool.filter(c => f.has(c.id)); }
@@ -374,21 +383,21 @@ async function practicePool(o) {
 }
 pages.practice = ([set]) => {
   if (set !== 'set') return `<h1>Practice</h1>
+    <h2>Mixed</h2>${tiles([['#/mix', 'Mixed practice', 'Ten problems across patterns. Miss one and you get a different one like it.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
     <h2>Mechanisms and reactions</h2>${tiles([['#/mech', 'Mechanisms', `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
     <h2>Structures and names</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
       ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
     <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.']])}
-    <h2>Mixed</h2>${tiles([['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}`;
-  const o = S.practiceOpts || { from: 1, to: guide.chapters.length, kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
-  const chOpt = v => guide.chapters.map(c => `<option value="${c.number}"${c.number === Number(v) ? ' selected' : ''}>${c.number}. ${esc(c.title)}</option>`).join('');
+    
+    <h2>Flashcards</h2>${tiles([['#/review', 'Review cards', `For facts you want to keep, like reagents. ${dueCards().length} due.`]])}`;
+  const o = S.practiceOpts || { kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
   const hist = (S.practiceHist || []).slice(-8).reverse();
   return `<h1>Practice set or timed exam</h1>
     <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Answers are graded and scheduled like any review.</p>
     <div class="row"><a class="btn" href="#/mock">Mock exams (form A and B)</a><a class="btn" href="#/plan">Study plan for an exam date</a><a class="btn" href="#/course">Course map</a></div>
     <form id="pform" class="card settings">
-      <label>Topics from <select id="pfrom">${chOpt(o.from)}</select></label><label>to <select id="pto">${chOpt(o.to)}</select></label>
-      <p class="muted ins-small">Rankings aren't tied to a topic, so they're included only when the range covers every topic.</p>
+      ${topicPicker('ptopics', guide.chapters, topicsOf(o, guide.chapters.map(c => c.number)))}
       <fieldset><legend>Kinds</legend>${PKINDS.map(([k, l]) => `<label><input type="checkbox" name="pk" value="${k}"${o.kinds.includes(k) ? ' checked' : ''}> ${l}</label>`).join(' ')}</fieldset>
       <label>Which items <select id="pfilter">${PFILTERS.map(([k, l]) => `<option value="${k}"${o.filter === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>How many <select id="pn">${[10, 20, 40].map(n => `<option${n === o.n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -399,23 +408,23 @@ pages.practice = ([set]) => {
 };
 pages.practice.after = ([set]) => {
   if (set !== 'set') return;
+  bindTopics('ptopics');
   $('#pform').onsubmit = async e => {
     e.preventDefault();
-    let from = Number($('#pfrom').value), to = Number($('#pto').value); if (from > to) [from, to] = [to, from];
-    const o = { from, to, kinds: [...app.querySelectorAll('[name=pk]:checked')].map(b => b.value), filter: $('#pfilter').value, n: Number($('#pn').value), mins: Number($('#pmins').value) };
+    const topics = pickedTopics('ptopics'); if (!topics.length) { $('#pmsg').textContent = 'Pick at least one topic.'; return; }
+    const o = { topics, kinds: [...app.querySelectorAll('[name=pk]:checked')].map(b => b.value), filter: $('#pfilter').value, n: Number($('#pn').value), mins: Number($('#pmins').value) };
     S.practiceOpts = o; save();
     if (!o.kinds.length) { $('#pmsg').textContent = 'Pick at least one kind.'; return; }
     const pool = await practicePool(o);
-    if (!pool.length) { $('#pmsg').textContent = 'Nothing matches. Widen the topics, kinds or items.'; return; }
+    if (!pool.length) { $('#pmsg').textContent = 'Nothing matches. Add topics, kinds or items.'; return; }
     startPractice(o, pool);
   };
 };
 function startPractice(o, pool) {
-  const { from, to } = o;
   // Mixed: take kinds in turn, so one big deck (topic questions) doesn't crowd out the rest.
   const byKind = Object.values(Object.groupBy(shuffle(pool), c => c.deck)), queue = [];
   for (let k = 0; queue.length < o.n && byKind.some(g => g.length); k++) { const g = byKind[k % byKind.length]; if (g.length) queue.push(g.shift()); }
-  const label = `${o.mins ? 'Exam' : 'Practice'}: topics ${from === to ? from : from + '–' + to}${o.filter !== 'all' ? ', ' + PFILTERS.find(f => f[0] === o.filter)[1].toLowerCase() : ''}`;
+  const label = `${o.mins ? 'Exam' : 'Practice'}: ${o.topics.length === guide.chapters.length ? 'all topics' : topicsLabel(o.topics)}${o.filter !== 'all' ? ', ' + PFILTERS.find(f => f[0] === o.filter)[1].toLowerCase() : ''}`;
   runSet(shuffle(queue), { label, mins: o.mins });
 }
 // Runs a fixed list of cards through the review screen. An exam (timed, or a mock) shows each item once; a mock also
@@ -499,8 +508,14 @@ pages.review = ([kind, arg]) => {
     </div></div>
     <p class="note">${prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
-// The working part of an arrow-pushing, pair or pathway card, shared by reviews and topic paths.
+// The working part of a problem card, shared by reviews, topic paths and mixed practice.
 function cardBody(c) {
+  if (c.kind === 'rxn') return predictHTML(c.x);
+  if (c.kind === 'rank') return `<p class="crumbs">${esc(c.set.cat)}</p><p class="q">${esc(c.set.q)}</p>
+    <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
+    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder" id="rorder"></ol></div></div>
+    <div class="row"><button class="pri" id="rcheck" disabled>Check</button><button id="rreset">Reset</button><button id="rshow" class="ghost">I don't know</button></div>
+    <div id="rfb" aria-live="polite"></div>`;
   if (c.kind !== 'mech') return '<div id="cmp"></div>';
   const st = c.m.steps[c.i], n = c.m.steps.filter(s => s.arrows.length).length;
   return `<p class="crumbs">${esc(c.m.title)}${n > 1 ? ` · step ${c.i + 1} of ${n}` : ''}</p>
@@ -509,7 +524,7 @@ function cardBody(c) {
       <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`;
 }
-const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step ${c.i + 1}` : `Comparison ${c.kind}:${c.x.id}`);
+const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step ${c.i + 1}` : c.kind === 'rxn' ? 'Predict ' + c.x.id : c.kind === 'rank' ? 'Ranking ' + c.set.id : `Comparison ${c.kind}:${c.x.id}`);
 const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, k) => `<button class="${k === 0 ? 'again' : ''}${k + 1 === sugg ? ' pri' : ''}" data-g="${k + 1}">${n}<small>${p[k]}</small></button>`).join('')}</div>`;
 function interactiveCard(c, scope, isNew, p) {
   const head = `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>`;
@@ -526,11 +541,8 @@ function interactiveCard(c, scope, isNew, p) {
   if (c.kind === 'pair' || c.kind === 'pick') return `${head}<div class="card">${cardBody(c)}
       <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem"><a href="#/path/${c.ch}">Open this topic’s path</a>${cardFlag(c)}</div></div></div>${foot}`;
   const set = c.set;
-  return `${head}<div class="card"><p class="crumbs">${esc(set.cat)}</p><p class="q">${esc(set.q)}</p>
-    <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
-    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder" id="rorder"></ol></div></div>
-    <div class="row"><button class="pri" id="rcheck" disabled>Check</button><button id="rreset">Reset</button><button id="rshow" class="ghost">I don't know</button></div>
-    <div id="ans" class="ans" hidden><div id="rfb" aria-live="polite"></div><p id="sugg" class="muted"></p><div id="grow"></div>
+  return `${head}<div class="card">${cardBody(c)}
+    <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div>
       <div class="row" style="margin-top:.4rem">${flagButton('Ranking ' + set.id)}</div></div></div>${foot}`;
 }
 // Mounts the interactive part of a mechanism or ranking card; calls done(suggestedGrade, message) when the learner has answered.
@@ -782,6 +794,8 @@ pages.stats = () => {
   const nm = Object.values(S.names || {}), nmRight = nm.reduce((a, r) => a + r.right, 0), nmTries = nm.reduce((a, r) => a + r.tries, 0);
   return `<h1>Progress</h1>
     <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">Settings and about</a></div>
+    ${Mix.progressHTML(mixCtx())}
+    <details class="cardstats"><summary>Review card numbers</summary>
     <div class="grid stats">
       <div class="card"><b>${s.total}</b><small>cards started</small></div>
       <div class="card"><b>${s.mature}</b><small>mature (interval 3 weeks or more)</small></div>
@@ -792,7 +806,7 @@ pages.stats = () => {
     <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
     <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
     <p class="note">The first bar includes overdue cards.</p>
-    <h2>Cards learned by topic</h2><table>${topics}</table>`;
+    <h2>Cards learned by topic</h2><table>${topics}</table></details>`;
 };
 
 // ---- reference pages from the guide's own Markdown ----
@@ -812,6 +826,8 @@ pages.about = () => `<h1>About Isomentor</h1>
     <p class="note">These apply to arrow-pushing pictures and the Molecules page, everywhere on this device. Hydrogens on carbon follow the usual skeletal style and can't be switched on yet.</p></div>
   <h2>Settings</h2>
   <div class="card settings">
+    <label><input type="checkbox" id="cot"${S.cardsOnToday ? ' checked' : ''}> Show flashcard reviews on Today</label>
+    <p class="note">Off by default: Today gives you mixed problems instead. Your cards and their schedule are kept either way, under Practice.</p>
     <label>New cards per day <input type="number" id="npd" min="0" max="100" value="${S.newPerDay}"></label>
     <label>New card order <select id="nord"><option value="topic"${S.newOrder !== 'random' ? ' selected' : ''}>Topic by topic</option><option value="random"${S.newOrder === 'random' ? ' selected' : ''}>Mixed</option></select></label>
     <label>Target recall <input type="range" id="ret" min="0.8" max="0.97" step="0.01" value="${S.retention}"> <span id="retv">${Math.round(S.retention * 100)}%</span></label>
@@ -858,6 +874,7 @@ pages.about.after = ([part]) => {
   app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   const num = (el, lo, hi, key) => el.onchange = e => { S[key] = Math.max(lo, Math.min(hi, Number(e.target.value) || lo)); save(); updateDue(); };
   num($('#npd'), 0, 100, 'newPerDay'); num($('#maxivl'), 7, 3650, 'maxIvl');
+  $('#cot').onchange = e => { S.cardsOnToday = e.target.checked; save(); updateDue(); };
   $('#nord').onchange = e => { S.newOrder = e.target.value; save(); };
   $('#ret').oninput = e => { $('#retv').textContent = Math.round(e.target.value * 100) + '%'; };
   $('#ret').onchange = e => { S.retention = Number(e.target.value); save(); };
@@ -1265,6 +1282,7 @@ function memAfter() {
 
 // ---- mechanisms: drag the electrons ----
 let PATHS = { mols: {}, pairs: [], picks: [], paths: [] };
+let TRENDS = [];
 let MECHS = null, RANKS = null, RXN = null, NOTES = { mech: {}, predict: {} };
 const getJSON = async (u, cache) => cache || (await fetch(u)).json();
 function deckDue(deck, wrap = true) {
@@ -1371,7 +1389,7 @@ pages.mech = ([id, mode]) => {
         <li>Press on a <b>lone pair</b> (the pairs of dots) or on the middle of a <b>bond</b>, and drag.</li>
         <li>Let go on an <b>atom</b> to make a new bond or put the pair on that atom, or on a <b>bond</b> to turn it into a double bond.</li>
         <li>Draw every arrow for the step, then press <b>Check</b>. Tap an arrow to delete it.</li></ol>
-        <p class="muted">${done} of ${MECHS.length} mechanisms finished. Every step you try comes back for review on a schedule.</p>
+        <p class="muted">${done} of ${MECHS.length} mechanisms finished. Steps you try are also saved as review cards, under Practice.</p>
         ${deckDue('mech')}</div>
       ${kinds.map(k => `<h2>${esc(k)}</h2><div class="grid">${MECHS.filter(m => m.kind === k).map(m => `<a class="tile${mechDone(m.id) ? ' done' : ''}" href="#/mech/${m.id}"><b>${mechDone(m.id) ? '✓ ' : ''}${esc(m.title)}</b><small>${m.steps.filter(s => s.arrows.length).length} step${m.steps.filter(s => s.arrows.length).length > 1 ? 's' : ''} · ${esc(m.summary)}</small></a>`).join('')}</div>`).join('')}`;
   }
@@ -1430,14 +1448,15 @@ pages.mech.after = async ([id, mode]) => {
 };
 
 // ---- topic paths (js/path.js) ----
-// Right on the first try isn't added to reviews, because the topic's own return visits cover it. Misses are.
+// Answers here are logged for Progress and Insights but don't add review cards: the topic's return visits and mixed
+// practice bring the same patterns back with different problems.
 const itemCard = item => { const id = cardId(item); return cards.find(c => c.id === id); };
+const LOGKIND = { mech: 'mech', rxn: 'predict', rank: 'rank' };
 const pathCtx = () => ({ $, S, save, show, today, DATA: PATHS, itemCard, cardBody, mount: mountInteractive, flag: cardFlag,
   afterNote: c => c.kind === 'mech' && !c.m.steps[c.i + 1]?.arrows.length && NOTES.mech[c.m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[c.m.id].whynot)}</p>` : '',
-  record(item, g, got, returning) {
+  record(item, g, got) {
     const c = itemCard(item);
-    Log.add({ id: c.id, kind: c.kind === 'mech' ? 'mech' : 'pair', score: g >= 3, ...got });
-    if (returning && S.cards[c.id]?.reps) { grade(c.id, g); updateDue(); } else if (g < 3) scheduleFirst(c.id, g);
+    Log.add({ id: c.id, kind: LOGKIND[c.kind] || 'pair', score: g >= 3, ...got });
     // Every step drawn without being shown: the mechanism counts as finished on its own page too.
     if (c.kind === 'mech' && !S.mech?.[c.m.id]) {
       const last = Object.assign({}, ...Object.values(S.path || {}).map(x => x.last), { [item]: g });
@@ -1446,6 +1465,12 @@ const pathCtx = () => ({ $, S, save, show, today, DATA: PATHS, itemCard, cardBod
   } });
 pages.path = args => Path.render(pathCtx(), args) ?? notFound();
 pages.path.after = args => Path.after(pathCtx(), args);
+// ---- mixed practice (js/mix.js) ----
+let trendIds = null; // card id → problem id, for reading the answer log by pattern
+const mixCtx = () => ({ ...pathCtx(), TRENDS, chapter,
+  answers: () => { trendIds ||= new Map(TRENDS.flatMap(t => t.items.map(x => [cardId(x), x]))); return Log.all().filter(e => trendIds.has(e[1])).map(e => ({ t: e[0], item: trendIds.get(e[1]), ok: !Log.wrong(e) })); } });
+pages.mix = args => Mix.render(mixCtx(), args) ?? notFound();
+pages.mix.after = args => Mix.after(mixCtx(), args);
 
 // ---- ranking drills ----
 let rk = null; // { list, i, order:[], checked }
@@ -1457,7 +1482,7 @@ pages.rank = ([cat]) => {
       <div class="card"><p>Tap the compounds in order, from the one that has <b>the most</b> of the property to the one with the least. Tap a placed item to take it back.</p>
       <p class="muted">${Object.values(S.rank || {}).filter(Boolean).length} of ${RANKS.length} sets right on the first try.</p>
       <div class="row"><a class="btn pri" href="#/rank/all">Mixed practice</a>${deckDue('rank', false)}</div>
-      <p class="note">Sets you have tried come back for review on a schedule.</p></div>
+      <p class="note">Sets you try are also saved as review cards, under Practice.</p></div>
       <div class="grid">${rankCats().map(c => { const sets = RANKS.filter(x => x.cat === c), ok = sets.filter(x => S.rank?.[x.id]).length;
         return `<a class="tile" href="#/rank/${encodeURIComponent(c)}"><b>${esc(c)}</b><small>${ok} / ${sets.length} mastered</small><div class="bar"><i style="width:${(100 * ok / sets.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>`;
   }
@@ -1908,7 +1933,7 @@ pages.rxn = ([mode, id]) => {
       <div class="row">${deckDue('rxn', false)} ${deckDue('synth', false)}</div>
       <h2>Predict by topic</h2><div class="grid">${topics.map(t => { const xs = RXN.predict.filter(x => x.ch === t), ok = xs.filter(x => S.rxn?.[x.id]).length;
         return `<a class="tile" href="#/rxn/predict/${t}"><b>${t}. ${esc(chapter(t)?.title || '')}</b><small>${ok} / ${xs.length}</small><div class="bar"><i style="width:${(100 * ok / xs.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>
-      <p class="note">Every problem you try comes back for review on a schedule. Checking a drawing sends only its SMILES string to PubChem (or NCI).</p>`;
+      <p class="note">Problems you try are also saved as review cards, under Practice. Checking a drawing sends only its SMILES string to PubChem (or NCI).</p>`;
   }
   const key = mode + ':' + (id || '');
   if (!rxq || rxq.key !== key) {
@@ -2142,10 +2167,10 @@ const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this
 let keyHandler = null;
 // Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
 const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
-  '#/practice': 'practice mech rxn studio retro notebook rank spec name draw play aromatic mo energy roles sugars amino',
+  '#/practice': 'practice mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy roles sugars amino',
   '#/exams': 'exams mock plan course', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2189,7 +2214,7 @@ async function show() {
   app.innerHTML = await page(args);
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
-  const titles = { '': '', learn: 'Learn', exams: 'Exams', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+  const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".

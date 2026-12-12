@@ -6,6 +6,8 @@ PAIRS  two reactions that differ in one thing. diff: 'r' the reagent or conditio
        The first reason in k is the right one. The site shuffles the reasons and the two sides, so no text may say
        "left", "right" or "now".
 PICKS  one reaction, one pathway.
+MORE_* the same two kinds, used only by mixed practice (tools/build_trends.py groups them by pattern).
+       A pick can carry its own question in place of "main pathway".
 PATHS  a topic's parts. Items are review-card ids before hashing (see cardId in js/store.js): mech:<id>:<step>,
        pair:<id>, pick:<id>.
 Ids are kept in learners' saved progress: never rename one.
@@ -41,6 +43,19 @@ benzyl[0][6][3] = 'CH₂'
 benzyl[0].append([benzyl[0][6][0] + X, benzyl[0][6][1] + Y, 'Br'])
 benzyl[1].append([6, 7])
 
+phenethyl = ring([(1, 'Me', '', 'C')], True)
+phenethyl[0][6][3] = 'CH'
+phenethyl[0].extend([[phenethyl[0][6][0], phenethyl[0][6][1] - 44, 'Br'], [phenethyl[0][6][0] + X, phenethyl[0][6][1] + Y, '', 'CH₃']])
+phenethyl[1].extend([[6, 7], [6, 8]])
+
+def tbu_ring(o):
+    """4-tert-Butylcyclohexyl bromide: Br on a wedge, the tert-butyl group on a wedge (cis) or a hash (trans)."""
+    p, b = ring([(1, 'Br', 'w', ''), (4, 'Me', o, '')])
+    x, y = p[7][:2]; p[7][3] = 'C'
+    for a in (80, 150, 220):
+        p.append([x + 38 * math.cos(math.radians(a)), y + 38 * math.sin(math.radians(a)), '', 'CH₃']); b.append([7, len(p) - 1])
+    return p, b
+
 # id: (name, formula, (points, bonds)). The formula is written by hand and checked against the drawing.
 MOLS = {
   'mebr': ('Bromomethane', 'CH3Br', ([(0, 0, 'H₃C'), (58, 0, 'Br')], [(0, 1)])),
@@ -59,6 +74,23 @@ MOLS = {
   'trans': ('trans-1-Bromo-2-methylcyclohexane', 'C7H13Br', ring([(1, 'Br', 'w', ''), (2, 'Me', 'h', '')])),
   'mecyoh': ('1-Methylcyclohexanol', 'C7H14O', ring([(1, 'OH', 'up', 'C'), (1, 'Me', 'dn', 'C')])),
   'bnbr': ('Benzyl bromide', 'C7H7Br', benzyl),
+  # Used by the mixed-practice problems.
+  'buf': ('1-Fluorobutane', 'C4H9F', butyl('F')),
+  'buoh': ('1-Butanol', 'C4H10O', butyl('OH')),
+  'buots': ('Butyl tosylate', 'C4H9OTs', butyl('OTs')),
+  'etbr': ('Bromoethane', 'C2H5Br', ([v(0, 'CH₃'), v(1, 'CH₂'), (2 * X, Y, 'Br')], [(0, 1), (1, 2)])),
+  'isobu': ('1-Bromo-2-methylpropane', 'C4H9Br', ([v(0, 'CH₃'), v(1, 'CH'), v(2, 'CH₂'), (3 * X, 0, 'Br'), (X, -44, '', 'CH₃')], [(0, 1), (1, 2), (2, 3), (1, 4)])),
+  'tbucl': ('2-Chloro-2-methylpropane', 'C4H9Cl', ([v(0, 'CH₃'), v(1, 'C'), v(2, 'CH₃'), (X - 24, -38, 'Cl'), (X + 24, -38, '', 'CH₃')], [(0, 1), (1, 2), (1, 3), (1, 4)])),
+  'cybr': ('Bromocyclohexane', 'C6H11Br', ring([(1, 'Br', '', '')])),
+  'mecybr': ('1-Bromo-1-methylcyclohexane', 'C7H13Br', ring([(1, 'Br', 'up', 'C'), (1, 'Me', 'dn', 'C')])),
+  'phbr': ('Bromobenzene', 'C6H5Br', ring([(1, 'Br', '', 'C')], True)),
+  'phet': ('1-Bromo-1-phenylethane', 'C8H9Br', phenethyl),
+  'mebu': ('2-Bromo-3-methylbutane', 'C5H11Br', ([v(0, 'CH₃'), v(1, 'CH'), v(2, 'CH'), v(3, 'CH₃'), (X, -44, 'Br'), (2 * X, Y + 44, '', 'CH₃')], [(0, 1), (1, 2), (2, 3), (1, 4), (2, 5)])),
+  'secbu1': ('2-Bromobutane, one enantiomer', 'C4H9Br', ([v(0, 'CH₃'), v(1, 'CH'), v(2, 'CH₂'), v(3, 'CH₃'), (X, -44, 'Br')], [(0, 1), (1, 2), (2, 3), (1, 4, 'w')])),
+  'secoh1': ('2-Butanol, one enantiomer', 'C4H10O', ([v(0, 'CH₃'), v(1, 'CH'), v(2, 'CH₂'), v(3, 'CH₃'), (X, -44, 'OH')], [(0, 1), (1, 2), (2, 3), (1, 4, 'w')])),
+  'hex1': ('3-Bromo-3-methylhexane, one enantiomer', 'C7H15Br', ([v(0, 'CH₃'), v(1, 'CH₂'), v(2, 'C'), v(3, 'CH₂'), v(4, 'CH₂'), v(5, 'CH₃'), (2 * X - 24, Y + 38, 'Br'), (2 * X + 24, Y + 38, '', 'CH₃')], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6, 'w'), (2, 7, 'h')])),
+  'tbcis': ('cis-1-Bromo-4-tert-butylcyclohexane', 'C10H19Br', tbu_ring('w')),
+  'tbtrans': ('trans-1-Bromo-4-tert-butylcyclohexane', 'C10H19Br', tbu_ring('h')),
 }
 
 # ---- topic 7: substitution and elimination ----
@@ -124,6 +156,94 @@ PICKS = [
   ('azide-benzyl', 'bnbr', 'NaN₃ in DMF', FOUR, 'SN2', 'The carbon is primary and next to a ring that stabilizes the transition state. It has no β-hydrogen, so elimination isn’t possible.'),
   ('water-primary', 'bubr', 'H₂O only, 25 °C', WEAK, NONE, 'Water is a weak nucleophile, and a primary carbocation won’t form. Not every mixture on an exam reacts.'),
 ]
+# ---- more topic 7 problems, for mixed practice ----
+FASTER = 'Which side reacts faster?'
+MORE_PAIRS = [
+  ('azide-ethoxide', 'r', ('secbu', 'secbu'), ('NaN₃', ETO), 'in ethanol', FOUR, ['SN2', 'E2'],
+   ('Azide is a strong nucleophile but a weak base, so it attacks the carbon.',
+    'Ethoxide is a strong base, and this carbon is crowded enough that taking a β-hydrogen is easier.'),
+   ('Base strength', 'Solvent', 'Leaving group')),
+  ('cyanide-ethoxide', 'r', ('ipri', 'ipri'), ('NaCN', ETO), 'in DMSO', FOUR, ['SN2', 'E2'],
+   ('Cyanide is a strong nucleophile and a much weaker base than ethoxide, so it attacks the carbon.',
+    'Ethoxide is a strong base. On a secondary carbon it mostly takes a β-hydrogen.'),
+   ('Base strength', 'Leaving group', 'Crowding at the carbon')),
+  ('ethyl-isobutyl', 's', ('etbr', 'isobu'), ('NaI', 'NaI'), 'in acetone', FASTER, 0,
+   ('Only a CH₃ sits next door, so iodide reaches the back of the carbon easily.',
+    'This carbon is also primary, but the branch next door gets in the way.'),
+   ('Crowding on the next carbon', 'Leaving group', 'Solvent')),
+  ('butyl-isopropyl', 's', ('bubr', 'iprbr'), ('NaCN', 'NaCN'), 'in DMSO', FASTER, 0,
+   ('A primary carbon leaves the back open for cyanide.',
+    'A second carbon group on this carbon partly blocks the back, so SN2 is slower.'),
+   ('Crowding at the carbon', 'Leaving group', 'Strength of the nucleophile')),
+  ('primary-secondary', 's', ('bubr', 'iprbr'), (ETO, ETO), 'in ethanol', FOUR, ['SN2', 'E2'],
+   ('The primary carbon is open, so ethoxide mostly attacks it.',
+    'The secondary carbon is harder to reach, so this strong base mostly takes a β-hydrogen.'),
+   ('Crowding at the carbon', 'Base strength', 'Solvent')),
+  ('secbu-share', 'r', ('secbu', 'secbu'), (ETO, TBUO), 'both go by E2', 'Which side makes a larger share of 1-butene?', 1,
+   ('Ethoxide reaches the inner CH₂ hydrogens, so 2-butene is the main alkene.',
+    'tert-Butoxide has an easier time with the outer CH₃ hydrogens, which raises the share of 1-butene.'),
+   ('Size of the base', 'Leaving group', 'Carbocation stability')),
+  ('ring-share', 'r', ('mecybr', 'mecybr'), (ETO, TBUO), 'both go by E2', 'Which side makes a larger share of the alkene with its C=C outside the ring?', 1,
+   ('Ethoxide can reach the ring hydrogens, so it mostly gives 1-methylcyclohexene.',
+    'The CH₃ hydrogens stick out and are easier for a bulky base to reach. Taking one puts the C=C outside the ring.'),
+   ('Size of the base', 'Carbocation stability', 'Leaving group')),
+  ('ethanol-ethoxide', 'r', ('tbubr', 'tbubr'), ('No added base', ETO), 'in ethanol, 25 °C', FOUR, ['SN1', 'E2'],
+   ('Ethanol is a weak base and a weak nucleophile. The carbocation forms first, and then ethanol adds. Some E1 product forms too.',
+    'Ethoxide takes a β-hydrogen in one step, faster than the carbocation can form.'),
+   ('Base strength', 'Crowding at the carbon', 'Leaving group')),
+  ('fluoride-bromide', 's', ('buf', 'bubr'), ('NaCN', 'NaCN'), 'in DMSO', FASTER, 1,
+   ('The C–F bond is strong and fluoride is a poor leaving group, so alkyl fluorides barely react by SN2.',
+    'Bromide is a good leaving group: a weak base that is stable on its own.'),
+   ('Leaving group', 'Crowding at the carbon', 'Solvent')),
+  ('alcohol-tosylate', 's', ('buoh', 'buots'), ('NaCN', 'NaCN'), 'in DMSO', 'Which side gives an SN2 product?', 1,
+   ('The leaving group would have to be HO⁻, a strong base. It stays put.',
+    'Tosylate spreads its negative charge over three oxygens, so it is a very good leaving group.'),
+   ('Leaving group', 'Strength of the nucleophile', 'Crowding at the carbon')),
+  ('bromide-acid', 'r', ('buoh', 'buoh'), ('NaBr', 'HBr'), 'in water, heated', 'Which side turns the alcohol into 1-bromobutane?', 1,
+   ('Without acid, the leaving group would be HO⁻, so bromide can’t replace it.',
+    'Acid protonates the OH. It then leaves as water, and bromide attacks by SN2.'),
+   ('Leaving group', 'Strength of the nucleophile', 'Carbocation stability')),
+  ('sn1-leaving', 's', ('tbucl', 'tbubr'), ('CH₃OH only', 'CH₃OH only'), '25 °C', FASTER, 1,
+   ('Chloride leaves more slowly, and that is the slow step of SN1.',
+    'Both compounds make the same carbocation, but bromide leaves faster, so it forms sooner.'),
+   ('Leaving group', 'Carbocation stability', 'Strength of the nucleophile')),
+  ('ethanol-dmso', 'r', ('bucl', 'bucl'), ('Ethanol', 'DMSO'), 'with NaCN dissolved in it', 'Which solvent gives the faster reaction?', 1,
+   ('Ethanol hydrogen-bonds to cyanide, which makes it less ready to attack.',
+    'DMSO surrounds the sodium ion but not the cyanide, so cyanide is free to attack.'),
+   ('Solvent', 'Crowding at the carbon', 'Leaving group')),
+  ('water-ethanol', 'r', ('tbucl', 'tbucl'), ('Mostly water', 'Mostly ethanol'), 'no base added', 'Which solvent mixture gives the faster reaction?', 0,
+   ('This goes by SN1. Water is more polar and stabilizes the ions that form in the slow step.',
+    'Ethanol is less polar than water, so the carbocation and chloride ion form more slowly.'),
+   ('Solvent', 'Crowding at the carbon', 'Leaving group')),
+  ('fluoride-iodide', 'r', ('etbr', 'etbr'), ('NaF', 'NaI'), 'in methanol', FASTER, 1,
+   ('Fluoride is small, so methanol hydrogen-bonds to it tightly and holds it back.',
+    'Iodide is large and spreads out its charge. Methanol holds it loosely, so it attacks faster.'),
+   ('How tightly methanol holds the nucleophile', 'Leaving group', 'Crowding at the carbon')),
+  ('tbu-ring', 's', ('tbcis', 'tbtrans'), (ETO, ETO), 'both go by E2', FASTER, 0,
+   ('The bulky C(CH₃)₃ group stays equatorial, and that puts Br axial. The axial hydrogens next door point the opposite way from Br, so E2 is fast.',
+    'With C(CH₃)₃ equatorial, Br is equatorial too. No β-hydrogen points the opposite way from it, so E2 is slow.'),
+   ('Whether Br is axial', 'Size of the base', 'Leaving group')),
+]
+CENTER = ['It flips (inversion)', 'It stays the same (retention)', 'It becomes a mixture of both', 'It’s no longer a stereocenter']
+# id, molecule, reagents, question (None: main pathway), choices, answer, reason
+MORE_PICKS = [
+  ('acetate-ipr', 'iprbr', 'CH₃CO₂Na in DMF', None, FOUR, 'SN2', 'Acetate is a weak base, so elimination is minor. It is a good enough nucleophile in DMF to attack a secondary carbon.'),
+  ('thiolate-secbu', 'secbu', 'NaSCH₃ in DMF', None, FOUR, 'SN2', 'Sulfur makes CH₃S⁻ a very good nucleophile, and it is a weak base. That combination gives SN2 even on a secondary carbon.'),
+  ('ethoxide-cyclohexyl', 'cybr', 'NaOCH₂CH₃ in ethanol, heat', None, FOUR, 'E2', 'Ethoxide is a strong base and the carbon is secondary, so it takes a β-hydrogen. The product is cyclohexene.'),
+  ('ethoxide-tertiary', 'amyl', 'NaOCH₂CH₃ in ethanol', None, FOUR, 'E2', 'A tertiary carbon is too crowded for SN2. With a strong base around, E2 wins before a carbocation forms.'),
+  ('aryl-cyanide', 'phbr', 'NaCN in DMSO, 25 °C', None, WEAK, NONE, 'The Br is on an sp² ring carbon. The ring blocks the back, so SN2 can’t happen, and a phenyl cation is far too unstable for SN1.'),
+  ('tbuo-isobutyl', 'isobu', 'KOC(CH₃)₃ in tert-butanol', None, FOUR, 'E2', 'The base is bulky, and the branch next door crowds the carbon further. It takes the β-hydrogen.'),
+  ('methanol-phenylethyl', 'phet', 'CH₃OH only, 25 °C', None, FOUR, 'SN1', 'The carbon is only secondary, but the ring next door spreads out the positive charge. The carbocation forms, and methanol adds to it.'),
+  ('shift-methanol', 'mebu', 'CH₃OH only, warm', 'Which substitution product is the main one?', ['2-Methoxy-2-methylbutane', '2-Methoxy-3-methylbutane', '1-Methoxy-3-methylbutane'], '2-Methoxy-2-methylbutane', 'The secondary carbocation forms, and a hydrogen moves over from the next carbon to make a tertiary one. Methanol adds there.'),
+  ('sn2-solvent', 'bucl', 'NaCN', 'Which solvent gives the fastest SN2?', ['DMSO', 'Ethanol', 'Methanol', 'Water'], 'DMSO', 'DMSO is the only one without an O–H. The others hydrogen-bond to cyanide and slow it down.'),
+  ('sn1-solvent', 'tbubr', 'No base added', 'Which solvent gives the fastest SN1?', ['Water', 'Ethanol', 'Acetone', 'Hexane'], 'Water', 'The slow step makes two ions. Water is the most polar choice and stabilizes both of them best.'),
+  ('invert', 'secbu1', 'NaCN in DMSO', 'What happens at the stereocenter?', CENTER, 'It flips (inversion)', 'This is SN2. Cyanide attacks from the side opposite Br, and the other three groups flip over.'),
+  ('racemize', 'hex1', 'CH₃OH only, 25 °C', 'What happens at the stereocenter in the substitution product?', CENTER, 'It becomes a mixture of both', 'This is SN1. The carbocation is flat, so methanol can add to either face. In practice there is often slightly more inversion.'),
+  ('lose', 'secbu1', 'KOC(CH₃)₃ in tert-butanol, heat', 'What happens to the stereocenter in the main product?', CENTER, 'It’s no longer a stereocenter', 'This is E2. The carbon that held Br becomes part of a C=C, so it is flat and no longer has four different groups.'),
+  ('tosylate-flip', 'secoh1', '1. TsCl, pyridine   2. NaCN in DMSO', 'What happens at the stereocenter over both steps?', CENTER, 'It flips (inversion)', 'Making the tosylate doesn’t break the C–O bond, so nothing changes there. Cyanide then attacks from the back and flips it once.'),
+  ('trans-product', 'trans', 'NaOCH₂CH₃ in ethanol', 'Which alkene is the main product?', ['3-Methylcyclohexene', '1-Methylcyclohexene', 'Methylenecyclohexane'], '3-Methylcyclohexene', 'E2 needs a hydrogen anti to Br. On the CH₃-bearing carbon, the CH₃ sits in that spot, so the hydrogen comes from the other side.'),
+  ('ring-invert', 'tbcis', 'NaSCH₃ in DMF', 'In the SN2 product, how are the S and the C(CH₃)₃ group arranged?', ['trans', 'cis', 'A mixture of both'], 'trans', 'SN2 flips the carbon that held Br. The C(CH₃)₃ carbon isn’t touched, so cis becomes trans.'),
+]
 PATHS = [{
   'ch': 7, 'title': 'Substitution and elimination', 'also': [12],
   'parts': [
@@ -152,8 +272,8 @@ def check_mol(k, name, formula, points, bonds):
     for i, p in enumerate(points):
         label = (p[2] or p[3]).translate(SUBS)
         atoms = {}
-        for el, n in re.findall(r'(Br|Cl|[CHOI])(\d*)', label): atoms[el] = atoms.get(el, 0) + int(n or 1)
-        want = 4 if 'C' in atoms else 2 if 'O' in atoms else 1
+        for el, n in re.findall(r'(Br|Cl|Ts|[CHOIF])(\d*)', label): atoms[el] = atoms.get(el, 0) + int(n or 1)
+        want = 1 if 'Ts' in atoms else 4 if 'C' in atoms else 2 if 'O' in atoms else 1
         assert val[i] + atoms.get('H', 0) == want, (k, i, label, val[i])
         for el, n in atoms.items(): count[el] = count.get(el, 0) + n
     got = ''.join(el + (str(count[el]) if count[el] > 1 else '') for el in sorted(count, key=lambda e: (e != 'C', e != 'H', e)))
@@ -166,9 +286,10 @@ def main():
         check_mol(k, name, formula, pts, bonds)
         mols[k] = {'n': name, 'f': formula, 'p': [[round(p[0], 1), round(p[1], 1), *p[2:]] for p in pts], 'b': [list(b) for b in bonds]}
     pairs = []
-    for i, diff, m, r, cond, q, a, w, k in PAIRS:
+    for i, diff, m, r, cond, q, a, w, k in PAIRS + MORE_PAIRS:
         pairs.append({'id': i, 'ch': 7, 'diff': diff, 'm': m, 'r': r, 'cond': cond, **({'o': q} if isinstance(q, list) else {'q': q}), 'a': a, 'w': w, 'k': k})
     picks = [{'id': i, 'ch': 7, 'm': m, 'r': r, 'o': o, 'a': a, 'w': w} for i, m, r, o, a, w in PICKS]
+    picks += [{'id': i, 'ch': 7, 'm': m, 'r': r, **({'q': q} if q else {}), 'o': o, 'a': a, 'w': w} for i, m, r, q, o, a, w in MORE_PICKS]
     paths = []
     for p in PATHS:
         parts = []

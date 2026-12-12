@@ -314,7 +314,7 @@ test('course: imported maps are checked, and bad entries are left out with a not
   let threw = 0; for (const bad of [null, [], {}, { lessons: [] }, 'x']) { try { parseMap(bad, known); } catch { threw++; } }
   eq(threw, 5, 'files that are not course maps are refused');
   const r = examRange(map, map.exams[0]); eq([[...r.chapters], [...r.mechs], [...r.cats]], [[16, 17], ['diels'], ['Diels–Alder']]);
-  const t = topicRange(19, 21, { Carbonyls: 20, Acidity: 3, 'α-H acidity': 21 }); eq([[...t.chapters], [...t.cats].sort()], [[19, 20, 21], ['Carbonyls', 'α-H acidity']]);
+  const t = topicRange([19, 20, 21], { Carbonyls: 20, Acidity: 3, 'α-H acidity': 21 }); eq([[...t.chapters], [...t.cats].sort()], [[19, 20, 21], ['Carbonyls', 'α-H acidity']]);
 });
 
 test('course: the study plan fits the minutes, keeps the last days for review, and respects drops and moves', async () => {

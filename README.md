@@ -3,7 +3,8 @@
 A free organic chemistry study site. The name is isomer + mentor. It was called Hydride & Seek until December 2026; the repository, web address and storage keys (`hydride-seek-*`) keep the old name so nobody's saved progress is lost.
 
 - **Topics:** 27 units from bonding to polymers (`guide/`), each with a goal, key points and practice questions.
-- **Review:** spaced-repetition cards built from the guide's flashcards and practice questions.
+- **Mixed practice:** sets of ten problems grouped by pattern. Miss one and you get a different problem on the same pattern.
+- **Review cards (optional):** spaced-repetition cards built from the guide's flashcards and practice questions.
 - **Molecules:** type a name and turn the structure around in 3D. Lookup order:
   1. PubChem name match (common, trade and many systematic names).
   2. OPSIN reads the name as IUPAC and returns SMILES; PubChem is asked for that structure.
@@ -54,7 +55,9 @@ Everything here is free. Anything added later must keep data sources commerciall
 ## Features added (v3)
 
 - **Arrow pushing** (`#/mech`, `js/mech.js`): drag electrons from lone pairs and bonds to atoms or bonds, then check. Each wrong arrow is numbered and explained (`js/why.js`: general rules for every mechanism, plus written reasons in `tools/build_notes.py`). 46 mechanisms, 187 steps (among them SN1, SN2, E1, E2, HBr and Br₂ addition, hydroboration, NaBH₄, Grignard, cyanohydrin, acyl substitution, saponification, aldol, enolate alkylation, bromination of benzene, acylium ions, Diels–Alder, epoxide opening, Wittig, tautomerization, decarboxylation). Data in `data/mechanisms.json`, built by `tools/build_mech.py`, which also checks that every arrow points at a real atom, bond or lone pair.
-- **Topic paths** (`#/path/7`, `js/path.js`): draw, compare near-identical reactions, check, then come back 1, 4 and 10 days later. Each item is an ordinary review card, so a part can hold any kind. Data in `data/paths.json`, built by `tools/build_paths.py`, which checks every structure's formula and bonds.
+- **Topic paths** (`#/path/7`, `js/path.js`): draw, compare near-identical reactions, check, then come back 1, 4 and 10 days later. Each item uses the same code as its review card, so a part can hold any kind. Answers are logged but don't add review cards. Data in `data/paths.json`, built by `tools/build_paths.py`, which checks every structure's formula and bonds.
+- **Topic checkboxes** (`js/topics.js`): practice sets, timed exams, mock exams, the study plan and mixed practice all let you pick topics one by one, such as 1, 3 and 7. Ranges saved earlier still load. Rankings count toward the topic their category is taught in.
+- **Mixed practice** (`#/mix`, `js/mix.js`): ten problems across patterns, with topic 7 and every topic marked as read in the mix by default. A miss adds a different problem on the same pattern a few places later. The Progress page shows the latest ten answers on each pattern, worked out from the answer log, so every drill counts. `#/mix/<pattern>` is a short set on one pattern. Data in `data/trends.json` (21 patterns, 180 problems), built by `tools/build_trends.py`; run it after `build_paths.py`. Flashcard reviews are off on Today unless turned on in Settings.
 - **Rank it** (`#/rank`): 61 ordering drills in 12 categories (acidity, basicity, nucleophiles, leaving groups, carbocations, radicals, stability, SN1/SN2/E1/E2, carbonyls, aromatic rings, physical properties, oxidation level), each with values and an explanation. Data in `data/rankings.json`, built by `tools/build_rank.py`.
 - **Molecule games:** Isomer Hunt (draw every constitutional isomer of a formula), Group Seek (spot the functional groups), pKa Duel, Molecule Memory.
 - **Look and feel:** four themes (Lab notebook, Fume hood, Litmus, Chalkboard), Izzy the isomer mentor (a carbon atom; the mascot was Hy the hydride before v7), molecule of the day, and badges as a periodic table. Tips and game data are in `data/fun.json`.
@@ -69,7 +72,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 
 - **Insights** (`#/insights`): what your mistakes have in common, from an answer log kept in this browser (`js/log.js`, `js/insights.js`, `js/inspage.js`).
 - **Watch mode** for every mechanism (`#/mech/<id>/watch`): the arrows are drawn one at a time with a caption each, with pause, step, speed, larger captions, a text transcript and reduced motion. It asks you to try the mechanism first. Captions come from the arrows; a step's optional `say` list in `tools/build_mech.py` overrides one where needed.
-- **Today** on the home page: one suggested next step (due reviews, the top Insights weak spot, where you left off, the next topic, an untried mechanism).
+- **Today** on the home page: one suggested next step (a practice set, the top Insights weak spot, where you left off, the next topic, an untried mechanism).
 - **How content is checked:** every Flag link sits next to a note on what a machine checked for that kind of item (About → Accuracy). Flags record the page and your last answer, and can be sent as a prefilled GitHub issue.
 
 ## Features added (v6)

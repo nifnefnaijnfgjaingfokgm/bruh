@@ -432,3 +432,17 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
   .top nav a{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .25rem;min-height:3.3rem;padding:.2rem 0;font-size:.85rem;border-top:3px solid transparent}
   .top nav a.on{border-bottom:0;border-top-color:var(--acc2);font-weight:600}
 }
+
+/* Mixed practice. The reaction type would give the pattern away, so it's hidden there. */
+.mixcard .crumbs:has(a[href^="#/ch/"]){display:none}
+.mixrule{border-left:4px solid var(--acc2);padding:.1rem .9rem;margin:.9rem 0}.mixrule p{max-width:68ch;margin:.4rem 0}
+.mixcard .prow,.prow{align-items:baseline}.prow b{white-space:nowrap}
+.mixrules li{margin:.5rem 0;max-width:68ch}.mixtopics{margin-top:.8rem}
+.mixstats{list-style:none;padding:0}.mixstats li{display:grid;grid-template-columns:1fr auto;gap:0 1rem;align-items:baseline;padding:.55rem 0;border-top:1px solid var(--line)}
+.mixstats li small{grid-column:1;grid-row:2}.mixstats li b{grid-column:2;grid-row:1}.mixstats .bar{grid-column:1/-1;margin-top:.3rem}
+.cardstats{margin-top:1.4rem}
+
+/* Topic checkboxes (js/topics.js). */
+.topicpick{margin:.5rem 0}.topicpick summary{font-weight:700;min-height:44px;display:list-item;padding:.5rem 0;cursor:pointer}
+.topicpick .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));margin-top:.6rem}
+.topicpick .opts label{flex-wrap:nowrap;margin:0;line-height:1.25}.topicpick .opts input{width:1.1rem;padding:0}

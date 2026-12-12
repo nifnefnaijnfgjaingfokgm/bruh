@@ -2,6 +2,8 @@
 // Loaded only on those pages. The logic at the top has no page code in it, so tests/course.test.js can check it.
 // A course map is a JSON file the learner imports; it stays in this browser (and in the progress backup).
 
+import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
+
 export const FORMAT = 'isomentor-course-map';
 const DAY = 864e5;
 export const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
@@ -45,9 +47,9 @@ export function examRange(map, exam) {
   return { chapters: new Set(ls.flatMap(l => l.chapters)), mechs: new Set(ls.flatMap(l => l.mechanisms)), cats: new Set(ls.flatMap(l => l.rankings)),
     label: exam ? `${exam.title} · ${map.title}` : map.title };
 }
-export function topicRange(lo, hi, rankCh) {
-  const chapters = new Set(); for (let n = lo; n <= hi; n++) chapters.add(n);
-  return { chapters, mechs: new Set(), cats: new Set(Object.keys(rankCh).filter(c => chapters.has(rankCh[c]))), label: lo === hi ? `topic ${lo}` : `topics ${lo}–${hi}` };
+export function topicRange(topics, rankCh) {
+  const chapters = new Set(topics);
+  return { chapters, mechs: new Set(), cats: new Set(Object.keys(rankCh).filter(c => chapters.has(rankCh[c]))), label: topicsLabel(topics) };
 }
 /** Is a card (from app.js's card list) in the range? */
 export const inRange = (r, c) => c.deck === 'rank' ? r.cats.has(c.set.cat) : c.deck === 'mech' ? (r.chapters.has(c.ch) || r.mechs.has(c.m.id)) : r.chapters.has(c.ch);
@@ -181,7 +183,7 @@ function editable(c) {
   (c.S.course ||= { maps: {} }).maps ||= {}; c.S.course.maps[copy.id] = copy; c.S.course.active = copy.id; c.save();
   return copy;
 }
-// The exams the plan and mock pages can aim at: every exam on the active map, then a custom range of topics.
+// The exams the plan and mock pages can aim at: every exam on the active map, then topics picked one by one.
 function examChoices(c) {
   const m = activeMap(c);
   return [...m.exams.map((e, i) => [`map:${m.id}:${i}`, e.title, e]), ['topics', 'Choose topics instead', null]];
@@ -189,18 +191,18 @@ function examChoices(c) {
 function rangeOf(c, o) {
   const m = activeMap(c), ex = o.exam?.startsWith('map:') ? m.exams[Number(o.exam.split(':').pop())] : null;
   if (ex && o.exam.startsWith(`map:${m.id}:`)) return examRange(m, ex);
-  let lo = Number(o.from) || 1, hi = Number(o.to) || c.guide.chapters.length; if (lo > hi) [lo, hi] = [hi, lo];
-  return topicRange(lo, hi, c.DATA.rankCh);
+  return topicRange(chosen(c, o), c.DATA.rankCh);
 }
+const chosen = (c, o) => topicsOf(o, c.guide.chapters.map(x => x.number), 16, 25);
 const rangeForm = (c, o, pre) => {
-  const ch = v => c.guide.chapters.map(x => `<option value="${x.number}"${x.number === Number(v) ? ' selected' : ''}>${x.number}. ${c.esc(x.title)}</option>`).join('');
   const choices = examChoices(c), cur = choices.some(x => x[0] === o.exam) ? o.exam : choices[0][0];
   return `<label>Exam <select id="${pre}ex">${choices.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${c.esc(l)}</option>`).join('')}</select></label>
-    <div id="${pre}topics" class="row"${cur === 'topics' ? '' : ' hidden'}><label>Topics from <select id="${pre}from">${ch(o.from || 16)}</select></label><label>to <select id="${pre}to">${ch(o.to || 25)}</select></label></div>
+    <div id="${pre}topics"${cur === 'topics' ? '' : ' hidden'}>${topicPicker(pre + 'pick', c.guide.chapters, chosen(c, o))}</div>
     <p class="muted ins-small">Exams come from your course map: <a href="#/course">${c.esc(activeMap(c).title)}</a>.</p>`;
 };
-const readRange = pre => ({ exam: $('#' + pre + 'ex').value, from: Number($('#' + pre + 'from').value), to: Number($('#' + pre + 'to').value) });
-const bindRange = pre => { $('#' + pre + 'ex').onchange = e => { $('#' + pre + 'topics').hidden = e.target.value !== 'topics'; }; };
+const readRange = pre => ({ exam: $('#' + pre + 'ex').value, topics: pickedTopics(pre + 'pick') });
+const noTopics = o => o.exam === 'topics' && !o.topics.length;
+const bindRange = pre => { bindTopics(pre + 'pick'); $('#' + pre + 'ex').onchange = e => { $('#' + pre + 'topics').hidden = e.target.value !== 'topics'; }; };
 
 // Course map page
 function coursePage(c) {
@@ -230,7 +232,7 @@ function coursePage(c) {
   "exams": [ { "title": "Exam 1", "date": "2027-02-10", "lessons": ["L1"] } ] }</pre></details>
     </div>
     <h2>Lessons</h2><ol class="lessons">${lessons}</ol>
-    <h2>Exams</h2>${exams ? `<ul class="exams">${exams}</ul>` : '<p class="muted">This map lists no exams. The study plan and mock exams can still use a range of topics.</p>'}`;
+    <h2>Exams</h2>${exams ? `<ul class="exams">${exams}</ul>` : '<p class="muted">This map lists no exams. The study plan and mock exams can still use topics you pick.</p>'}`;
 }
 function courseAfter(c) {
   const msg = t => { $('#cmsg').innerHTML = t; };
@@ -317,7 +319,8 @@ async function planAfter(c, [exIdx]) {
     const date = $('#pldate').value;
     if (!isDate(date) || daysBetween(c.today(), date) < 1) { $('#plmsg').textContent = 'Pick an exam date after today.'; return; }
     const prev = c.S.plan || {}, o = { ...readRange('pl'), date, minutes: Math.max(10, Math.min(300, Number($('#plmin').value) || 45)) };
-    const same = prev.exam === o.exam && prev.from === o.from && prev.to === o.to && prev.date === o.date;
+    if (noTopics(o)) { $('#plmsg').textContent = 'Pick at least one topic.'; return; }
+    const same = prev.exam === o.exam && chosen(c, prev).join() === o.topics.join() && prev.date === o.date;
     c.S.plan = { ...o, dropped: same ? prev.dropped || {} : {}, moved: same ? prev.moved || {} : {} }; c.save();
     if (location.hash !== '#/plan') location.hash = '#/plan'; else c.show();
   };
@@ -363,7 +366,7 @@ const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters]
 function mockPage(c, [exIdx]) {
   const o = { timed: 75, ...(c.S.mockOpts || {}) };
   if (activeMap(c).exams[Number(exIdx)]) o.exam = `map:${activeMap(c).id}:${exIdx}`;
-  else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, from: c.S.plan.from, to: c.S.plan.to });
+  else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, topics: chosen(c, c.S.plan) });
   const hist = (c.S.practiceHist || []).filter(h => h.mock).slice(-10).reverse();
   return `<h1>Mock exams</h1>
     <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Form A and form B share no items</b> (and no mechanism), so the second one is a fair retake. Afterwards you get the key, a score per question type, and every missed item comes back in your reviews.</p>
@@ -383,10 +386,11 @@ function mockAfter(c) {
       <p class="muted ins-small">Range: ${c.esc(r.label)}. A full form is worth ${blueprintMax()} points; a type with fewer items in range than the blueprint asks for is scored out of what it has.</p>`;
   };
   paint();
-  for (const id of ['mkex', 'mkfrom', 'mkto']) $('#' + id).addEventListener('change', paint);
+  for (const id of ['mkex', 'mkpick']) $('#' + id).addEventListener('change', paint);
   $('#mkf').onsubmit = e => {
     e.preventDefault();
     const o = { ...readRange('mk'), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value) };
+    if (noTopics(o)) { $('#mkmsg').textContent = 'Pick at least one topic.'; return; }
     c.S.mockOpts = o; c.save();
     const r = rangeOf(c, o), items = formsFor(c, r)[o.form], byId = new Map(c.cards.map(x => [x.id, x]));
     if (!items.length) { $('#mkmsg').textContent = 'Nothing in this range yet. Choose more topics.'; return; }

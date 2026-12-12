@@ -67,6 +67,7 @@ export function molSVG(m, full = false) {
 let fullH = false, uid = 0; // "Show carbons and hydrogens" stays on from one card to the next
 const radios = (n, legend, o) => `<fieldset><legend>${legend}</legend><div class="opts">${o.map(x => `<label><input type="radio" name="${n}" value="${esc(x)}">${esc(x)}</label>`).join('')}</div></fieldset>`;
 const hText = () => (fullH ? 'Hide' : 'Show') + ' carbons and hydrogens';
+const PICKQ = 'What’s the main pathway?';
 const low = s => s === 'Almost nothing' ? 'almost nothing' : s;
 
 /** Mounts a pair (c.kind 'pair') or a pathway question ('pick') in host; calls done(grade, why, { given, want }) once. */
@@ -75,9 +76,9 @@ export function mountCompare(host, c, mols, done) {
   const order = pair && Math.random() < .5 ? [1, 0] : [0, 1]; // which stored side is shown on the left
   const side = n => `<div class="pside">${q.diff === 's' ? `<div class="diff">${fig(q.m[n])}</div>` : fig(q.m[n])}<p class="prg">${q.diff === 'r' ? `<span class="diff">${esc(q.r[n])}</span>` : esc(q.r[n])}<small>${esc(q.cond)}</small></p></div>`;
   const fig = m => `<figure class="pfig"><div data-mol="${esc(m)}"></div><figcaption>${esc(mols[m].n)}</figcaption></figure>`;
-  host.innerHTML = `<div class="phead"><p class="q">${pair ? 'Only the boxed part changes. What happens?' : 'What’s the main pathway?'}</p><button type="button" class="phy">${hText()}</button></div>
+  host.innerHTML = `<div class="phead"><p class="q">${pair ? 'Only the boxed part changes. What happens?' : esc(q.q || PICKQ)}</p><button type="button" class="phy">${hText()}</button></div>
     <div class="ppair${pair ? '' : ' one'}">${pair ? order.map(side).join('') : `<div class="pside">${fig(q.m)}<p class="prg">${esc(q.r)}</p></div>`}</div>
-    <form class="pask${pair && !q.q ? ' two' : ''}">${!pair ? radios(id + 'a', 'Choose one', q.o) : q.q ? radios(id + 'a', esc(q.q), sides) : sides.map((s, i) => radios(id + 'ab'[i], `${s}: main pathway`, q.o)).join('')}
+    <form class="pask${pair && !q.q ? ' two' : ''}">${!pair ? radios(id + 'a', 'Choose one', q.q ? shuffle(q.o) : q.o) : q.q ? radios(id + 'a', esc(q.q), sides) : sides.map((s, i) => radios(id + 'ab'[i], `${s}: main pathway`, q.o)).join('')}
       ${pair ? `<div class="wide">${radios(id + 'k', 'What made the difference?', shuffle(q.k))}</div>` : ''}
       <div class="wide row"><button class="pri">Check my answer</button><span class="no perr" role="alert"></span></div></form>
     <div class="pwhy" aria-live="polite"></div>`;
@@ -88,7 +89,7 @@ export function mountCompare(host, c, mols, done) {
   form.onsubmit = e => {
     e.preventDefault();
     const a = val('a'), b = val('b'), k = val('k');
-    if (!a || (pair && (!k || (!q.q && !b)))) { form.querySelector('.perr').textContent = pair ? 'Answer each question first.' : 'Choose a pathway first.'; return; }
+    if (!a || (pair && (!k || (!q.q && !b)))) { form.querySelector('.perr').textContent = pair ? 'Answer each question first.' : 'Choose an answer first.'; return; }
     form.querySelectorAll('input').forEach(i => { i.disabled = true; }); form.querySelector('.pri').parentElement.hidden = true;
     let grade, why, given, want, html;
     if (pair) {
@@ -108,7 +109,7 @@ export function mountCompare(host, c, mols, done) {
     } else {
       const ok = a === q.a; grade = ok ? 3 : 1; given = a; want = q.a;
       why = ok ? 'Right, so Good is suggested.' : 'Not this time, so Again is suggested: it comes back soon.';
-      html = `<h3 class="${ok ? 'ok' : 'no'}">${ok ? `Yes, ${q.a === 'Almost nothing' ? 'almost nothing happens' : esc(q.a)}` : `It’s ${esc(low(q.a))}, not ${esc(low(a))}`}</h3><p>${esc(q.w)}</p>`;
+      html = `<h3 class="${ok ? 'ok' : 'no'}">${q.q ? (ok ? 'Right' : `Not quite. The answer: ${esc(q.a)}`) : ok ? `Yes, ${q.a === 'Almost nothing' ? 'almost nothing happens' : esc(q.a)}` : `It’s ${esc(low(q.a))}, not ${esc(low(a))}`}</h3><p>${esc(q.w)}</p>`;
     }
     host.querySelector('.pwhy').innerHTML = html;
     done(grade, why, { given, want });
@@ -159,7 +160,7 @@ function backHTML(c, p, st) {
   const day = c.today(), rows = p.parts.map(x => [x, tally(x, st)]), seen = rows.filter(r => r[1].n), fin = isFinished(p, st), days = returnDays(st, day);
   const weak = [...seen].sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)[0], due = days.some(d => d.state === 'due'), next = p.parts.find(x => x.id === nextPart(p, st));
   const last = st.ret && st.ret.got.length === st.ret.items.length ? st.ret.got.filter(g => g >= 3).length : null;
-  return `${last != null && !due ? `<div class="card"><h2>${last} of ${st.ret.items.length} right this time</h2><p>${st.round >= GAPS.length ? 'That was the last return visit for this topic. Anything you missed stays in your reviews.' : `Next visit: ${dateText(st.due)}. It starts with the ones you missed.`}</p></div>` : ''}
+  return `${last != null && !due ? `<div class="card"><h2>${last} of ${st.ret.items.length} right this time</h2><p>${st.round >= GAPS.length ? 'That was the last return visit for this topic. The same patterns keep coming up in mixed practice.' : `Next visit: ${dateText(st.due)}. It starts with the ones you missed.`}</p></div>` : ''}
     <div class="pback"><section class="card"><h2>${seen.length ? 'Right on the first try' : 'Nothing to show yet'}</h2>${seen.length ? rows.map(([x, t]) => `<div class="prow"><span>${esc(x.about[0].toUpperCase() + x.about.slice(1))}</span><b>${t.n ? `${t.ok} of ${t.n}` : 'Not started'}</b></div><div class="bar"><i style="width:${t.n ? (100 * t.ok / t.n).toFixed(0) : 0}%"></i></div>`).join('') + (weak[1].ok < weak[1].n ? `<p>${esc(weak[0].about[0].toUpperCase() + weak[0].about.slice(1))} needs the most work.</p>` : '<p>No misses so far.</p>') : '<p>Your results will appear here as you work.</p>'}
       ${next ? `<a class="btn pri" href="#/path/${p.ch}/${next.id}">${seen.length ? 'Continue with' : 'Start with'} ${esc(next.name)}</a>` : ''}</section>
     <section class="card"><h2>Come back on these days</h2>${fin ? '' : '<p class="muted">These dates assume you finish today.</p>'}<ul class="pdays">${days.map((d, i) => `<li><b>${d.state === 'done' ? 'Done' : d.state === 'due' ? 'Ready now' : dateText(d.day)}</b><span>${i === 0 ? `${RETURN_SIZE} questions, starting with the ones you missed` : i === 1 ? `${RETURN_SIZE} more, mixed from all ${p.parts.length} parts` : 'One last mixed set'}</span></li>`).join('')}</ul>
