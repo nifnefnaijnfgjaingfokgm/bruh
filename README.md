@@ -135,3 +135,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 `tests/` runs on GitHub on every upload (`.github/workflows/check.yml`), and the site is published only if they pass. Open `tests/index.html` on a local server to run the same tests in a browser. Besides the code, they check the data: arrows land on real atoms and bonds, each step's arrows make the bonds the next picture shows, ranking values run in the answer's order, syntheses end at their target.
 
 Review history is keyed by card id, and most ids are hashes of a card's text. After rewording or removing a card, add its old id to `data/aliases.json` (new id, or `null` if retired) and run `python -I tools/snapshot_ids.py`; `tests/ids.test.js` fails until you do.
+
+## Pages for search engines
+
+Search engines don't index the app's `#/` addresses, so `p/` holds plain copies of the content and `sitemap.xml` lists them. After changing anything in `guide/` or `data/`, run `python -I -X utf8 tools/build_static.py` and commit the result; the automated check fails if they are out of date.
