@@ -47,7 +47,7 @@ def page(path, title, desc, body):
 <link rel="icon" href="{up}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{up}p/p.css"><script src="{up}p/count.js" defer></script></head><body>
 <p class="muted"><a href="{up}">Isomentor</a> · <a href="{up}p/">All topics</a> · <a href="{up}p/quick-reference.html">Quick reference</a> · <a href="{up}p/glossary.html">Glossary</a> · <a href="{up}p/reagents.html">Reagents</a></p>
 {body}
-<p class="muted">Free to use. Written for this site and not yet reviewed by a chemist; <a href="{up}#/about/checks">what is checked, and how to flag a mistake</a>.</p>
+<p class="muted">Free to study with. Written for this site and not yet reviewed by a chemist; <a href="{up}#/about/checks">what is checked, and how to flag a mistake</a>.<br>© 2026 Isomentor. All rights reserved.</p>
 </body></html>
 """
     f = SITE / path

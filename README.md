@@ -139,3 +139,7 @@ Review history is keyed by card id, and most ids are hashes of a card's text. Af
 ## Pages for search engines
 
 Search engines don't index the app's `#/` addresses, so `p/` holds plain copies of the content and `sitemap.xml` lists them. After changing anything in `guide/` or `data/`, run `python -I -X utf8 tools/build_static.py` and commit the result; the automated check fails if they are out of date.
+
+## Copyright
+
+© 2026 Isomentor. All rights reserved. The libraries in `vendor/` belong to their authors and keep their own licenses (`vendor/3Dmol-LICENSE.txt`, `vendor/RDKit-LICENSE.txt`). Structures and properties come from PubChem and the other sources credited on the About page.
