@@ -26,6 +26,24 @@ Review first if needed [Ch. 3](../chapters/03-acids-and-bases.md) · [Ch. 7](../
 - The major alkene is the less substituted one (the Hofmann product), because the bulky, positively charged leaving group makes the most accessible β-hydrogens (often on a CH₃) the easiest to reach.
 - Do not mix it up with the Hofmann rearrangement (Br₂ and NaOH on an amide), which makes an amine with one carbon fewer.
 
+## Choosing a route to an amine
+
+- Count carbons first. Azide (NaN₃, then LiAlH₄) and Gabriel (phthalimide, then H₂NNH₂) add nitrogen and no carbon. Cyanide, then LiAlH₄, adds nitrogen and one carbon. The Hofmann rearrangement (Br₂, NaOH on a 1° amide) removes one carbon.
+- Gabriel and azide both start with SN2, so they need a methyl or primary halide (a secondary one is slow) and they do not work on aryl halides.
+- For a 2° or 3° amine, use reductive amination, or make an amide and reduce it. For an aryl amine, nitrate the ring and reduce the nitro group.
+- Direct alkylation of NH₃ is rarely the best answer, because the product amine is also a nucleophile and keeps reacting.
+
+## Aryl diazonium salts
+
+NaNO₂ with HCl at 0 °C turns Ar–NH₂ into Ar–N₂⁺. Nitrogen gas is an excellent leaving group, so many groups can take its place.
+
+- CuCl, CuBr or CuCN puts on Cl, Br or CN (Sandmeyer).
+- KI puts on I. HBF₄, then heat, puts on F.
+- Water and heat put on OH. H₃PO₂ puts on H, which removes the amine.
+- An electron-rich ring such as phenol or an aniline keeps both nitrogens and gives an azo compound, usually at the para position.
+
+This solves two problems in ring synthesis. It puts on groups that aromatic substitution cannot (F, I, OH, CN), and it lets NH₂ direct other groups and then disappear.
+
 ## Practice
 
 Try these before opening the answers.

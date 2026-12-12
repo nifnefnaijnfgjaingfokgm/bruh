@@ -263,6 +263,16 @@ test('data: sugars drill: Fischer projections agree with their names, sizes and 
   for (let i = 0; i < 2000; i++) { const q = sugarQuestion(B, r); ok(q.choices.includes(q.answer) && new Set(q.choices).size === q.choices.length && q.why, 'question ' + q.id + ' has its answer among distinct choices'); }
 });
 
+test('data: draw sugars: chairs match known shapes and every answer has a drawing and checks', async () => {
+  const B = await load('../data/bio.json');
+  const { drawQuestion, chairSpot, pyranoseUps } = await import('../js/bio.js');
+  const axial = (id, beta) => { const u = pyranoseUps(B.sugars.find(s => s.id === id), beta); return [1, 2, 3, 4].filter(c => chairSpot(c, u[c]) === 'axial'); };
+  eq(axial('glucose', true), [], 'β-D-glucose is all equatorial'); eq(axial('glucose', false), [1]);
+  eq(axial('mannose', true), [2]); eq(axial('galactose', true), [4]); eq(axial('allose', true), [3]); eq(axial('galactose', false), [1, 4]); eq(axial('idose', true), [2, 3, 4]);
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 500; i++) { const q = drawQuestion(B, r); ok(q.svg.startsWith('<svg') && !/NaN|undefined/.test(q.svg + q.q + q.checks.join()) && q.checks.length >= 4 && q.given.length, q.id); }
+});
+
 test('data: amino acid drill: pKa values are cited, pI comes from them, and charge questions are unambiguous', async () => {
   const B = await load('../data/bio.json');
   const { pI, pIRight, netCharge, clearPHs, digest, aminoQuestion } = await import('../js/bio.js');

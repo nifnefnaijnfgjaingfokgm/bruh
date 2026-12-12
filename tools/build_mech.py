@@ -1108,6 +1108,34 @@ mech('dcc', 'DCC coupling: making a peptide bond', 25, 'Acyl substitution', [
     [('R', 'Cc'), ('Cc', 'Oc', 2), ('Na', 'Cc'), ('Na', 'Ra'), ('Oa', 'Cd', 2), ('N1', 'Cy1'), ('N1', 'Cd'), ('Cd', 'N2'), ('N2', 'Cy2')])
 ], 'DCC turns a carboxylic acid into an activated ester; the amine then does acyl substitution, and DCC leaves as a urea.')
 
+# 47 Aldose to ketose through the enediol (base)
+mech('enediol', 'Aldose to ketose: glyceraldehyde in base', 24, 'Carbohydrate', [
+  step('Step 1 of 4: hydroxide removes the α-hydrogen.',
+    [A('Ob', 'HO', 60, 60, 3, '-'), A('Ha', 'H', 150, 75), A('C2', 'C', 190, 135), A('C1', 'CH', 115, 175), A('O1', 'O', 50, 160, 2), A('O2', 'OH', 190, 205, 2), A('C3', 'CH₂', 265, 135), A('O3', 'OH', 335, 135, 2)],
+    [('Ha', 'C2'), ('C2', 'C1'), ('C1', 'O1', 2), ('C2', 'O2'), ('C2', 'C3'), ('C3', 'O3')],
+    [('lp:Ob', 'Ha'), ('b:C2-Ha', 'b:C2-C1'), ('b:C1-O1', 'O1')],
+    'The hydrogen on C2 is next to the C=O, so losing it gives an enolate. C2 is now flat, and its configuration is lost.',
+    alts=[[('lp:Ob', 'Ha'), ('b:C2-Ha', 'C2')]]),
+  step('Step 2 of 4: the enolate oxygen takes a proton from water.',
+    [A('O1', 'O', 60, 160, 3, '-'), A('C1', 'CH', 130, 185), A('C2', 'C', 205, 145), A('O2', 'OH', 205, 215, 2), A('C3', 'CH₂', 280, 145), A('O3', 'OH', 350, 145, 2), A('Hw', 'H', 60, 95), A('Ow', 'OH', 60, 40, 2)],
+    [('O1', 'C1'), ('C1', 'C2', 2), ('C2', 'O2'), ('C2', 'C3'), ('C3', 'O3'), ('Hw', 'Ow')],
+    [('lp:O1', 'Hw'), ('b:Hw-Ow', 'Ow')],
+    'The product is an enediol: a C=C with an OH on each carbon.'),
+  step('Step 3 of 4: hydroxide removes the proton from the other OH, the one on C2.',
+    [A('O1', 'HO', 60, 120, 2), A('C1', 'CH', 130, 145), A('C2', 'C', 205, 105), A('O2', 'O', 205, 175, 2), A('H2', 'H', 265, 185), A('C3', 'CH₂', 280, 105), A('O3', 'OH', 350, 105, 2), A('Ob', 'OH', 365, 185, 3, '-')],
+    [('O1', 'C1'), ('C1', 'C2', 2), ('C2', 'O2'), ('O2', 'H2'), ('C2', 'C3'), ('C3', 'O3')],
+    [('lp:Ob', 'H2'), ('b:O2-H2', 'O2')],
+    'Either OH of the enediol can lose its proton. Losing the first one again leads back to the aldose. Losing this one leads to the ketose.'),
+  step('Step 4 of 4: the C2 oxygen forms C=O, and C1 takes a proton from water.',
+    [A('O1', 'HO', 60, 190, 2), A('C1', 'CH', 130, 165), A('C2', 'C', 205, 145), A('O2', 'O', 205, 215, 3, '-'), A('C3', 'CH₂', 280, 145), A('O3', 'OH', 350, 145, 2), A('Hw', 'H', 130, 95), A('Ow', 'OH', 130, 40, 2)],
+    [('O1', 'C1'), ('C1', 'C2', 2), ('C2', 'O2'), ('C2', 'C3'), ('C3', 'O3'), ('Hw', 'Ow')],
+    [('lp:O2', 'b:O2-C2'), ('b:C1-C2', 'Hw'), ('b:Hw-Ow', 'Ow')],
+    'The C=O is now at C2. Hydroxide comes back, so the base is a catalyst. Every step is reversible.'),
+  step('Product: dihydroxyacetone, a ketose.',
+    [A('O1', 'HO', 60, 120, 2), A('C1', 'CH₂', 130, 105), A('C2', 'C', 205, 105), A('O2', 'O', 205, 175, 2), A('C3', 'CH₂', 280, 105), A('O3', 'OH', 350, 105, 2)],
+    [('O1', 'C1'), ('C1', 'C2'), ('C2', 'O2', 2), ('C2', 'C3'), ('C3', 'O3')])
+], 'The C=O moves from C1 to C2 through an enediol. This is why ketoses such as fructose give a positive Tollens test.')
+
 # Sanity checks: every arrow names atoms and bonds that exist in its step.
 for mm in M:
     for s in mm['steps']:

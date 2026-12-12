@@ -32,6 +32,25 @@ Review first if needed [Ch. 5](../chapters/05-stereoisomerism.md) · [Ch. 12](..
 - Groups on the right of a Fischer projection point down in the Haworth projection; groups on the left point up.
 - For a D sugar the CH₂OH (C6 of a pyranose) points up. In the β anomer the anomeric OH is on the same side as that CH₂OH (up); in the α anomer it is on the opposite side (down).
 
+## Drawing a chair from a Fischer projection
+
+- Put the ring oxygen at the back right, C1 at the right and CH₂OH (C6) up and equatorial. This is the ⁴C₁ chair that D sugars usually prefer.
+- Right in the Fischer projection is down, and left is up. The anomeric OH is up in β and down in α.
+- In β-D-glucose every large group is equatorial. For another D-aldohexose, find where it differs from glucose and move only those groups to axial: C2 in mannose, C4 in galactose. An α anomer has its C1 OH axial.
+
+## Drawing a disaccharide
+
+- α(1→4) means C1 of the first sugar, with its oxygen pointing down, is bonded through O to C4 of the second sugar.
+- The first sugar’s anomeric carbon is now an acetal. That is the nonreducing end.
+- The second sugar still has a free anomeric OH, so it is the reducing end. When a question asks for the α or β anomer of a disaccharide, it means this OH.
+
+## Which OH reacts
+
+- CH₃OH with HCl reacts only at the anomeric carbon. Aqueous acid reverses it.
+- CH₃I with Ag₂O turns every free OH into OCH₃. Acetic anhydride with pyridine turns every free OH into an acetate.
+- If a fully methylated glycoside is treated with aqueous acid, only the OCH₃ on the anomeric carbon comes off. The others are ordinary ethers.
+- In base, an aldose and a ketose interconvert through an enediol. That is why fructose gives a positive Tollens test.
+
 ## Practice
 
 Try these before opening the answers.

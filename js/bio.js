@@ -114,7 +114,7 @@ export function fischerSvg(s, label = '') {
   for (let i = 0; i < cs.length; i++) {
     y += h; const L = s.sides[i] === 'L';
     rows.push(`<line x1="100" y1="${y - h + 6}" x2="100" y2="${y + 14}"/><line x1="58" y1="${y - 4}" x2="142" y2="${y - 4}"/>`,
-      T(L ? 52 : 148, y, 'OH', '', L ? 'end' : 'start'), T(L ? 148 : 52, y, 'H', '', L ? 'start' : 'end'), T(170, y, 'C' + cs[i], 'fnum', 'start'));
+      T(L ? 52 : 148, y, 'OH', '', L ? 'end' : 'start'), T(L ? 148 : 52, y, 'H', '', L ? 'start' : 'end'), T(176, y, 'C' + cs[i], 'fnum', 'start'));
   }
   y += h; rows.push(T(100, y, 'CH₂OH'));
   return `<svg class="biosvg" viewBox="0 0 200 ${y + 14}" width="200" role="img" aria-label="Fischer projection${label ? ' of ' + label : ''}: ${s.kind === 'ketose' ? 'C=O at C2; ' : ''}${cs.map((c, i) => `C${c} OH on the ${s.sides[i] === 'R' ? 'right' : 'left'}`).join(', ')}">${rows.join('')}</svg>`;
@@ -122,7 +122,7 @@ export function fischerSvg(s, label = '') {
 /** Haworth projection of a D-aldohexopyranose; beta puts the anomeric OH up. */
 export function haworthSvg(s, beta) {
   // Ring corners: O (back right), C1 (right), C2 (front right), C3 (front left), C4 (left), C5 (back left).
-  const P = { O: [175, 70], C1: [215, 105], C2: [170, 135], C3: [90, 135], C4: [45, 105], C5: [85, 70] };
+  const P = { O: [175, 70], C1: [215, 105], C2: [158, 135], C3: [105, 135], C4: [45, 105], C5: [74, 70] };
   const ring = ['O', 'C1', 'C2', 'C3', 'C4', 'C5', 'O'].map(k => P[k].join(',')).join(' ');
   const sub = (k, up, down) => { const [x, y] = P[k]; return `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 32}"/>${T(x, y - 37, up)}<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 32}"/>${T(x, y + 47, down)}`; };
   const at = (k, side) => haworthSide(side) === 'up' ? sub(k, 'OH', 'H') : sub(k, 'H', 'OH');
@@ -132,6 +132,86 @@ export function haworthSvg(s, beta) {
     ${T(P.C1[0] + 14, P.C1[1] + 4, '1', 'fnum', 'start')}${T(P.C5[0] - 12, P.C5[1] + 4, '5', 'fnum', 'end')}</svg>`;
 }
 const picture = p => !p ? '' : p.fischer ? fischerSvg(p.fischer) : p.fischer2 ? `<div class="row">${p.fischer2.map(s => `<figure>${fischerSvg(s, s.name)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>` : haworthSvg(p.haworth, p.beta);
+
+// ---------- drawing sugars on paper ----------
+const bond = (a, b, cls = '') => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"${cls ? ` class="${cls}"` : ''}/>`;
+const poly = (pts, cls) => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" class="${cls}"/>`;
+const svg = (w, h, desc, body, y0 = 0) => `<svg class="biosvg" viewBox="0 ${y0} ${w} ${h}" width="${w}" role="img" aria-label="${desc}">${body}</svg>`;
+// The ⁴C₁ chair: C4 is the tip that points up, C1 the tip that points down.
+const CHAIR = { C4: [70, 80], C5: [132, 94], O: [204, 74], C1: [240, 118], C2: [178, 104], C3: [106, 124] };
+const EQ = { C1: [33, -9], C2: [26, 30], C3: [-30, -5], C4: [-33, 9], C5: [-24, -30] }; // the equatorial direction at each carbon
+const TIPUP = { C1: false, C2: true, C3: false, C4: true, C5: false }; // where the axial bond points
+/** Axial or equatorial in the ⁴C₁ chair: an up group is axial only on a carbon whose axial bond points up. */
+export const chairSpot = (c, up) => up === TIPUP['C' + c] ? 'axial' : 'equatorial';
+/** Which way each group points on a D-aldohexopyranose: { 1, 2, 3, 4 } → true for up. */
+export const pyranoseUps = (s, beta) => ({ 1: beta, 2: s.sides[0] === 'L', 3: s.sides[1] === 'L', 4: s.sides[2] === 'L' });
+export function chairSvg(s, beta) {
+  const ups = pyranoseUps(s, beta), P = CHAIR;
+  const group = (c, up, t) => { const [x, y] = P['C' + c];
+    if (chairSpot(c, up) === 'axial') { const d = up ? -1 : 1; return bond([x, y], [x, y + d * 34]) + T(x, y + (up ? -40 : 50), t); }
+    const [dx, dy] = EQ['C' + c], right = dx > 0; return bond([x, y], [x + dx, y + dy]) + T(x + dx + (right ? 3 : -3), y + dy + (dy > 20 ? 12 : dy < -20 ? -3 : 5), t, '', right ? 'start' : 'end'); };
+  return svg(330, 190, `Chair: CH₂OH equatorial; ${[1, 2, 3, 4].map(c => `C${c} OH ${chairSpot(c, ups[c])}, ${ups[c] ? 'up' : 'down'}`).join('; ')}`,
+    poly(['C4', 'C5', 'O', 'C1', 'C2', 'C3', 'C4'].map(k => P[k]), '') + poly([P.C3, P.C2], 'hwfront') + `<circle cx="${P.O[0]}" cy="${P.O[1]}" r="10" class="biogap"/>` + T(P.O[0], P.O[1] + 5, 'O')
+    + [1, 2, 3, 4].map(c => group(c, ups[c], 'OH')).join('') + bond(P.C5, [P.C5[0] - 24, P.C5[1] - 30]) + T(P.C5[0] - 20, P.C5[1] - 35, 'CH₂OH'));
+}
+const vert = (x, y, up, down) => bond([x, y], [x, y - 32]) + T(x, y - 37, up) + bond([x, y], [x, y + 32]) + T(x, y + 47, down);
+/** Haworth projection of a D-furanose. Aldopentoses close C4–O to C1; D-ketohexoses close C5–O to C2. */
+export function furanoseSvg(s, beta) {
+  const P = [[130, 52], [200, 92], [154, 140], [106, 140], [60, 92]], keto = s.kind === 'ketose', a = keto ? 2 : 1, chain = keto ? 'CH₂OH' : 'H';
+  const oh = side => haworthSide(side) === 'up' ? ['OH', 'H'] : ['H', 'OH'];
+  return svg(270, 205, `Furanose: CH₂OH on C${a + 3} up; OH on C${a} ${beta ? 'up' : 'down'}; ${[0, 1].map(i => `C${a + 1 + i} OH ${haworthSide(s.sides[i])}`).join(', ')}`,
+    poly([...P, P[0]], '') + poly([P[3], P[2]], 'hwfront') + `<circle cx="130" cy="52" r="10" class="biogap"/>` + T(130, 57, 'O')
+    + vert(...P[1], ...(beta ? ['OH', chain] : [chain, 'OH'])) + vert(...P[2], ...oh(s.sides[0])) + vert(...P[3], ...oh(s.sides[1])) + vert(...P[4], 'CH₂OH', 'H')
+    + T(P[1][0] + 12, P[1][1] + 5, String(a), 'fnum', 'start'));
+}
+/** Two D-aldohexopyranoses joined 1→4 as Haworth projections; b is the reducing end. */
+export function disaccharideSvg(a, b, linkBeta, endBeta) {
+  const ring = (s, dx, left) => {
+    const P = { O: [175, 80], C1: [215, 115], C2: [158, 145], C3: [105, 145], C4: [45, 115], C5: [74, 80] }; for (const k in P) P[k] = [P[k][0] + dx, P[k][1]];
+    const ups = pyranoseUps(s, left ? linkBeta : endBeta), oh = c => vert(...P['C' + c], ...(ups[c] ? ['OH', 'H'] : ['H', 'OH']));
+    const tied = (c, up) => { const [x, y] = P['C' + c], d = up ? 1 : -1; return bond([x, y], [x, y + d * 32]) + T(x, y + (up ? 47 : -37), 'H'); }; // the link takes the other side
+    return { P, ups, body: poly(['O', 'C1', 'C2', 'C3', 'C4', 'C5', 'O'].map(k => P[k]), '') + poly([P.C3, P.C2], 'hwfront') + `<circle cx="${P.O[0]}" cy="${P.O[1]}" r="10" class="biogap"/>` + T(P.O[0], P.O[1] + 5, 'O')
+      + vert(...P.C5, 'CH₂OH', 'H') + oh(2) + oh(3) + (left ? oh(4) + tied(1, linkBeta) : oh(1) + tied(4, ups[4])) };
+  };
+  const L = ring(a, 0, true), R = ring(b, 250, false), [x1, y1] = L.P.C1, [x2, y2] = R.P.C4, u1 = linkBeta ? -36 : 36, u2 = R.ups[4] ? -36 : 36, ox = (x1 + x2) / 2, oy = y1 + (u1 + u2) / 2;
+  return svg(510, 190, `${a.name} linked ${linkBeta ? 'β' : 'α'}(1→4) to ${b.name}, whose free anomeric OH points ${endBeta ? 'up (β)' : 'down (α)'}`,
+    L.body + R.body + poly([[x1, y1], [x1, y1 + u1], [ox, oy], [x2, y2 + u2], [x2, y2]], 'biolink') + `<circle cx="${ox}" cy="${oy}" r="10" class="biogap"/>` + T(ox, oy + 5, 'O'), 20);
+}
+const ringName = (s, beta, kind) => `${beta ? 'β' : 'α'}-${s.name.replace(/ose$/, 'o' + kind)}`;
+/** One thing to draw: { id, q, given (sugars shown as Fischer projections), svg, checks }. */
+export function drawQuestion(B, rnd = Math.random, kind) {
+  const find = id => B.sugars.find(s => s.id === id), beta = rnd() < 0.5, hex = B.sugars.filter(s => s.kind === 'aldose' && s.n === 6 && isD(s));
+  const g = beta ? 'b' : 'a', dir = up => up ? 'up' : 'down';
+  kind ||= pick(['chair', 'chair', 'di', 'di', 'furanose'], rnd);
+  if (kind === 'chair') { const s = pick(hex, rnd), ups = pyranoseUps(s, beta);
+    return { id: `draw:chair:${s.id}:${g}`, q: `Draw ${ringName(s, beta, 'pyranose')} as a chair, with CH₂OH equatorial.`, given: [s], svg: chairSvg(s, beta),
+      checks: [`C1 OH: ${dir(beta)} (${beta ? 'β' : 'α'}), so ${chairSpot(1, beta)}.`, ...[2, 3, 4].map(c => `C${c} OH: ${ups[c] ? 'left' : 'right'} in the Fischer projection, so ${dir(ups[c])} and ${chairSpot(c, ups[c])}.`), 'The ring oxygen sits between C1 and C5.'] }; }
+  if (kind === 'di') { const some = ['glucose', 'galactose', 'mannose'].map(find), a = pick(some, rnd), b = pick(some, rnd), end = rnd() < 0.5;
+    return { id: `draw:di:${a.id}:${b.id}:${g}${end ? 'b' : 'a'}`, q: `Draw the ${end ? 'β' : 'α'} anomer of a disaccharide: ${a.name} joined ${beta ? 'β' : 'α'}(1→4) to ${b.name}. The first sugar is the nonreducing end.`, given: [...new Set([a, b])],
+      svg: disaccharideSvg(a, b, beta, end), checks: [`The link uses C1 of ${a.name} and C4 of ${b.name}.`, `At C1 of ${a.name} the oxygen bond points ${dir(beta)} (${beta ? 'β' : 'α'}).`, `At C4 of ${b.name} it points ${dir(b.sides[2] === 'L')}, the same way its OH did.`, `The free OH on C1 of ${b.name} points ${dir(end)} (${end ? 'β' : 'α'}). That end is the reducing end.`] }; }
+  const s = find(pick(['ribose', 'arabinose', 'xylose', 'fructose', 'fructose'], rnd)), c = s.kind === 'ketose' ? 2 : 1;
+  return { id: `draw:fur:${s.id}:${g}`, q: `Draw ${ringName(s, beta, 'furanose')} as a Haworth projection.`, given: [s], svg: furanoseSvg(s, beta),
+    checks: [`Five-membered ring: the oxygen joins C${c} and C${c + 3}.`, `C${c} OH: ${dir(beta)} (${beta ? 'β' : 'α'}).${c === 2 ? ' C1 (CH₂OH) is on the other side of C2.' : ''}`, ...[0, 1].map(i => `C${c + 1 + i} OH: ${s.sides[i] === 'R' ? 'right, so down' : 'left, so up'}.`), `CH₂OH on C${c + 3}: up, because it is a D sugar.`] };
+}
+let dr = null;
+export function renderDraw(B, ctx) {
+  const { esc, hySays, flagButton } = ctx; dr ||= { i: 0, score: 0, q: null, shown: false };
+  if (dr.i >= 5) return `<h1>✏️ Draw sugars</h1>${hySays(`${dr.score} of 5 drawn right.`, dr.score === 5 ? 'wow' : 'happy', 64)}<div class="row"><button class="pri" id="dragain">Five more</button><a class="btn" href="#/sugars">Sugars drill</a></div>`;
+  dr.q ||= drawQuestion(B); const q = dr.q;
+  return `<p class="crumbs"><a href="#/ch/24">Topic 24</a> · Draw sugars · ${dr.i + 1} of 5</p>
+    <div class="card"><p class="q">${esc(q.q)}</p><div class="biofig">${q.given.map(s => `<figure>${fischerSvg(s, s.name)}<figcaption>${s.name}</figcaption></figure>`).join('')}</div>
+    ${dr.shown ? `<h2 id="dranswer" tabindex="-1">Compare with yours</h2><div class="biowide">${q.svg}</div><ul>${q.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+      <p>Did every group match?</p><div class="row"><button class="pri" data-dr="1">Yes, all of it</button><button data-dr="0">No, I missed something</button>${flagButton('Draw sugars ' + q.id)}</div>`
+    : `<p class="muted">Draw it on paper first.</p><div class="row"><button class="pri" id="drshow">Show the drawing</button></div>`}</div>`;
+}
+export function afterDraw(B, ctx) {
+  const { app, show, Log } = ctx, on = (sel, f) => { const b = app.querySelector(sel); if (b) b.onclick = f; return b; };
+  on('#dragain', () => { dr = null; show(); });
+  on('#drshow', async () => { dr.shown = true; await show(); app.querySelector('#dranswer')?.focus(); });
+  app.querySelectorAll('[data-dr]').forEach(b => b.onclick = () => { const ok = b.dataset.dr === '1';
+    Log.add({ id: 'sug:' + dr.q.id, kind: 'sugar', score: ok, given: ok ? 'right' : 'missed something', want: 'right' });
+    if (ok) dr.score++; dr.i++; dr.q = null; dr.shown = false; show(); });
+}
 
 // ---------- pages ----------
 const DRILLS = {
@@ -152,7 +232,7 @@ export function render(which, B, ctx) {
     ? `<form id="bionum" class="row"><input id="bioval" type="number" step="0.01" inputmode="decimal" aria-label="pI" style="width:7rem"${done ? ' disabled' : ''}><button class="pri"${done ? ' disabled' : ''}>Check</button></form>`
     : `<div class="choices">${q.choices.map(c => `<button data-bio="${esc(c)}"${done ? ' disabled' : ''} class="${done && c === q.answer ? 'right' : done && c === st.given ? 'wrong' : ''}">${esc(c)}</button>`).join('')}</div>`;
   return `<p class="crumbs"><a href="#/ch/${d.ch}">Topic ${d.ch}</a> · ${d.title.slice(2)} · ${st.i + 1} of ${LEN}</p>
-    ${st.i === 0 && !done ? `<p class="muted ins-small">${d.intro}</p>` : ''}
+    ${st.i === 0 && !done ? `<p class="muted ins-small">${d.intro}${which === 'sugars' ? ' <a href="#/drawsugar">Draw sugars on paper</a>' : ''}</p>` : ''}
     <div class="card">${q.pic ? `<figure class="biofig">${picture(q.pic)}</figure>` : ''}<p class="q">${esc(q.q)}</p>${body}
       ${done ? `<p id="biores" class="${right ? 'ok' : 'no'}">${right ? '✓ Right.' : `✗ ${q.number ? `It's ${q.answer.toFixed(2)}.` : `It's ${esc(String(q.answer))}.`}`} ${esc(q.why)}</p>
         <div class="row"><button class="pri" id="bionext" aria-describedby="biores">Next →</button>${flagButton(`${d.check} ${q.id}`)}</div>` : ''}</div>

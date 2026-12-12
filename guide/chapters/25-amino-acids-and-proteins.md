@@ -33,6 +33,22 @@ Review first if needed [Ch. 3](../chapters/03-acids-and-bases.md) · [Ch. 5](../
 - For an amino acid with a neutral side chain, that is the average of the α-COOH and α-NH₃⁺ pKa values (about 6). For aspartic and glutamic acids, average the two acid pKa values (about 3). For lysine and arginine, average the two highest (about 10).
 - Below its pI an amino acid carries a net positive charge; above its pI, a net negative charge.
 
+## Making amino acids
+
+Each route gives a racemic amino acid. To choose one, find the α-carbon and work out what brings the side chain.
+
+- Amidomalonate: diethyl acetamidomalonate with NaOEt, then R–X, then H₃O⁺ and heat. The halide becomes the side chain. Phthalimidomalonate works the same way.
+- Strecker: an aldehyde with NH₄Cl and NaCN, then H₃O⁺ and heat. The aldehyde RCHO becomes RCH(NH₂)COOH, so it has one carbon fewer than the amino acid.
+- Reductive amination: an α-keto acid with NH₄⁺ and NaBH₃CN. The C=O becomes CH–NH₂.
+- α-Bromo acid: Br₂ and PBr₃ on a carboxylic acid, then water, then a large excess of NH₃.
+
+## Which condition removes which group
+
+- Boc (on N) comes off with acid, such as CF₃COOH.
+- Fmoc (on N) comes off with mild base, such as piperidine.
+- Cbz (on N) and a benzyl ester (on the acid) come off with H₂ and Pd/C.
+- A methyl ester (on the acid) comes off with NaOH and water.
+
 ## Practice
 
 Try these before opening the answers.
