@@ -8,12 +8,13 @@ const norm = s => s.startsWith('b:') ? bkey(...s.slice(2).split('-')) : s;
 export const arrowKey = ([f, t]) => norm(f) + '>' + norm(t);
 
 // Watch mode passes shown (how many of the answer's arrows to draw) and animate (draw the last one in).
-export function createMech(host, step, { onSolved = () => {}, interactive = true, shown = null, animate = false, label = '' } = {}) {
+export function createMech(host, step, { onSolved = () => {}, initial = [], onEdit = null, interactive = true, shown = null, animate = false, label = '' } = {}) {
   const W = step.w || 520, H = step.h || 240;
   const atoms = Object.fromEntries(step.atoms.map(a => [a.id, a]));
   const bonds = step.bonds.map(([a, b, o = 1, style]) => ({ a, b, o, style, k: bkey(a, b) }));
   const answerSets = [step.arrows, ...(step.alts || [])], answers = answerSets.map(set => new Set(set.map(arrowKey)));
-  let drawn = [], marks = null, solved = !step.arrows.length;
+  const validPlace = k => typeof k === 'string' && (Object.hasOwn(atoms, k.replace(/^lp:/, '')) || bonds.some(b => b.k === k));
+  let drawn = initial.filter(a => Array.isArray(a) && a.length === 2 && a.every(validPlace)), marks = null, solved = !step.arrows.length;
   const cx = step.atoms.reduce((s, a) => s + a.x, 0) / step.atoms.length, cy = step.atoms.reduce((s, a) => s + a.y, 0) / step.atoms.length;
   const labeled = a => a.t !== '';
   // Labels like "OH", "OCH₃" or "HO" carry lone pairs on one letter: line that letter up with the atom's position.
@@ -76,11 +77,12 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     const can = solved ? false : kSel ? kind !== 'lp' && k !== kSel : kind !== 'atom';
     return can ? ` tabindex="0" role="button" data-k="${k}" aria-label="${kSel ? 'Arrow to the ' : 'Start an arrow at the '}${placeName(k, kind)}"` : '';
   };
-  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label || (interactive ? 'Mechanism step: drag from lone pairs or bonds to draw arrows' : 'Mechanism step')}"></svg>`;
+  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="${interactive ? 'group' : 'img'}" aria-label="${label || (interactive ? 'Mechanism step: drag from lone pairs or bonds to draw arrows' : 'Mechanism step')}"></svg>`;
   const svg = host.querySelector('svg');
   const say = interactive ? Object.assign(document.createElement('p'), { className: 'sr-only' }) : null;
   if (say) { say.setAttribute('aria-live', 'polite'); host.append(say); }
   function draw(preview) {
+    if (!preview && onEdit) onEdit(drawn.map(a => [...a]));
     let h = '', hA = '', hB = '', hL = '';
     for (const b of bonds) {
       const A = atoms[b.a], B = atoms[b.b];
@@ -111,7 +113,7 @@ export function createMech(host, step, { onSolved = () => {}, interactive = true
     let wrongNo = 0;
     drawn.forEach((ar, i) => { const bad = marks && !marks[i]; h += curve(ar[0], ar[1], marks ? (bad ? 'bad' : 'good') : 'user', bad ? ++wrongNo : 0); });
     if (step.show) step.arrows.forEach(ar => { h += curve(ar[0], ar[1], 'shown'); });
-    if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + (animate && i === shown - 1 ? ' anim' : '')); });
+    if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + ((animate === 'all' || (animate && i === shown - 1)) ? ' anim' : '')); });
     if (preview) h += curve(preview.f, preview.p, 'preview');
     if (kSel) { const p = pointOf(kSel); h += `<circle cx="${p.x}" cy="${p.y}" r="13" class="hintring ksel"/>`; }
     svg.innerHTML = h;

@@ -15,6 +15,12 @@ export const CSS = `.sp-tiles{display:grid;grid-template-columns:repeat(auto-fit
 .sp-tbl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.sp-tbl td,.sp-tbl th{text-align:left;padding:.2rem .45rem;border-bottom:1px solid var(--line)}
 .sp-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}.sp-chips button{min-width:2.4rem}
 .sp-zoom{margin:.4rem 0;padding:.4rem .6rem;border:1px dashed var(--line);border-radius:.5rem}
+.sp-signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.45rem;margin-block:.5rem}
+.sp-signals button{display:grid;gap:.12rem;text-align:left;font-variant-numeric:tabular-nums;min-height:48px;line-height:1.35}
+.sp-signals button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
+.sp-signals button small{font-size:.85rem}
+.sp-detail{max-width:19rem;margin:auto;display:block}
+.sp-chips button{min-width:44px;min-height:44px}
 .sp-label{font-size:.82rem;color:var(--muted,inherit);opacity:.85}`;
 
 let RD = null, data = null, state = {};
@@ -144,25 +150,61 @@ function nmrPick(site) {
   const fresh = pool.filter(m => !seen[m.id]);
   return pick(fresh.length ? fresh : pool);
 }
+function signalText(s) {
+  return s.shift.toFixed(2) + ' ppm · ' + s.n + 'H · ' + SP.multName(s.mult) +
+    (s.br ? ' (broad)' : '') + (s.J?.length ? ' · J ≈ ' + s.J.join(', ') + ' Hz' : '');
+}
+function signalList(st) {
+  const { sig, sel, done, candidates } = st;
+  const buttons = sig.map((s, k) => {
+    const parts = signalText(s).split(' · ');
+    return `<button type="button" data-signal="${k}" aria-pressed="${sel === k}"${candidates && !candidates.includes(k) ? ' hidden' : ''}>
+      <strong>${parts.slice(0, 2).join(' · ')}${done.has(k) ? ' ✓ ' + s.label : ''}</strong>
+      <small>${parts.slice(2).join(' · ')}</small></button>`;
+  });
+  const overlap = sig.some((s, k) => sig.some((t, j) => k !== j && s.shift === t.shift));
+  return `<section aria-label="Signal list"><p class="note">${overlap ? 'Two signals share a shift in this teaching model. Use their splitting patterns to tell them apart.' : 'Choose any signal by shift, integration and splitting.'}</p>
+    ${candidates ? '<p role="status"><b>Overlapping peaks.</b> Which signal did you mean? <button class="link" id="nall">Show all</button></p>' : ''}
+    <div class="sp-signals">${buttons.join('')}</div></section>`;
+}
+function vinylDetail(sig) {
+  const cis = sig.find(s => s.cisToH === true), trans = sig.find(s => s.cisToH === false);
+  const ref = sig.find(s => s.kind === 'vinyl' && s.cisToH === undefined);
+  if (!ref || !cis || !trans) return '';
+  return `<figure style="margin:0"><svg class="sp-detail" role="img" aria-label="Styrene. H ${cis.label} is cis to H ${ref.label}. H ${trans.label} is trans to H ${ref.label}." viewBox="0 0 260 104">
+    <path d="M95 49H165M95 55H165M95 52L60 26M95 52L60 78M165 52L200 26M165 52L200 78" stroke="currentColor" stroke-width="2.5" fill="none"/>
+    <g fill="currentColor" text-anchor="middle" font-size="18">
+    <text x="41" y="24">H (${ref.label})</text><text x="41" y="92">Ph</text>
+    <text x="219" y="24">H (${cis.label})</text><text x="219" y="92">H (${trans.label})</text></g></svg>
+    <figcaption class="note">Ph is the phenyl ring. Compare each terminal H with H (${ref.label}). Across this bond, the trans pair has the larger coupling.</figcaption></figure>`;
+}
 function nmrPage(site, id) {
   const st = state.nmr;
   if (!st || (id && st.m.id !== id)) {
     const m = id ? data.find(x => x.id === id && x.use === 'nmr') : nmrPick(site);
     if (!m) return '<p>Not found.</p>';
     const sig = SP.protonNMR(g(m));
+    // A letter must not encode the shift rank. Keep the mapping stable through retries.
+    const labels = shuffle(sig.map(s => s.label));
+    sig.forEach((s, k) => { s.label = labels[k]; });
     state.nmr = { m, sig, sel: null, done: new Map(), tries: 0, firstRight: 0, wrongOn: new Set(), msg: '' };
   }
   const { m, sig, sel, done, msg } = state.nmr, gr = g(m);
   const notes = {}, colors = {};
-  sig.forEach((s, k) => s.atoms.forEach(a => { notes[a] = notes[a] ? notes[a] + ',' + s.label : s.label; if (done.has(k)) colors[a] = k; }));
-  const letters = sig.map(s => s.label), finished = done.size === sig.length;
+  sig.forEach((s, k) => s.atoms.forEach(a => { notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; if (done.has(k)) colors[a] = k; }));
+  const letters = sig.map(s => s.label).sort(), finished = done.size === sig.length;
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · ¹H NMR assignment</p><h1>${esc(m.name)}</h1>
     <p class="muted">${sub(gr.formula.text)}. Tap a peak, then the letter of the H that cause it. Letters sit on the atom that carries those H.</p>
-    <div class="sp-two"><div>${structureSVG(m.smiles, { notes, colors, alt: `Structure of ${m.name} with letters a to ${letters.at(-1)} on the H-bearing atoms` })}</div>
-    <div>${sel != null ? zoomSVG(sig[sel]) : '<p class="muted ins-small">Tap a peak to see it close up.</p>'}</div></div>
+    <div class="sp-two"><div>${structureSVG(m.smiles, { notes, colors, alt: `Structure of ${m.name} with letters a to ${letters.at(-1)} on the H-bearing atoms` })}${m.id === 'styrene' ? vinylDetail(sig) : ''}</div>
+    <div>${sel != null ? '<div tabindex="0" role="group" aria-label="Signal close-up">' + zoomSVG(sig[sel]) + '</div>' : '<p class="muted ins-small">Select a peak or use the signal list to see it close up.</p>'}</div></div>
     ${nmrSVG(sig, { pick: sel, done: new Set(done.keys()), id: 'nmr' })}${LABEL}
-    <div aria-live="polite">${msg}</div>
-    ${sel != null && !done.has(sel) ? `<p>Which H cause the peak at ${sig[sel].shift.toFixed(2)} ppm?</p><div class="sp-chips">${letters.map((l, k) => `<button data-nl="${k}"${[...done.values()].includes(k) ? ' disabled' : ''}>${l}</button>`).join('')}</div>` : ''}
+    ${signalList(state.nmr)}
+    <div role="status" id="nstatus">${msg}</div>
+    ${sel != null ? `<div class="row"><button id="nprev">Previous signal</button><button id="nforward">Next signal</button></div>` : ''}
+    ${sel != null && !done.has(sel) ? `<p id="nquestion">Which H produce ${signalText(sig[sel])}?</p><div class="sp-chips" role="group" aria-labelledby="nquestion">${letters.map(l => {
+      const k = sig.findIndex(s => s.label === l);
+      return `<button data-nl="${k}" aria-describedby="nstatus"${done.has(k) ? ' disabled' : ''}>${l}</button>`;
+    }).join('')}</div>` : ''}
     ${finished ? `<div class="card"><p class="ok">All ${sig.length} peaks assigned, ${state.nmr.firstRight} right on the first try.</p>
       <table class="sp-tbl"><tr><th>δ</th><th>H</th><th>Pattern</th><th></th></tr>${sig.map(s => `<tr><td>${s.shift.toFixed(2)}</td><td>${s.n}H</td><td>${SP.multName(s.mult)}${s.br ? ', broad' : ''}</td><td class="ins-small">${esc(s.why)}</td></tr>`).join('')}</table>
       <div class="row" style="margin-top:.5rem"><button class="pri" id="nnext">Next structure →</button>${site.flagButton('Spectra NMR ' + m.id)}</div></div>` : ''}`;
@@ -176,23 +218,48 @@ function nmrWhy(sig, k, l) {
 const nmrSkill = s => s.kind === 'ArH' ? 'ar' : s.kind === 'vinyl' ? 'vinyl' : ['COOH', 'OH', 'ArOH', 'NH', 'NHamide'].includes(s.kind) ? 'xh' : s.kind === 'CHO' ? 'cho' : s.shift >= 3 ? 'hetero' : 'alkyl';
 function nmrAfter(site) {
   const st = state.nmr, app = site.app;
-  app.querySelectorAll('[data-nmr]').forEach(r => {
-    const go = () => { st.sel = Number(r.dataset.nmr); st.msg = ''; site.show(); };
-    r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  const redraw = async selector => {
+    await site.show();
+    if (state.nmr === st) app.querySelector(selector)?.focus();
+  };
+  const select = k => {
+    st.sel = k; st.msg = ''; st.candidates = null;
+    redraw(st.done.has(k) ? '#nforward' : '[data-nl]:enabled');
+  };
+  const peaks = [...app.querySelectorAll('[data-nmr]')];
+  peaks.forEach((r, k) => {
+    r.onclick = e => {
+      const hits = peaks.flatMap((p, i) => {
+        const box = p.getBoundingClientRect();
+        return e.clientX >= box.left && e.clientX <= box.right ? [i] : [];
+      });
+      if (hits.length <= 1) return select(k);
+      st.candidates = hits; st.sel = null; st.msg = ''; redraw('[data-signal]:not([hidden])');
+    };
+    r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(k); } };
   });
+  app.querySelectorAll('[data-signal]').forEach(b => b.onclick = () => select(Number(b.dataset.signal)));
+  const all = app.querySelector('#nall');
+  if (all) all.onclick = () => { st.candidates = null; redraw('[data-signal]'); };
+  for (const [id, offset] of [['#nprev', -1], ['#nforward', 1]]) {
+    const button = app.querySelector(id);
+    if (button) button.onclick = () => select((st.sel + offset + st.sig.length) % st.sig.length);
+  }
   app.querySelectorAll('[data-nl]').forEach(b => b.onclick = () => {
     const k = st.sel, l = Number(b.dataset.nl), s = st.sig[k], ok = k === l;
     const first = !st.wrongOn.has(k);
     if (ok) {
       st.done.set(k, l); if (first) st.firstRight++;
       st.msg = `<p class="ok">✓ ${s.label}: ${esc(s.why)}</p>`; st.sel = null;
-      site.Log.add({ id: `spec:nmr:${st.m.id}:${nmrSkill(s)}`, kind: 'spec', score: first, given: st.sig[l].label, want: s.label });
+      // Log one first attempt per peak. A prior miss is already recorded below.
+      if (first) site.Log.add({ id: `spec:nmr:${st.m.id}:${nmrSkill(s)}`, kind: 'spec', score: true, given: st.sig[l].label, want: s.label });
     } else {
       st.wrongOn.add(k); st.msg = `<p class="no">✗ Not ${st.sig[l].label}. ${esc(nmrWhy(st.sig, k, l))}</p>`;
-      if (st.wrongOn.size && first) site.Log.add({ id: `spec:nmr:${st.m.id}:${nmrSkill(s)}`, kind: 'spec', score: false, given: st.sig[l].label, want: s.label });
+      if (first) site.Log.add({ id: `spec:nmr:${st.m.id}:${nmrSkill(s)}`, kind: 'spec', score: false, given: st.sig[l].label, want: s.label });
     }
     if (st.done.size === st.sig.length) { const S = site.S; S.spec ||= {}; S.spec.nmr ||= {}; S.spec.nmr[st.m.id] = st.firstRight === st.sig.length ? 'clean' : 'done'; site.save(); }
-    site.show();
+    const next = st.sig.findIndex((s, i) => !st.done.has(i));
+    redraw(!ok ? '[data-nl]:enabled' : next < 0 ? '#nnext' : '[data-signal="' + next + '"]');
   });
   const n = app.querySelector('#nnext'); if (n) { n.onclick = () => { state.nmr = null; location.hash === '#/spec/nmr' ? site.show() : (location.hash = '#/spec/nmr'); }; n.focus(); }
 }
@@ -212,7 +279,7 @@ function countPage(site, mode) {
   let pic = structureSVG(m.smiles, { alt: `Structure of ${m.name}` });
   if (answered) {
     const sig = SP.protonNMR(g(m)), colors = {}, notes = {};
-    sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + ',' + s.label : s.label; }));
+    sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; }));
     pic = structureSVG(m.smiles, { notes, colors, alt: `Structure of ${m.name}, H environments lettered` });
   }
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · How many signals? ${st.score[1] ? `· ${st.score[0]} / ${st.score[1]}` : ''}</p>
@@ -233,7 +300,7 @@ function countAfter(site, mode) {
       const gr = SP.readMol(RD, smi);
       if (!gr) { out.innerHTML = '<p class="no">That drawing isn\'t a valid structure.</p>'; return; }
       const c = SP.signalCount(gr), sig = SP.protonNMR(gr), carb = SP.carbonNMR(gr), colors = {}, notes = {};
-      sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + ',' + s.label : s.label; }));
+      sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; }));
       out.innerHTML = `${structureSVG(smi, { notes, colors, alt: 'Your structure, H environments lettered' })}
         <p><b>${c.H}</b> ¹H signal${c.H > 1 ? 's' : ''} and <b>${c.C}</b> ¹³C signal${c.C > 1 ? 's' : ''}. ${sub(gr.formula.text)}.</p>${c.note ? `<p class="muted">${esc(c.note)}</p>` : ''}
         <details><summary>Show the teaching ¹H and ¹³C spectra</summary>${nmrSVG(sig, { showMult: true, id: 'nmrv' })}

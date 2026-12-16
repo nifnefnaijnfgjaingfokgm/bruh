@@ -64,12 +64,22 @@ const studio = id => (S.studio ||= {})[id] ||= {};
  * Mounts a synthesis whose markup app.js's synthHTML wrote (#synsteps, #synfb). At each step: the reagent, then the
  * mechanism family, then the stereochemistry. done(suggestedGrade, why) when the route is finished.
  */
-export async function mountSynth(x, done, ctx) {
+export async function mountSynth(x, done, ctx, work) {
+  const host = $('#synsteps');
   await load();
+  if (!host?.isConnected) return;
   const { esc, molImg, shuffle } = ctx, notes = D.steps[x.id] || [];
-  let i = 0, phase = 'r', misses = 0, objMiss = 0, hints = 0;
-  const opts = x.steps.map(st => shuffle([st.r, ...st.wrong])), tried = {}, hinted = {}, first = {};
-  const oc = x.steps.map((_, k) => notes[k] ? { f: objChoices(notes[k], 'f'), s: objChoices(notes[k], 's') } : null);
+  const draft = work?.draft.route || {};
+  let { i = 0, phase = 'r', misses = 0, objMiss = 0, hints = 0 } = draft;
+  const opts = draft.opts || x.steps.map(st => shuffle([st.r, ...st.wrong])), hinted = draft.hinted || {}, first = draft.first || {};
+  const tried = Object.fromEntries(Object.entries(draft.tried || {}).map(([k, v]) => [k, new Set(v)]));
+  const oc = draft.oc || x.steps.map((_, k) => notes[k] ? { f: objChoices(notes[k], 'f'), s: objChoices(notes[k], 's') } : null);
+  function persist() {
+    if (!work) return;
+    work.draft.route = { i, phase, misses, objMiss, hints, opts, hinted, first, oc,
+      tried: Object.fromEntries(Object.entries(tried).map(([k, v]) => [k, [...v]])) };
+    work.save();
+  }
   const doneLine = (st, k) => `<li class="done"><span class="reag">${esc(st.r)}</span>${notes[k] ? `<small class="muted">${esc(fam(notes[k].f))} · ${esc(ster(notes[k].s))}</small>` : ''}
     ${st.mid ? `<figure>${molImg(st.mid, st.mname, 110)}<figcaption>${esc(st.mname)}</figcaption></figure>` : `<p class="muted">→ ${esc(st.mname)}</p>`}${notes[k] ? `<p class="muted">${esc(notes[k].why)}</p>` : ''}</li>`;
   const ask = k => {
@@ -80,8 +90,9 @@ export async function mountSynth(x, done, ctx) {
     return `${head}<p class="muted">${esc(fam(notes[k].f))}</p><p>What happens to the stereochemistry?</p><div class="choices col">${oc[k].s.map(c => btn(c, ster(c))).join('')}</div>`;
   };
   const draw = () => {
+    if (i < x.steps.length) persist();
     $('#synsteps').innerHTML = x.steps.map((st, k) => k < i ? doneLine(st, k) : k === i ? `<li class="now">${ask(k)}</li>` : `<li class="later">Step ${k + 1}</li>`).join('');
-    const hb = $('#syhint'); if (hb) hb.onclick = () => { if (!hinted[i]) { hinted[i] = true; hints++; draw(); } };
+    const hb = $('#syhint'); if (hb) hb.onclick = () => { if (!hinted[i]) { hinted[i] = true; hints++; work?.record('assisted'); draw(); } };
     document.querySelectorAll('[data-sy]').forEach(b => b.onclick = () => pick(b.dataset.sy, b));
   };
   const right = () => phase === 'r' ? x.steps[i].r : phase === 'f' ? notes[i].f : notes[i].s;
@@ -94,6 +105,7 @@ export async function mountSynth(x, done, ctx) {
     if (!ok) {
       (tried[key] ||= new Set()).add(val); b.classList.add('wrong'); b.disabled = true;
       if (phase === 'r') misses++; else objMiss++;
+      work?.record('miss', 'Step ' + (i + 1) + ' · ' + (phase === 'f' ? fam(val) : phase === 's' ? ster(val) : val)); persist();
       $('#synfb').innerHTML = phase === 'r' ? `<p class="no">That one won't work here.${misses === 1 ? ' Think about what the next intermediate needs.' : ''}</p>`
         : phase === 'f' ? '<p class="no">Not this family. What bond forms, and what attacks what?</p>' : '<p class="no">Not quite. Does a stereocenter or a C=C form, and from which face?</p>';
       return;
@@ -108,6 +120,7 @@ export async function mountSynth(x, done, ctx) {
     const cost = misses + hints * 0.5 + objMiss * 0.5;
     $('#synfb').innerHTML = `<p class="${cost ? 'muted' : 'ok'}">${cost ? `Done, with ${misses} wrong reagent${misses === 1 ? '' : 's'}${objMiss ? ` and ${objMiss} wrong family or stereochemistry pick${objMiss === 1 ? '' : 's'}` : ''}.` : '✓ Every reagent, family and stereochemistry right on the first pick.'}</p>
       <p>${esc(x.why)}</p><p class="row"><a class="btn" href="#/studio/${x.id}/why">Why each step works</a><a class="btn" href="#/studio/${x.id}/back">Work it backward</a></p>`;
+    work?.record(cost === 0 ? 'right' : 'miss', x.steps.map(st => st.r).join(' → '));
     studio(x.id).f = 1; save();
     done(cost === 0 ? 3 : cost <= 1 ? 2 : 1, cost === 0 ? 'No wrong picks or hints, so Good is suggested.' : cost <= 1 ? 'One wrong pick or a couple of hints, so Hard is suggested.' : 'Several wrong picks, so Again is suggested.');
   };

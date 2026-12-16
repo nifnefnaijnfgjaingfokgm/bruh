@@ -61,7 +61,8 @@ export function drop(e) {
 /** All entries, oldest first: read again from storage (another tab may have added some), unless this page has unsaved ones. */
 export const all = () => { if (!dirty) entries = stored(); return load(); };
 /** Whether an entry is a mistake: Again on a flashcard, 0 in an exercise. */
-export const wrong = e => e[2].length === 1 ? e[3] === 1 : !e[3];
+export const wrong = e => e[7]?.result && e[7].result !== 'self'
+  ? e[7].result !== 'right' : e[2].length === 1 ? e[3] === 1 : !e[3];
 
 /** For the progress file. */
 export const exportAll = () => ({ v: 1, e: load() });

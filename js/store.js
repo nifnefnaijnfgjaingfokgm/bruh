@@ -77,6 +77,7 @@ export function undo() {
   S.newLog = u.newLog; S.hist.length = u.hist; save();
   return u.id;
 }
+export const clearUndo = () => { undoStack.length = 0; };
 export const canUndo = () => undoStack.length > 0;
 
 const fmt = ms => { const m = ms / MIN; if (m < 60) return Math.round(m) + ' min'; const h = m / 60; if (h < 24) return Math.round(h) + ' h'; const d = h / 24; return d < 30 ? Math.round(d) + ' d' : d < 365 ? Math.round(d / 30) + ' mo' : (d / 365).toFixed(1) + ' y'; };

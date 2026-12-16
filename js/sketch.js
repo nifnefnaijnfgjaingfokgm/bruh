@@ -2,10 +2,15 @@
 // drag from an atom to draw a bond, tap a bond to cycle single → double → triple.
 // toSmiles() writes the drawing as SMILES with implied hydrogens, for checking and lookup.
 const L = 40, VW = 400, VH = 280, NS = 'http://www.w3.org/2000/svg';
-const ELEMENTS = ['C', 'N', 'O', 'F', 'Cl', 'Br', 'S'];
+const ELEMENTS = ['C', 'N', 'O', 'F', 'Cl', 'Br', 'I', 'S'];
 
-export function createSketcher(host, onChange = () => {}) {
+export function createSketcher(host, onChange = () => {}, draft = null) {
   let atoms = [], bonds = [], tool = 'C';
+  if (Array.isArray(draft?.atoms) && Array.isArray(draft.bonds) &&
+      draft.atoms.every(a => a && ELEMENTS.includes(a.el) && Number.isFinite(a.x) && Number.isFinite(a.y)) &&
+      draft.bonds.every(b => b && draft.atoms[b.a] && draft.atoms[b.b] && [1, 2, 3].includes(b.order))) {
+    atoms = draft.atoms; bonds = draft.bonds;
+  }
   const hist = [];
   host.innerHTML = `<div class="sk-tools">${ELEMENTS.map(e => `<button type="button" data-t="${e}">${e}</button>`).join('')}
     <button type="button" data-t="ring6" title="Cyclohexane ring">⬡ ring</button><button type="button" data-t="benz" title="Benzene ring">⌬ benzene</button>
@@ -117,7 +122,7 @@ export function createSketcher(host, onChange = () => {}) {
       const offs = b.order === 1 ? [0] : b.order === 2 ? [-3, 3] : [-5, 0, 5];
       for (const o of offs) h += `<line x1="${x1 + nx * o}" y1="${y1 + ny * o}" x2="${x2 + nx * o}" y2="${y2 + ny * o}" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/>`;
     }
-    const col = { O: '#d33', N: '#36c', F: '#2a2', Cl: '#2a2', Br: '#a52', S: '#c90', C: ink };
+    const col = { O: '#d33', N: '#36c', F: '#2a2', Cl: '#2a2', Br: '#a52', I: ink, S: '#c90', C: ink };
     atoms.forEach((a, i) => {
       if (labeled(i)) h += `<circle cx="${a.x}" cy="${a.y}" r="10" fill="${dark ? '#1c2421' : '#fff'}"/><text x="${a.x}" y="${a.y}" fill="${col[a.el]}" font-size="16" font-weight="600" text-anchor="middle" dominant-baseline="central">${a.el}</text>`;
       else h += `<circle cx="${a.x}" cy="${a.y}" r="3" fill="${ink}" opacity=".25"/>`;
@@ -125,7 +130,7 @@ export function createSketcher(host, onChange = () => {}) {
     if (preview) h += `<line x1="${preview.x1}" y1="${preview.y1}" x2="${preview.x2}" y2="${preview.y2}" stroke="#888" stroke-width="2" stroke-dasharray="4 4"/>`;
     if (!atoms.length) h += `<text x="${VW / 2}" y="${VH / 2}" fill="#888" font-size="14" text-anchor="middle">Tap here to start drawing</text>`;
     svg.innerHTML = h;
-    if (!preview) onChange();
+    if (!preview) onChange({ atoms, bonds });
   }
   draw();
 
@@ -158,7 +163,7 @@ export function createSketcher(host, onChange = () => {}) {
   // Returns null if an atom has too many bonds or the drawing is in more than one piece.
   function formula() {
     if (!atoms.length) return null;
-    const VAL = { C: 4, N: 3, O: 2, S: 2, F: 1, Cl: 1, Br: 1 }, n = {};
+    const VAL = { C: 4, N: 3, O: 2, S: 2, F: 1, Cl: 1, Br: 1, I: 1 }, n = {};
     for (let i = 0; i < atoms.length; i++) {
       const used = bonds.filter(b => b.a === i || b.b === i).reduce((t, b) => t + b.order, 0), h = VAL[atoms[i].el] - used;
       if (h < 0) return null;

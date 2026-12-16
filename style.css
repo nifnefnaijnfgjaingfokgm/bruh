@@ -449,3 +449,63 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
 .topicpick{margin:.5rem 0}.topicpick summary{font-weight:700;min-height:44px;display:list-item;padding:.5rem 0;cursor:pointer}
 .topicpick .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));margin-top:.6rem}
 .topicpick .opts label{flex-wrap:nowrap;margin:0;line-height:1.25}.topicpick .opts input{width:1.1rem;padding:0}
+
+/* Tall controls for chemical decisions and at-a-glance attempt state. */
+.alkene{min-width:0;border:1px solid var(--line);border-radius:.8rem;margin:1rem 0}
+.alkene legend{font-weight:700}
+.alkene>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
+.alkene label{display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;padding:.6rem;border-radius:.65rem;border:1px solid var(--line)}
+.alkene label:has(:checked){outline:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.alkene svg{max-width:100%;margin-top:.4rem}
+.exam-results,.exam-resume,#examSave,#selfCheck{overflow-wrap:anywhere;min-width:0}
+.exam-results h2,.exam-resume h2{margin-top:.2rem}
+.exam-resume{border-left:5px solid var(--acc)}
+.exam-results details{margin:1rem 0}
+.exam-results li{margin-bottom:.8rem}
+.exam-results .ins-tbl{table-layout:fixed;width:100%;font-size:.9rem}
+#examSave{padding:.5rem .8rem;border-radius:.5rem;color:var(--ink);background:var(--card)}
+#selfCheck{margin:.75rem 0;border:1px solid var(--line)}
+@media(max-width:520px){.exam-results .ins-tbl td,.exam-results .ins-tbl th{padding:.25rem;font-size:.77rem}}
+
+/* Use the grid for the page margin and solid paper for chemistry and tables. */
+#app.reading{background:var(--card);border-block:1px solid var(--line)}
+#app.reading .card,[data-theme=notebook] .card.exam-results,[data-theme=notebook] .card.exam-resume{background-image:none}
+.lesson-sheet{max-width:70ch;margin-block:1.1rem}
+.lesson-sheet li{margin-block:.55rem}
+.lesson-notes details{padding:.6rem .8rem;margin-block:.55rem}
+.lesson-notes summary{cursor:pointer;color:var(--acc);font-weight:650}
+.lesson-notes .tablewrap{overflow:auto}
+.lesson-sheet,.lesson-notes,.exam-results,.practice-note{overflow-wrap:anywhere}
+.lookup{display:flex;flex-wrap:wrap;gap:.2rem .85rem;padding:.4rem .85rem;background:var(--card);border:1px solid var(--line);border-radius:.65rem}
+.lookup a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:560px){
+  .exam-results .ins-tbl,.exam-results .ins-tbl tbody{display:block}
+  .exam-results .ins-tbl thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .exam-results .ins-tbl tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:.5rem;margin:.65rem 0}
+  .exam-results .ins-tbl td{padding:.3rem .6rem;font-size:.9rem;border:none;white-space:normal}
+  .exam-results .ins-tbl td:first-child{grid-column:1/-1;font-weight:700;background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+  .exam-results .ins-tbl td:not(:first-child)::before{display:block;content:attr(data-label);font-size:.76rem;color:var(--muted)}
+}
+.step-change:not(:empty){background:color-mix(in srgb,var(--acc) 7%,var(--card));border-left:3px solid var(--acc);padding:.5rem .85rem;margin-block:.7rem}
+.step-change p{margin:.25rem 0;max-width:67ch}
+@media(prefers-reduced-motion:reduce){
+  svg.mech .arrow.anim path:first-child{animation:none;stroke-dashoffset:0}
+  svg.mech .arrow.anim path:last-child{animation:none;opacity:1}
+}
+mol-figure{display:inline-grid;place-items:center;vertical-align:middle;max-width:42vw;aspect-ratio:1;font-size:.8rem;line-height:1.35;overflow-wrap:anywhere}
+mol-figure img.molimg{width:100%;height:auto;display:block}
+[data-theme=notebook] #app>.card{background-image:none}
+
+/* Constrain intrinsic form and table widths when learners enlarge text. */
+#mkbp{overflow-x:auto;max-width:100%;padding-bottom:.4rem}
+#mkbp table{width:100%}
+.lessons,.plandays{grid-template-columns:minmax(0,1fr)}
+.lesson,.lesson .ltitle,.lesson .row>label,.prefs label,.settings fieldset{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.lesson .ltitle{flex:1 1 14rem}
+.lesson .row>label,.prefs label{min-inline-size:0}
+.lesson .row>label{display:flex;align-items:center;gap:.35rem}
+.prefs select{max-width:100%;min-width:0}
+@media(max-width:560px){
+  .prefs .row>label,.lesson .row>label{flex-basis:100%}
+  #mkbp table{font-size:.87rem}
+}

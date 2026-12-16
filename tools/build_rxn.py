@@ -59,9 +59,9 @@ P = [
   ('alkbbn', 9, 'Hydroboration of an alkyne', 'C#CCCCC', '1-hexyne', '1. 9-BBN  2. H₂O₂, NaOH', 'O=CCCCCC', [],
    'Boron goes on the terminal carbon. Oxidation gives an enol on that carbon, which tautomerizes to the aldehyde, hexanal.', ''),
   ('lindlar', 9, 'Partial reduction', 'CCC#CCC', '3-hexyne', "H₂, Lindlar's catalyst", 'CCC=CCC', [],
-   'The poisoned catalyst stops at the alkene and adds both hydrogens to the same face: cis-3-hexene.', 'Stereochemistry (cis) is not checked.'),
+   'The poisoned catalyst stops at the alkene and adds both hydrogens to the same face: cis-3-hexene.', 'The ethyl groups share a side of the double bond (Z).'),
   ('nanh3', 9, 'Dissolving-metal reduction', 'CCC#CCC', '3-hexyne', 'Na, NH₃ (l)', 'CCC=CCC', [],
-   'Electrons add one at a time through a radical anion that prefers the trans shape: trans-3-hexene.', 'Stereochemistry (trans) is not checked.'),
+   'Electrons add one at a time through a radical anion that prefers the trans shape: trans-3-hexene.', 'The ethyl groups lie on opposite sides of the double bond (E).'),
   ('acetylide', 9, 'Alkylation of an acetylide', 'CCC#C', '1-butyne', '1. NaNH₂  2. CH₃CH₂Br', 'CCC#CCC', [],
    'NaNH₂ removes the terminal alkyne H (pKa about 25); the acetylide does SN2 on the primary bromide.', ''),
   ('alkhbr2', 9, 'Double addition', 'C#CCCCC', '1-hexyne', 'HBr (2 equivalents)', 'CCCCC(C)(Br)Br', [],
@@ -141,7 +141,7 @@ P = [
    'The amine adds to the C=O and chloride leaves. The second equivalent of amine soaks up the HCl.', ''),
   ('fischer', 20, 'Fischer esterification', 'OC(=O)c1ccccc1', 'benzoic acid', 'CH₃OH (excess), H₂SO₄', 'COC(=O)c1ccccc1', [],
    'Acid activates the carbonyl; methanol adds and water leaves. Excess methanol pushes the equilibrium toward the ester.', ''),
-  ('dibal', 20, 'Partial reduction', 'CCCCCC(=O)OC', 'methyl hexanoate', '1. DIBAL-H, −78 °C  2. H₂O', 'CCCCCC=O', ['CO'],
+  ('dibal', 20, 'Partial reduction', 'CCCCCC(=O)OC', 'methyl hexanoate', '1. DIBAL-H, −78 °C  2. H₂O', 'CCCCCC=O', [],
    'At −78 °C the tetrahedral intermediate is stable until workup, so one hydride is delivered and the aldehyde is released.', ''),
   ('gilman', 20, 'Gilman reagent', 'O=C(Cl)c1ccccc1', 'benzoyl chloride', '(CH₃)₂CuLi', 'CC(=O)c1ccccc1', [],
    'Cuprates react with acid chlorides but not with the ketone they make, so the reaction stops at the ketone.', ''),
@@ -669,6 +669,10 @@ def main():
         assert key(start)[:14] != keys[0][:14], f'{pid}: product equals start'
         predict.append({'id': pid, 'ch': ch, 'type': typ, 'start': start, 'startKey': key(start)[:14], 'sname': sname, 'reagents': reag,
                         'product': prod, 'keys': keys, 'alts': alts, 'why': why, 'stereo': stereo})
+        if pid in ('lindlar', 'nanh3'):
+            predict[-1]['geometry'] = 'Z' if pid == 'lindlar' else 'E'
+        if pid == 'dibal':
+            predict[-1]['prompt'] = 'Draw the product containing the original ester carbonyl carbon.'
     synth = []
     for (sid, ch, title, start, sname, target, tname, steps, why) in S:
         assert sid not in ids, sid; ids.add(sid)

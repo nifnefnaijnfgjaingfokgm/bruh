@@ -37,7 +37,7 @@ Then open http://localhost:8330/.
 | `js/build.js` | Build a molecule |
 | `guide/` | The study guide: `index.json`, `flashcards.tsv`, chapters, glossary, quick reference |
 | `vendor/3Dmol-min.js` | 3Dmol.js 3.0.0 (BSD-3-Clause, see `vendor/3Dmol-LICENSE.txt`) |
-| `vendor/RDKit_minimal.js`, `.wasm` | RDKit.js 2026.9.3 (BSD-3-Clause, see `vendor/RDKit-LICENSE.txt`); loaded only on the Spectra pages |
+| `vendor/RDKit_minimal.js`, `.wasm` | RDKit.js 2026.9.3 (BSD-3-Clause, see `vendor/RDKit-LICENSE.txt`); loaded on demand for spectra and molecular diagrams |
 
 ## Paid tiers later
 

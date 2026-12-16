@@ -1,7 +1,10 @@
+import { matcher, searchKey } from './search.js';
+import { geometryChoices, geometryFeedback, checkProduct } from './product.js';
+import { newAttempt, commitAnswer, independent, expired, restoreAttempt, outcomes, EXAM_KEY } from './attempt.js';
 import { esc, inline, render } from './md.js';
 import * as Log from './log.js';
 Log.init('hydride-seek-log');
-import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
+import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
 import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
@@ -171,6 +174,12 @@ function reviewMinutes(n) {
   return Math.max(1, Math.round(n * per / 60));
 }
 function todayHTML(due, left) {
+  if (!S.lastVisit && !S.plan && !Log.all().length && !Object.keys(S.read).length && !savedExam()) {
+    return `<div class="today"><h2>What are you studying today?</h2>
+      <div class="row"><a class="btn pri" href="#/ch/1">Start with bonds</a><a class="btn" href="#/learn">Find my topic</a>
+        <a class="btn" href="#/plan">Prepare for an exam</a></div>
+      <p><a href="#/path/7">Try a guided example</a> · Compare substitution and elimination</p><div id="todayweak"></div></div>`;
+  }
   const items = [];
   for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
   const mix = Mix.status(mixCtx()), mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
@@ -243,8 +252,10 @@ pages.learn = () => {
       const deck = cards.filter(x => x.ch === c.number), k = deck.filter(x => isLearned(S.cards[x.id])).length;
       return `<a class="ch${S.read[c.number] ? ' done' : ''}" href="#/ch/${c.number}"><span class="n">${c.number}</span>${esc(c.title)}<small>${esc(c.objective)}</small><div class="bar" title="${k} of ${deck.length} cards learned"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></a>`;
     }).join('') + '</div>').join('');
-  return `<h1>Learn</h1>${mods}
-    <h2>Look something up</h2>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
+  return `<h1>Learn</h1>
+    <nav class="lookup" aria-label="Quick lookup"><a href="#/mol">Molecules</a><a href="#/reagents">Reagents</a>
+      <a href="#/ref">Quick reference</a><a href="#/glossary">Glossary</a><a href="#/build">Build a molecule</a></nav>${mods}
+    <h2>Reference tools</h2><p><a href="organic-chemistry-study-pack.zip" download>Download the study guide and flashcards</a> · 16 December 2026</p>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
       ['#/ref', 'Quick reference', 'The rules and trends on one page.'], ['#/glossary', 'Glossary', 'What the words mean.'], ['#/build', 'Build a molecule', 'Start with a parent chain and add groups.']])}`;
 };
 pages.exams = () => `<h1>Exams</h1>${tiles([['#/mock', 'Mock exams', 'Full-length, timed, in two forms.'], ['#/plan', 'Study plan', S.plan?.date ? 'Your day-by-day plan up to the exam.' : 'Enter your exam date and get a day-by-day plan.'],
@@ -252,23 +263,24 @@ pages.exams = () => `<h1>Exams</h1>${tiles([['#/mock', 'Mock exams', 'Full-lengt
 
 pages.search = ([q]) => {
   q = decodeURIComponent(q || '');
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const hl = s => esc(s).replace(new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+  const re = matcher(q), hl = re.highlight;
+  const tools = finderItems(q).filter(([, , type]) => type !== 'topic' && type !== 'reagent' && type !== 'card');
   const topics = guide.chapters.filter(c => re.test(c.title + ' ' + c.objective + ' ' + c.takeaways.join(' ')));
   const cs = cards.filter(c => !c.kind && re.test(c.front + ' ' + c.back)).slice(0, 40);
   const rs = reagents.filter(r => re.test(r.r + ' ' + r.does));
   return `<h1>Search: ${esc(q)}</h1>
+    ${tools.length ? `<h2>Tools and exercises</h2><ul>${tools.map(([url, label]) => `<li><a href="${url}">${hl(label)}</a></li>`).join('')}</ul>` : ''}
     ${topics.length ? `<h2>Topics</h2><ul>${topics.map(c => `<li><a href="#/ch/${c.number}">${c.number}. ${esc(c.title)}</a></li>`).join('')}</ul>` : ''}
     ${rs.length ? `<h2>Reagents</h2>${reagentTable(rs, hl)}` : ''}
     ${cs.length ? `<h2>Cards</h2>${cs.map(c => `<details><summary>${hl(c.front)}</summary><p>${hl(c.back)}</p><p class="tag">${c.ch ? `<a href="#/ch/${c.ch}">Topic ${c.ch}</a> · ` : ''}${DECKS[c.deck]}</p></details>`).join('')}` : ''}
-    ${!topics.length && !cs.length && !rs.length ? '<p class="muted">Nothing found.</p>' : ''}`;
+    ${!tools.length && !topics.length && !cs.length && !rs.length ? '<p class="muted">Nothing found.</p>' : ''}`;
 };
 
 // Every interactive thing tied to a topic, in one row.
 function chPracticeRow(n) {
   const ms = (MECHS || []).filter(m => m.ch === n), pr = (RXN?.predict || []).filter(x => x.ch === n), sy = (RXN?.synth || []).filter(x => x.ch === n);
   const links = [
-    ...ms.map(m => `<a class="btn" href="#/mech/${m.id}">↷ ${esc(m.title)}</a>`),
+    n === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Plan a cis alkene backward</a><a class="btn" href="#/notebook">My synthesis notes</a>' : '',
     pr.length ? `<a class="btn" href="#/rxn/predict/${n}">🧪 Predict the product (${pr.length})</a>` : '',
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a><a class="btn" href="#/studio/${sy[0].id}">🧭 Route view</a>` : '',
     n === 14 ? `<a class="btn" href="#/spec/ir">🔬 IR: find the band</a><a class="btn" href="#/spec/ms">🔬 Mass spec</a>` : '',
@@ -280,11 +292,34 @@ function chPracticeRow(n) {
     n === 25 ? `<a class="btn" href="#/amino">🧬 Amino acids drill</a>` : '',
     n === 16 || n === 17 ? `<a class="btn" href="#/mo">π MO builder</a>` : '',
     n === 6 || n === 16 ? `<a class="btn" href="#/energy">📈 Energy diagrams</a>` : '',
-    `<button class="btn" data-chquiz="${n}">📝 Quiz me on this topic</button>`,
   ].filter(Boolean);
-  return `<div class="chpractice">${links.join('')}</div>`;
+  const mechanisms = ms.map(m => `<a class="btn" href="#/mech/${m.id}">${esc(m.title)}</a>`).join('');
+  const group = (title, content, collapse) => {
+    const row = `<div class="chpractice">${content}</div>`;
+    return collapse ? `<details><summary>${title}</summary>${row}</details>` : row;
+  };
+  return (ms.length ? group('Mechanisms · ' + ms.length, mechanisms, ms.length > 2) : '') +
+    (links.length ? group('More ways to practice', links.join(''), links.length > 3) : '');
 }
-pages.ch = ([n]) => {
+const lessonCache = new Map();
+async function chapterNotes(c) {
+  if (lessonCache.has(c.number)) return lessonCache.get(c.number);
+  try {
+    const response = await fetch('guide/' + c.markdown);
+    if (!response.ok) throw new Error();
+    const md = await response.text();
+    const sections = md.replace(/\r/g, '').split(/^## /m).slice(1).filter(s => !/^(What to learn|Practice)\s*\n/.test(s));
+    const html = sections.length ? `<div class="lesson-notes"><h2>Go deeper</h2>${sections.map(s => {
+      const i = s.indexOf('\n');
+      return `<details><summary>${esc(s.slice(0, i))}</summary>${linkMols(render(s.slice(i + 1)))}</details>`;
+    }).join('')}</div>` : '';
+    lessonCache.set(c.number, html);
+    return html;
+  } catch {
+    return `<p class="note">Detailed notes unavailable. <a href="p/topic/${esc(c.slug)}.html">Open the plain lesson</a> or try again when online.</p>`;
+  }
+}
+pages.ch = async ([n]) => {
   const c = chapter(Number(n));
   if (!c) return notFound();
   const prev = chapter(c.number - 1), next = chapter(c.number + 1);
@@ -294,11 +329,21 @@ pages.ch = ([n]) => {
   const rg = reagents.filter(r => r.ch === c.number);
   const deck = cards.filter(x => x.ch === c.number);
   return `<p class="tag">${esc(c.module)} · topic ${c.number} of ${guide.chapters.length}</p>
-    <h1>${esc(c.title)}</h1><p><b>Goal:</b> ${rich(c.objective)}</p>${pre}
+    <h1>${esc(c.title)}</h1><div class="lesson-sheet">
+    <p><b>Goal</b> · ${rich(c.objective)}</p>
+    <div class="row"><button class="pri" data-chquiz="${c.number}">Quiz me on this topic</button>
+      ${c.number === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Try backward planning</a>' : ''}</div>${pre}
     ${PATHS.paths.filter(p => p.ch === c.number || p.also?.includes(c.number)).map(p => `<div class="card row pathlink"><span><b>${p.ch === c.number ? 'Work through this topic' : esc(p.title)}</b><br><span class="muted">Draw the arrows, compare similar reactions, then check yourself.</span></span><a class="btn pri" href="#/path/${p.ch}">${Object.keys(S.path?.[p.ch]?.first || {}).length ? 'Continue' : 'Start'}</a></div>`).join('')}
     <h2>What to learn</h2><ul>${c.takeaways.map(t => `<li>${rich(t)}</li>`).join('')}</ul>
+    ${c.number === 24 ? `<details><summary>Which carbon becomes the anomeric center?</summary>
+      <p>Trace the carbonyl carbon in open-chain glucose and fructose. Does its number change on ring closure?</p>
+      <details><summary>Check the two answers</summary>
+        <p><strong>Glucose</strong> · The aldehyde carbon at C1 becomes the hemiacetal carbon at C1.</p>
+        <p><strong>Fructose</strong> · The ketone carbon at C2 becomes the hemiketal carbon at C2. Ring closure retains the numbering.</p>
+      </details></details>` : ''}
+    ${await chapterNotes(c)}</div>
     ${rg.length ? `<h2>Reagents in this topic</h2>${reagentTable(rg)}` : ''}
-    <h2>Practice</h2>${chPracticeRow(c.number)}<p class="muted">Answer from memory first. For mechanisms, draw the arrows, charges and products before you look.</p>
+    <h2>Practice</h2>${chPracticeRow(c.number)}<p class="practice-note">Answer from memory first. For mechanisms, draw the arrows, charges and products before you look.</p>
     <details id="chpad"><summary>Scratch pad for drawing mechanisms</summary><div id="pad"></div></details>${qhtml}
     <div class="row" style="margin-top:1.2rem">
       <button class="${S.read[c.number] ? '' : 'pri'}" id="markread">${S.read[c.number] ? '✓ Read' : 'Mark as read'}</button>
@@ -313,8 +358,10 @@ pages.ch = ([n]) => {
 pages.ch.after = ([n]) => {
   app.querySelector('[data-chquiz]')?.addEventListener('click', async e => {
     const n = Number(e.currentTarget.dataset.chquiz);
-    const o = { from: n, to: n, kinds: PKINDS.map(k => k[0]), filter: 'all', n: 10, mins: 0 };
-    const pool = await practicePool(o); if (!pool.length) return;
+    const o = { topics: [n], kinds: PKINDS.map(k => k[0]), filter: 'all', n: 10, mins: 0 };
+    const button = e.currentTarget, pool = await practicePool(o);
+    if (!button.isConnected) return;
+    if (!pool.length) { toast('No quiz items for this topic yet. Try the chapter questions.'); return; }
     startPractice(o, pool);
   }); $('#chpad').ontoggle = e => { if (e.target.open && !$('#pad').firstChild) createPad($('#pad')); }; $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
 
@@ -327,7 +374,7 @@ pages.reagents = () => `<h1>Reagents</h1><p>${reagents.length} reagents and what
   <div class="row"><input type="text" id="rq" placeholder="Filter: e.g. NaBH4, ozonolysis, anti-Markovnikov" autocomplete="off" style="flex:1"><a class="btn pri" href="#/review/deck/reagent">Review reagents</a><a class="btn" href="#/roles">⚗ Reagent roles drill</a></div>
   <div id="rt">${reagentTable(reagents)}</div>`;
 pages.reagents.after = () => {
-  const sub = s => s.replace(/[₀-₉]/g, c => '0123456789'['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)]).toLowerCase();
+  const sub = searchKey;
   $('#rq').oninput = e => { const q = sub(e.target.value.trim()); $('#rt').innerHTML = reagentTable(reagents.filter(r => sub(r.r + ' ' + r.does).includes(q))); };
 };
 
@@ -336,8 +383,9 @@ let session = null;
 // Review answers go in the answer log (log.js) for Insights; the kind is the deck's letter.
 const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's', pair: 'p' };
 const logStack = []; let shownAt = 0;
-function logReview(c, g) {
-  logStack.push(Log.add({ id: c.id, kind: KIND_OF[c.deck] || 'q', score: g, ms: Date.now() - shownAt, extra: { st: S.cards[c.id]?.reps ? 2 : 0 } }));
+function clearReviewHistory() { clearUndo(); logStack.length = 0; }
+function logReview(c, g, result) {
+  logStack.push(Log.add({ id: c.id, kind: KIND_OF[c.deck] || 'q', score: g, ms: Date.now() - shownAt, extra: { st: S.cards[c.id]?.reps ? 2 : 0, ...(result ? { result } : {}) } }));
   if (logStack.length > 20) logStack.shift();
 }
 function buildQueue(kind, arg) {
@@ -394,7 +442,7 @@ pages.practice = ([set]) => {
   const o = S.practiceOpts || { kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
   const hist = (S.practiceHist || []).slice(-8).reverse();
   return `<h1>Practice set or timed exam</h1>
-    <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Answers are graded and scheduled like any review.</p>
+    <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Only first answers without help earn independent credit. Written answers are self-assessed separately. Ease ratings schedule reviews. Timed sets are saved on this device and the clock keeps running.</p>
     <div class="row"><a class="btn" href="#/mock">Mock exams (form A and B)</a><a class="btn" href="#/plan">Study plan for an exam date</a><a class="btn" href="#/course">Course map</a></div>
     <form id="pform" class="card settings">
       ${topicPicker('ptopics', guide.chapters, topicsOf(o, guide.chapters.map(c => c.number)))}
@@ -404,7 +452,7 @@ pages.practice = ([set]) => {
       <label>Time limit <select id="pmins">${[[0, 'None (practice)'], [15, '15 minutes'], [30, '30 minutes'], [50, '50 minutes'], [75, '75 minutes']].map(([v, l]) => `<option value="${v}"${v === o.mins ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="row"><button class="pri">Start</button><span id="pmsg" class="muted" aria-live="polite"></span></div>
     </form>
-    ${hist.length ? `<h2>Recent sets</h2><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Right first time</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}</td><td>${h.right} of ${h.n}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
+    ${hist.length ? `<h2>Recent sets</h2><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Results</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}</td><td>${h.version ? [h.auto ? h.right + '/' + h.auto + ' independent' : '', h.written ? h.self + '/' + h.written + ' self' : ''].filter(Boolean).join(' · ') : h.right + '/' + h.n + ' legacy'}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
 pages.practice.after = ([set]) => {
   if (set !== 'set') return;
@@ -421,10 +469,11 @@ pages.practice.after = ([set]) => {
   };
 };
 function startPractice(o, pool) {
+  const topics = topicsOf(o, guide.chapters.map(c => c.number));
   // Mixed: take kinds in turn, so one big deck (topic questions) doesn't crowd out the rest.
   const byKind = Object.values(Object.groupBy(shuffle(pool), c => c.deck)), queue = [];
   for (let k = 0; queue.length < o.n && byKind.some(g => g.length); k++) { const g = byKind[k % byKind.length]; if (g.length) queue.push(g.shift()); }
-  const label = `${o.mins ? 'Exam' : 'Practice'}: ${o.topics.length === guide.chapters.length ? 'all topics' : topicsLabel(o.topics)}${o.filter !== 'all' ? ', ' + PFILTERS.find(f => f[0] === o.filter)[1].toLowerCase() : ''}`;
+  const label = `${o.mins ? 'Exam' : 'Practice'}: ${topics.length === guide.chapters.length ? 'all topics' : topicsLabel(topics)}${o.filter !== 'all' ? ', ' + PFILTERS.find(f => f[0] === o.filter)[1].toLowerCase() : ''}`;
   runSet(shuffle(queue), { label, mins: o.mins });
 }
 // Runs a fixed list of cards through the review screen. An exam (timed, or a mock) shows each item once; a mock also
@@ -432,38 +481,110 @@ function startPractice(o, pool) {
 function runSet(queue, { label, mins = 0, exam = !!mins, mock = null } = {}) {
   queue = queue.filter(Boolean); if (!queue.length) return;
   const set = new Set(queue.map(c => c.id));
+  if (exam && savedExam()) {
+    toast('Resume or discard your saved exam before starting another.');
+    return;
+  }
+  clearReviewHistory();
   session = { key: 'practice:', queue: [...queue], done: 0, scopeOk: c => !exam && set.has(c.id),
-    practice: { label, start: Date.now(), limit: mins * 6e4, n: queue.length, ids: [...set], exam, mock } };
+    practice: newAttempt([...set], { label, mins, exam, mock }) };
+  checkpoint(session.practice);
   if (location.hash === '#/review/practice') show(); else location.hash = '#/review/practice';
 }
+// The exam stays separate from the portable progress backup and is removed on reset/import.
+let volatileExam = null;
+function savedExam() {
+  let raw = volatileExam;
+  if (!raw) try { raw = localStorage.getItem(EXAM_KEY); } catch {}
+  const restored = restoreAttempt(raw, cards);
+  if (restored && !S.practiceHist?.some(h => h.attemptId === restored.practice.attemptId)) return restored;
+  return null;
+}
+function saveNotice() {
+  const el = $('#examSave');
+  if (el) el.textContent = volatileExam
+    ? 'Storage unavailable. Keep this tab open or your attempt may be lost.'
+    : 'Saved on this device. You can leave and resume. Timed exams keep counting down.';
+}
+function checkpoint(p) {
+  if (!p?.exam || p.saved) return;
+  const raw = JSON.stringify(p);
+  try { localStorage.setItem(EXAM_KEY, raw); volatileExam = null; }
+  catch { volatileExam = raw; }
+  saveNotice();
+}
+function forgetExam() {
+  volatileExam = null;
+  try { localStorage.removeItem(EXAM_KEY); } catch {}
+}
+function resumeBanner(p) {
+  const elapsed = expired(p);
+  return `<section class="card exam-resume"><h2>${elapsed ? 'Time is up' : 'Unfinished exam'}</h2>
+    <p>${esc(p.label)} · ${p.index} of ${p.n} completed${p.deadline ? ' · Deadline ' + esc(new Date(p.deadline).toLocaleString()) : ''}</p>
+    <div class="row"><a class="btn pri" href="#/review/practice" id="resumeExam">${elapsed ? 'View results' : 'Resume exam'}</a>
+    <button id="discardExam">Discard attempt</button></div></section>`;
+}
+// A different tab may have advanced or finished this exam. Don't overwrite that newer copy.
+addEventListener('storage', e => {
+  if (e.key !== EXAM_KEY || !session?.practice?.exam || session.practice.saved) return;
+  clearInterval(pTimer); session = null; keyHandler = null;
+  app.innerHTML = '<h1>Exam updated in another tab</h1><p>Continue in that tab, or reload to open the saved attempt.</p>';
+});
+
+function pendingCard(c, scope, pr) {
+  const a = pr.answers[c.id], text = a?.given || '';
+  return `<p class="tag">Reviewing ${scope} · ${session.queue.length} left</p>
+    <div class="card"><h2>Answer saved</h2><p>${rich(c.front)}</p>
+    <p>${esc(outcomes[a?.result])}${text ? ' · ' + esc(text) : ''}</p>
+    <div id="ans" class="ans"><p>${rich(c.back)}</p><p id="sugg" class="muted"></p><div id="grow"></div></div></div>`;
+}
+
 function practiceResults() {
-  const pr = session.practice;
+  const pr = session.practice, first = new Map(Object.entries(pr.answers));
+  const items = pr.ids.map(id => cards.find(x => x.id === id)).filter(Boolean);
+  const machine = items.filter(c => c.kind), written = items.filter(c => !c.kind);
+  const right = machine.filter(c => independent(first.get(c.id))).length;
+  const self = written.filter(c => first.get(c.id)?.selfRight).length;
   if (!pr.saved) {
-    // First answer to each item in this set.
-    const first = new Map();
-    for (const e of Log.all()) if (e[0] >= pr.start && pr.ids.includes(e[1]) && !first.has(e[1])) first.set(e[1], e);
-    pr.first = first;
-    const right = [...first.values()].filter(e => !Log.wrong(e)).length;
-    pr.right = right; pr.saved = true;
-    if (pr.mock && courseMod) pr.mockHTML = courseMod.mockResultsHTML({ esc }, pr, first, Log.wrong);
-    (S.practiceHist ||= []).push({ at: today(), label: pr.label, n: pr.n, right, secs: Math.round((Date.now() - pr.start) / 1000), timedOut: !!pr.timedOut,
-      ...(pr.mock?.rows ? { mock: { form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, rows: pr.mock.rows } } : {}) });
-    S.practiceHist = S.practiceHist.slice(-30); save();
+    pr.saved = true;
+    pr.secs = Math.round(((pr.timedOut ? pr.deadline : Date.now()) - pr.start) / 1000);
+    if (pr.mock && courseMod) pr.mockHTML = courseMod.mockResultsHTML({ esc }, pr, first, e => !independent(e));
+    const hist = S.practiceHist ||= [];
+    if (!hist.some(h => h.attemptId === pr.attemptId)) {
+      hist.push({ attemptId: pr.attemptId, version: pr.version, at: today(), label: pr.label, n: pr.n, right,
+        auto: machine.length, written: written.length, self, secs: pr.secs, timedOut: !!pr.timedOut,
+        ...(pr.mock ? { mock: { form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, selfScore: pr.mock.selfScore, selfMax: pr.mock.selfMax, rows: pr.mock.rows } } : {}) });
+      S.practiceHist = hist.slice(-30); save();
+    }
+    if (pr.exam) forgetExam();
   }
-  const byDeck = {}, missed = [];
-  for (const id of pr.ids) {
-    const c = cards.find(x => x.id === id); if (!c) continue;
-    const e = pr.first.get(id), d = (byDeck[c.deck] ||= { n: 0, right: 0, skipped: 0 });
-    d.n++; if (!e) d.skipped++; else if (!Log.wrong(e)) d.right++; else missed.push(c);
-  }
-  const answered = pr.first.size;
+  const total = code => [...first.values()].filter(a => a.result === code).length;
+  const key = c => {
+    const a = first.get(c.id), result = outcomes[a?.result || 'skipped'];
+    const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
+    const link = c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">Watch</a>`
+      : ['rxn','synth'].includes(c.kind) ? `<a href="#/rxn/${c.kind === 'rxn' ? 'predict' : 'synth'}/${c.x.id}">Try again</a>` : '';
+    return `<li><strong>${esc(result)}</strong> · ${rich(c.front)}
+      ${a?.given ? `<p>Your first answer · ${esc(a.given)}</p>` : ''}
+      <p class="muted">${answer} ${link}</p></li>`;
+  };
+  const other = items.filter(c => !independent(first.get(c.id)));
   return `<h1>${pr.mock ? 'Mock exam' : pr.exam ? 'Exam' : 'Practice'} results</h1>
-    <div class="card"><p><b>${pr.right} of ${pr.n}</b> right on the first try${answered < pr.n ? ` (${pr.n - answered} not reached${pr.timedOut ? ': time ran out' : ''})` : ''}, in ${Math.max(1, Math.round((Date.now() - pr.start) / 6e4))} min.</p>
-      <table class="ins-tbl"><thead><tr><th>Kind</th><th>Right</th><th>Missed</th><th>Not reached</th></tr></thead><tbody>${Object.entries(byDeck).map(([k, d]) => `<tr><td>${DECKS[k]}</td><td>${d.right}</td><td>${d.n - d.right - d.skipped}</td><td>${d.skipped}</td></tr>`).join('')}</tbody></table>
-      ${pr.mockHTML || ''}
-      ${pr.mock ? `<details><summary>Full key: all ${pr.n} items</summary><ol>${pr.ids.map(id => cards.find(x => x.id === id)).filter(Boolean).map(c => `<li>${c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">${esc(c.m.title)}, step ${c.i + 1}</a>: ${esc(c.back)}` : c.kind === 'rank' ? `${esc(c.front)} <span class="muted ins-small">${esc(c.set.items.map(x => x[0]).join(' > '))}. ${esc(c.back)}</span>` : `${rich(c.front)}<br><span class="muted ins-small">${rich(c.back)}</span>`}</li>`).join('')}</ol></details>` : ''}
-      ${missed.length ? `<h2>${pr.mock ? 'Key to what you missed' : 'Missed'}</h2><ul>${missed.map(c => `<li>${c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">${esc(c.m.title)}, step ${c.i + 1}</a>` : c.kind === 'rank' ? `<a href="#/rank/${encodeURIComponent(c.set.cat)}">${esc(c.front)}</a>` : `${rich(c.front)}<br><span class="muted ins-small">${rich(c.back)}</span>`}</li>`).join('')}</ul><p class="muted ins-small">Missed items are already scheduled to come back soon in your reviews.</p>` : ''}
-      <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice/set'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
+    <div class="card exam-results">
+    ${pr.timedOut ? '<p class="no">Time ran out. Your submitted answers are saved.</p>' : ''}
+    ${machine.length ? `<h2>${right} of ${machine.length} correct without help</h2>` : ''}
+    ${written.length ? `<p>Written answers · ${self} of ${written.length} marked correct by you, scored separately.</p>` : ''}
+    <p>${total('miss')} first misses · ${total('assisted')} helped · ${total('revealed')} revealed · ${pr.n - first.size} not reached</p>
+    <p class="note">${Math.floor(pr.secs / 60)} min ${pr.secs % 60} s · Ratings schedule future reviews.</p>
+    ${pr.mockHTML || `<table class="ins-tbl"><thead><tr><th>Type</th><th>Correct</th><th>Help or reveal</th><th>Unanswered</th></tr></thead>
+    <tbody>${[...new Set(items.map(c => c.deck))].map(d => {
+      const sub = items.filter(c => c.deck === d), answers = sub.map(c => first.get(c.id));
+      return `<tr><td>${DECKS[d]}</td><td>${sub[0].kind ? answers.filter(independent).length : answers.filter(a => a?.selfRight).length + ' self'} / ${sub.length}</td>
+        <td>${answers.filter(a => ['revealed','assisted'].includes(a?.result)).length}</td><td>${answers.filter(a => !a).length}</td></tr>`;
+    }).join('')}</tbody></table>`}
+    ${other.length ? `<details><summary>Review missed, helped, written and skipped items (${other.length})</summary><ol>${other.map(key).join('')}</ol></details>` : ''}
+    <details><summary>Full key · ${pr.n} items</summary><ol>${items.map(key).join('')}</ol></details>
+    <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice/set'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
 }
 // Same-day relearning: cards answered "Again" or still in their learning steps come back this session.
 function requeue() {
@@ -474,27 +595,36 @@ function requeue() {
 }
 pages.review = ([kind, arg]) => {
   const key = (kind || '') + ':' + (arg || '');
+  if (kind === 'practice' && session?.key !== key) {
+    clearReviewHistory();
+    session = savedExam();
+  }
   if (kind === 'practice' && session?.key !== key) return `<h1>Practice</h1><p>This set has ended. <a href="#/practice/set">Start a new one</a>.</p>`;
   if (!session || session.key !== key) {
+    clearReviewHistory();
     session = { key, queue: buildQueue(kind, arg), done: 0,
       scopeOk: c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true };
   }
   const scope = kind === 'ch' ? `topic ${arg}: ${esc(chapter(Number(arg))?.title || '')}` : kind === 'deck' ? DECKS[arg] : kind === 'insights' ? 'cards picked from Insights' : kind === 'practice' ? `${esc(session.practice?.label || 'practice')}${session.practice?.limit ? ' · <span id="ptimer"></span>' : ''}` : 'all topics';
+  const pr = session.practice;
+  if (pr && !pr.saved && expired(pr)) { pr.timedOut = true; session.queue = []; }
   const c = session.queue[0];
+  if (c && pr?.pending) return pendingCard(c, scope, pr);
   if (!c && session.practice) return practiceResults();
   if (!c) {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
     return `<h1>All done</h1>${hySays('Nothing left for now. I\'ll have a fresh set ready tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
       ${nextDue ? `<p class="muted">Next card is due ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
-      <div class="row"><a class="btn pri" href="#/learn">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
+      <div class="row"><a class="btn pri" href="#/learn">Back to topics</a><a class="btn" href="#/name">Naming drill</a><a class="btn" href="#/stats">Stats</a>${!session.practice && canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
   const isNew = !S.cards[c.id]?.reps;
   const p = preview(c.id);
   if (c.kind) return interactiveCard(c, scope, isNew, p);
   return `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>
     <div class="card"><p class="q">${rich(c.front)}</p>
-    <textarea id="try" placeholder="Your answer (optional): writing it first makes the check honest"></textarea>
-    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <kbd class="inkbd">${prefs.P.keys.reveal === " " ? "Space" : prefs.P.keys.reveal.toUpperCase()}</kbd></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
+    <textarea id="try" aria-label="Your answer" placeholder="Write your answer before comparing it with the key.">${esc(pr?.draft.text || '')}</textarea>
+    ${pr ? '<p class="note">Self-assessed question. Your written answer locks when you reveal the key.</p>' : ''}
+    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <kbd class="inkbd">${prefs.P.keys.reveal === " " ? "Space" : prefs.P.keys.reveal.toUpperCase()}</kbd></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${!session.practice && canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
     <div id="pad" style="margin-top:.5rem"${S.padOpen ? '' : ' hidden'}></div>
     <div id="ans" class="ans" hidden><p>${rich(c.back)}</p>
       ${c.ch ? `<p class="tag">From <a href="#/ch/${c.ch}">topic ${c.ch}: ${esc(chapter(c.ch)?.title || '')}</a></p>` : ''}
@@ -506,7 +636,7 @@ pages.review = ([kind, arg]) => {
       </div>
       <div class="row" style="margin-top:.4rem">${flagButton('Card: ' + c.front)}</div>
     </div></div>
-    <p class="note">${prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
+    <p class="note">${pr ? 'Use Show answer to compare with the key.' : prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
 // The working part of a problem card, shared by reviews, topic paths and mixed practice.
 function cardBody(c) {
@@ -528,7 +658,7 @@ const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step $
 const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, k) => `<button class="${k === 0 ? 'again' : ''}${k + 1 === sugg ? ' pri' : ''}" data-g="${k + 1}">${n}<small>${p[k]}</small></button>`).join('')}</div>`;
 function interactiveCard(c, scope, isNew, p) {
   const head = `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>`;
-  const foot = `<p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows the answer, /, 'Keys: once you have checked, ')}</p>`;
+  const foot = session?.practice ? '<p class="note">After checking, rate difficulty for future reviews. First responses are locked.</p>' : `<p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows the answer, /, 'Keys: once you have checked, ')}</p>`;
   if (c.kind === 'sid') return `${head}<div class="card"><p class="crumbs">${esc(c.front)}: what is this compound?</p><div id="sidhost"><p class="muted">Loading the spectra…</p></div>
       <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem"><a href="#/spec/sid">All puzzles</a>${flagButton('Spectra puzzle ' + c.x.id)}</div></div></div>${foot}`;
   if (c.kind === 'rxn' || c.kind === 'synth') return `${head}<div class="card">${(c.kind === 'rxn' ? predictHTML : synthHTML)(c.x)}
@@ -546,24 +676,36 @@ function interactiveCard(c, scope, isNew, p) {
       <div class="row" style="margin-top:.4rem">${flagButton('Ranking ' + set.id)}</div></div></div>${foot}`;
 }
 // Mounts the interactive part of a mechanism or ranking card; calls done(suggestedGrade, message) when the learner has answered.
-function mountInteractive(c, done) {
+function mountInteractive(c, done, work) {
   if (c.kind === 'sid') return (async () => { specMod ||= await import('./specpage.js'); const host = $('#sidhost'); if (host) specMod.mountPuzzle(specSite(), host, c.x, done, { log: false }); })();
-  if (c.kind === 'rxn') return mountPredict(c.x, done);
-  if (c.kind === 'synth') return mountSynth(c.x, done);
-  if (c.kind === 'pair' || c.kind === 'pick') return Path.mountCompare($('#cmp'), c, PATHS.mols, done);
+  if (c.kind === 'rxn') return mountPredict(c.x, done, work);
+  if (c.kind === 'synth') return mountSynth(c.x, done, work);
+  if (c.kind === 'pair' || c.kind === 'pick') return Path.mountCompare($('#cmp'), c, PATHS.mols, done, work);
   if (c.kind === 'mech') {
-    const st = c.m.steps[c.i], fb = $('#mfb'); let help = false;
-    const sim = createMech($('#mech'), st, { onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`; done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
-    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) help = true;
+    const st = c.m.steps[c.i], fb = $('#mfb'); let help = !!work?.draft.help;
+    const noteHelp = (result, given) => {
+      help = true;
+      if (work) { work.draft.help = true; work.record(result, given); work.save(); }
+    };
+    const sim = createMech($('#mech'), st, {
+      initial: work?.draft.arrows,
+      onEdit(arrows) { if (work) { work.draft.arrows = arrows; work.save(); } },
+      onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`;
+        work?.record(help ? 'assisted' : 'right', work.draft.arrows?.map(a => describeArrow(st, a)).join(', '));
+        done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
+    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) noteHelp('miss', r.items.map(x => describeArrow(st, x.arrow)).join(', '));
       fb.innerHTML = arrowFeedback(r, c.m, c.i); };
-    $('#mhint').onclick = () => { const h = sim.hint(); help = true; fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
+    $('#mhint').onclick = () => { const h = sim.hint(); noteHelp('assisted'); fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
     $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
     $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
-    $('#mshow').onclick = () => { sim.reveal(); $('#mctl').hidden = true; fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p>`; done(1, 'You looked at the answer, so Again is suggested: it comes back soon.'); };
+    $('#mshow').onclick = () => { work?.record('revealed'); sim.reveal(); $('#mctl').hidden = true; fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p>`; done(1, 'You looked at the answer, so Again is suggested: it comes back soon.'); };
     return;
   }
-  const set = c.set, shown = shuffle(set.items.map((x, k) => ({ ...x, k }))); let order = [];
+  const set = c.set, indexes = work?.draft.shown || shuffle(set.items.map((_, k) => k));
+  const shown = indexes.map(k => ({ ...set.items[k], k }));
+  let order = work?.draft.order || [];
   const draw = (checked) => {
+    if (work && !checked) { work.draft.shown = indexes; work.draft.order = order; work.save(); }
     $('#rpool').innerHTML = shown.map(it => order.includes(it.k) ? '' : `<button data-rk="${it.k}"${checked ? ' disabled' : ''}>${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>';
     $('#rorder').innerHTML = order.map((k, pos) => `<li><button data-rb="${k}" class="${checked ? (k === pos ? 'right' : 'wrong') : ''}">${esc(set.items[k][0])}${checked && set.items[k][1] ? `<small>${esc(set.items[k][1])}</small>` : ''}</button></li>`).join('') + Array(set.items.length - order.length).fill('<li class="slot"></li>').join('');
     $('#rcheck').disabled = checked || order.length < set.items.length;
@@ -572,6 +714,7 @@ function mountInteractive(c, done) {
     app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { order = order.filter(k => k !== Number(b.dataset.rb)); draw(); });
   };
   const finish = (ok, gave) => {
+    work?.record(gave ? 'revealed' : ok ? 'right' : 'miss', order.map(k => set.items[k][0]).join(' > '));
     draw(true); $('#rreset').hidden = $('#rshow').hidden = $('#rcheck').hidden = true;
     $('#rfb').innerHTML = rankFeedback(set, { order }, { buttons: false, gaveUp: gave });
     done(ok ? 3 : 1, ok ? 'All in order, so Good is suggested.' : 'Not in order, so Again is suggested: it comes back soon.');
@@ -584,59 +727,107 @@ function mountInteractive(c, done) {
 let pTimer = null;
 pages.review.after = () => {
   clearInterval(pTimer);
-  const pr = session?.practice;
-  if (pr?.limit && session.queue.length) {
-    const tickT = () => {
-      const left = pr.start + pr.limit - Date.now(), el = $('#ptimer');
-      if (left <= 0) { clearInterval(pTimer); pr.timedOut = true; session.queue = []; show(); return; }
-      if (el) el.textContent = `${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')} left`;
+  const owner = session, pr = owner?.practice, c = owner?.queue[0], turn = showTurn;
+  const current = () => session === owner && turn === showTurn && owner?.queue[0] === c;
+  const active = () => {
+    if (!current()) return false;
+    if (!pr || !expired(pr)) return true;
+    clearInterval(pTimer); pr.timedOut = true; owner.queue = []; show();
+    return false;
+  };
+  if (pr?.limit && c) {
+    const tick = () => {
+      if (!active()) return;
+      const seconds = Math.max(0, Math.ceil((pr.deadline - Date.now()) / 1000)), el = $('#ptimer');
+      if (el) el.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
     };
-    tickT(); pTimer = setInterval(tickT, 1000);
+    pTimer = setInterval(tick, 500); tick();
   }
-  const u = $('#undo');
   const doUndo = () => {
+    if (pr || !current() || !logStack.length) return;
     const id = undo(); if (!id) return;
     const le = logStack.pop(); if (le) Log.drop(le);
-    const c = cards.find(x => x.id === id);
-    if (c) { session.queue = session.queue.filter(x => x !== c); session.queue.unshift(c); session.done = Math.max(0, session.done - 1); }
+    const old = cards.find(x => x.id === id);
+    if (old) { owner.queue = owner.queue.filter(x => x !== old); owner.queue.unshift(old); owner.done = Math.max(0, owner.done - 1); }
     updateDue(); show();
   };
-  if (u) u.onclick = doUndo;
-  const c = session?.queue[0];
-  if (!c) { keyHandler = e => { if (prefs.is(e, 'undo')) doUndo(); }; return; }
+  if ($('#undo')) $('#undo').onclick = doUndo;
+  if (!c) { if (owner && !pr) keyHandler = e => { if (prefs.is(e, 'undo')) doUndo(); }; return; }
   shownAt = Date.now();
-  if (c.kind) {
-    const doGrade = g => { logReview(c, g); grade(c.id, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
-    mountInteractive(c, (sugg, why) => {
-      $('#grow').innerHTML = gradeRow(preview(c.id), sugg); $('#sugg').textContent = why; $('#ans').hidden = false;
-      app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
-      app.querySelector(`[data-g="${sugg}"]`)?.focus({ preventScroll: true });
-    });
-    keyHandler = e => {
-      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (prefs.is(e, 'undo') && canUndo()) return doUndo();
-      if ($('#ans').hidden) return;
-      const g = prefs.gradeOf(e); if (g) { e.preventDefault(); doGrade(g); }
-    };
-    return;
-  }
-  const reveal = () => { $('#ans').hidden = false; $('#reveal').hidden = true; };
-  $('#reveal').onclick = reveal;
-  if (S.padOpen) createPad($('#pad'));
-  $('#padtog').onclick = e => { S.padOpen = !S.padOpen; save(); $('#pad').hidden = !S.padOpen; e.target.textContent = (S.padOpen ? 'Hide' : 'Show') + ' scratch pad'; if (S.padOpen && !$('#pad').firstChild) createPad($('#pad')); };
-  const doGrade = g => {
-    logReview(c, g); grade(c.id, g);
-    session.queue.shift(); session.done++;
+  const work = {
+    draft: pr?.draft || {},
+    save() { if (pr && current() && !pr.pending) checkpoint(pr); },
+    record(result, given) {
+      if (pr && active() && commitAnswer(pr, c.id, result, given)) checkpoint(pr);
+    }
+  };
+  const rate = g => {
+    if (!active() || $('#ans').hidden || (pr && !pr.pending)) return;
+    const a = pr?.answers[c.id];
+    if (a?.result === 'self' && a.selfRight == null) {
+      $('#selfCheck')?.focus(); return;
+    }
+    logReview(c, g, a?.result); grade(c.id, g);
+    owner.queue.shift(); owner.done++;
+    if (pr) {
+      pr.index = owner.done; pr.draft = {}; pr.pending = null;
+      checkpoint(pr);
+    }
     requeue(); updateDue(); show();
   };
-  app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
-  prefs.swipe(app.querySelector('main .card, #app > .card'), () => !$('#ans').hidden, doGrade);
+  const ready = (sugg, why, detail) => {
+    if (!active()) return;
+    if (pr) {
+      // Only the exercise can commit an independent result. Rating buttons never do.
+      work.record(detail?.result || (sugg === 3 ? 'right' : 'miss'), detail?.given);
+      if (!current() || !pr.answers[c.id]) return;
+      pr.pending = { sugg, why };
+      checkpoint(pr);
+    }
+    const a = pr?.answers[c.id];
+    $('#ans').hidden = false;
+    if ($('#grow')) $('#grow').innerHTML = gradeRow(preview(c.id), sugg);
+    const instructions = pr ? outcomes[a.result] + '. Rate difficulty for future reviews only.' : '';
+    if ($('#sugg')) $('#sugg').textContent = [instructions, why].filter(Boolean).join(' ');
+    else if (pr) $('#ans .grades').insertAdjacentHTML('beforebegin', '<p class="note">' + esc(instructions) + '</p>');
+    app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => rate(Number(b.dataset.g)));
+    if (a?.result === 'self' && a.selfRight == null) {
+      const row = $('#ans .grades'); row.hidden = true;
+      row.insertAdjacentHTML('beforebegin', `<fieldset id="selfCheck" tabindex="-1"><legend>Compare your answer with the key</legend>
+        <p>Does your answer include the main result and any requested reasoning?</p>
+        <div class="row"><button data-self="1">Yes, it matches</button><button data-self="0">Missing or different</button></div></fieldset>`);
+      app.querySelectorAll('[data-self]').forEach(b => b.onclick = () => {
+        if (!active()) return;
+        a.selfRight = b.dataset.self === '1'; checkpoint(pr);
+        $('#selfCheck').replaceWith(document.createTextNode(a.selfRight ? 'Marked correct by you.' : 'Marked for more practice.'));
+        row.hidden = false; row.querySelector('button').focus();
+      });
+      $('#selfCheck').focus(); return;
+    }
+    if (c.kind) app.querySelector(`[data-g="${sugg}"]`)?.focus({ preventScroll: true });
+  };
+  const reveal = () => {
+    if (!active() || !$('#ans').hidden) return;
+    const text = $('#try').value.trim();
+    work.record(text ? 'self' : 'revealed', text);
+    $('#try').readOnly = true; $('#reveal').hidden = true;
+    ready(3, '');
+  };
+  if (pr?.pending) ready(pr.pending.sugg, pr.pending.why);
+  else if (c.kind) mountInteractive(c, ready, work);
+  else {
+    $('#try').oninput = e => { work.draft.text = e.target.value; work.save(); };
+    $('#reveal').onclick = reveal;
+    if (S.padOpen) createPad($('#pad'));
+    $('#padtog').onclick = e => { S.padOpen = !S.padOpen; save(); $('#pad').hidden = !S.padOpen; e.target.textContent = (S.padOpen ? 'Hide' : 'Show') + ' scratch pad'; if (S.padOpen && !$('#pad').firstChild) createPad($('#pad')); };
+    prefs.swipe(app.querySelector('main .card, #app > .card'), () => !$('#ans').hidden, rate);
+  }
   keyHandler = e => {
-    if (e.target.tagName === 'TEXTAREA' && e.key !== 'Enter') return;
-    if (/INPUT|SELECT/.test(e.target.tagName)) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !current()) return;
+    if (e.target.closest?.('button,summary,a') && (e.key === 'Enter' || e.key === ' ')) return;
     if (prefs.is(e, 'undo') && canUndo()) return doUndo();
-    if ($('#ans').hidden) { if (prefs.is(e, 'reveal')) { e.preventDefault(); reveal(); } }
-    else { const g = prefs.gradeOf(e); if (g) doGrade(g); }
+    if ($('#ans').hidden) { if (!c.kind && prefs.is(e, 'reveal')) { e.preventDefault(); reveal(); } }
+    else { const g = prefs.gradeOf(e); if (g) { e.preventDefault(); rate(g); } }
   };
 };
 
@@ -896,7 +1087,7 @@ pages.about.after = ([part]) => {
   };
   $('#import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); if (log) Log.importAll(log); if (notebook) (await import('./notebook.js')).importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); forgetExam(); if (log) Log.importAll(log); if (notebook) (await import('./notebook.js')).importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
     catch { $('#datamsg').textContent = "That file isn't an Isomentor (or Hydride & Seek) progress file."; }
   };
   $('#offline').onclick = async () => {
@@ -907,7 +1098,7 @@ pages.about.after = ([part]) => {
     catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); Log.clear(); try { localStorage.removeItem(NBKEY); } catch {} buildCards(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); try { localStorage.removeItem(NBKEY); } catch {} buildCards(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
@@ -1320,17 +1511,21 @@ function watchCaption(m, i, a) {
 }
 function watchHTML(m) {
   if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', anyway: false };
-  if (!mechTried(m) && !mw.anyway) return `<div class="card">${hySays('Try it first? Working out the arrows yourself, even wrongly, makes the answer stick far better than watching it cold.', 'peek', 64)}
-    <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Watch anyway</button></div></div>`;
+  if (!mechTried(m) && !mw.anyway) return `<div class="card">${hySays('New to this mechanism? Watch a worked example, or draw the arrows and check your reasoning.', 'peek', 64)}
+    <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Show me an example</button></div></div>`;
   const speeds = [0.5, 0.75, 1, 1.5, 2];
   return `<div class="steps" id="wsteps"></div>
     <div class="card mechcard"><p class="mcap${mw.big ? ' big' : ''}" id="wcap" aria-live="polite"></p><div id="mech"></div>
+      <div id="wchange" class="step-change"></div>
       <div class="mplay" role="group" aria-label="Playback">
         <button id="wprevs" title="Previous step" aria-label="Previous step">⏮</button><button id="wprev" title="Back one (←)" aria-label="Back one">◀</button>
         <button class="pri" id="wplay" title="Play or pause (space)"></button>
         <button id="wnext" title="Forward one (→)" aria-label="Forward one">▶</button><button id="wnexts" title="Next step" aria-label="Next step">⏭</button>
         <label>Speed <select id="wspeed">${speeds.map(v => `<option value="${v}"${v === mw.speed ? ' selected' : ''}>${v}×</option>`).join('')}</select></label>
         <label><input type="checkbox" id="wbig"${mw.big ? ' checked' : ''}> Larger captions</label></div>
+      <div class="row">
+        <button id="wgroup">Show arrows together</button><button id="wstart">Before step</button><button id="wresult">After step</button>
+      </div>
       <details class="mtrans"><summary>Every arrow, in words</summary><div id="wtrans"></div></details>
       <div class="row">${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}<a class="btn" href="#/mech/${m.id}">Try it yourself</a>${flagButton('Mechanism ' + m.id + ' (watch)')}</div></div>`;
 }
@@ -1339,12 +1534,21 @@ function watchAfter(m) {
   clearTimeout(wTimer);
   const any = $('#wanyway'); if (any) { any.onclick = () => { mw.anyway = true; show(); }; return; }
   const total = m.steps.length;
-  const paint = animate => {
+  const paint = (animate, group = false) => {
     const st = m.steps[mw.i], n = st.arrows.length;
     const shown = !n ? 0 : Math.min(mw.a, n);
-    createMech($('#mech'), st, { interactive: false, shown, animate: animate && mw.a >= 1 && mw.a <= n, label: `Mechanism step ${mw.i + 1}: ${n ? shown + ' of ' + n + ' arrows shown' : 'result'}` });
+    createMech($('#mech'), st, { interactive: false, shown, animate: group ? 'all' : animate && mw.a >= 1 && mw.a <= n, label: `Mechanism step ${mw.i + 1}: ${n ? shown + ' of ' + n + ' arrows shown' : 'result'}` });
     $('#mech svg').style.setProperty('--adur', (0.9 / mw.speed) + 's');
-    $('#wcap').innerHTML = watchCaption(m, mw.i, mw.a);
+    $('#wcap').innerHTML = group ? '<b>Arrows together</b> · ' + esc(st.after) : watchCaption(m, mw.i, mw.a);
+    const change = $('#wchange');
+    change.innerHTML = n > 1 && m.id !== 'sn2' ? '<p>These arrows describe one step. The separate captions explain electron flow within that step.</p>' : '';
+    if (m.id === 'sn2') change.innerHTML += `<p><b>${n && !shown ? 'Before' : n ? 'One concerted change' : 'After'}</b> · ${n && !shown
+      ? 'Hydroxide brings an electron pair to the carbon bonded to bromine.'
+      : 'O–C forms as C–Br breaks. Oxygen becomes neutral and Br becomes Br⁻. Total charge stays −1. There is no intermediate.'}</p>`;
+    $('#wgroup').hidden = !n;
+    $('#wstart').disabled = !mw.a && !!n;
+    $('#wresult').disabled = !n;
+    $('#wgroup').textContent = n > 1 ? 'Show arrows together' : 'Show arrow';
     $('#wsteps').innerHTML = m.steps.map((_, k) => `<span class="${k < mw.i ? 'done' : k === mw.i ? 'on' : ''}"></span>`).join('');
     $('#wplay').textContent = mw.playing ? '⏸ Pause' : atEnd() ? '↺ Replay' : '▶ Play';
     $('#wtrans').innerHTML = m.steps.map((s, k) => `<p><b>Step ${k + 1}.</b> ${s.arrows.length ? '' : esc(m.summary)}</p>${s.arrows.length ? `<ol>${s.arrows.map((_, j) => `<li class="${k === mw.i && j === mw.a - 1 ? 'on' : ''}">${esc(arrowSay(s, j))}</li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('');
@@ -1358,6 +1562,9 @@ function watchAfter(m) {
   const stop = () => { mw.playing = false; clearTimeout(wTimer); };
   const play = () => { if (mw.playing) { stop(); paint(false); return; } if (atEnd()) { mw.i = 0; mw.a = 0; } mw.playing = true; paint(false); wTimer = setTimeout(tick, dwell()); };
   $('#wplay').onclick = play;
+  $('#wgroup').onclick = () => { stop(); mw.a = m.steps[mw.i].arrows.length; paint(true, true); };
+  $('#wstart').onclick = () => { stop(); if (!m.steps[mw.i].arrows.length && mw.i) mw.i--; mw.a = 0; paint(false); };
+  $('#wresult').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } else mw.a = watchPhases(m.steps[mw.i]) - 1; paint(false); };
   $('#wnext').onclick = () => { stop(); forward(); paint(true); };
   $('#wprev').onclick = () => { stop(); back(); paint(false); };
   $('#wnexts').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } paint(false); };
@@ -1365,7 +1572,7 @@ function watchAfter(m) {
   $('#wspeed').onchange = e => { mw.speed = Number(e.target.value); localStorage.setItem('hs-wspeed', mw.speed); };
   $('#wbig').onchange = e => { mw.big = e.target.checked; localStorage.setItem('hs-wbig', mw.big ? '1' : '0'); $('#wcap').classList.toggle('big', mw.big); };
   keyHandler = e => {
-    if (e.target.closest?.('input,select,textarea')) return;
+    if (e.target.closest?.('input,select,textarea,button,summary')) return;
     if (e.key === ' ') { e.preventDefault(); play(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); $('#wnext').click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); $('#wprev').click(); }
@@ -1841,13 +2048,35 @@ pages.energy.after = () => {
 };
 
 // ---- reactions: predict the product, and multi-step synthesis ----
-const molImg = (smi, alt, size = 180) => `<img class="molimg" src="${pngFor(smi)}" alt="${esc(structAlt(smi, alt))}" width="${size}" height="${size}" loading="lazy">`;
+// The same local toolkit draws and checks reaction structures. Only load it on demand.
+// An image data URL keeps the generated SVG isolated and supports the site's text alternatives.
+customElements.define('mol-figure', class extends HTMLElement {
+  async connectedCallback() {
+    if (this.querySelector('img')) return;
+    const { smiles, size } = this.dataset;
+    let mol;
+    try {
+      const sp = await import('./spec.js'), rd = await sp.loadRDKit();
+      if (!this.isConnected) return;
+      mol = rd.get_mol(smiles);
+      if (!mol?.is_valid()) return;
+      const img = new Image(Number(size), Number(size));
+      img.alt = this.textContent; img.className = 'molimg';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mol.get_svg(Number(size), Number(size)));
+      this.replaceChildren(img);
+    } catch { /* Keep the structure in words when the toolkit is unavailable. */ }
+    finally { mol?.delete(); }
+  }
+});
+const molImg = (smi, alt, size = 180) => `<mol-figure data-smiles="${esc(smi)}" data-size="${size}" style="width:${size}px">${esc(structAlt(smi, alt))}</mol-figure>`;
 function predictHTML(x) {
   return `<p class="crumbs">${esc(x.type)}${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p>
     <div class="rxnrow"><figure>${molImg(x.start, x.sname)}<figcaption>${esc(x.sname)}</figcaption></figure>
       <div class="rxnarrow"><span>${esc(x.reagents)}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
       <figure class="qmark" id="pkprod"><span>?</span><figcaption>major product</figcaption></figure></div>
-    <p class="q">Draw the major organic product.</p><div id="pksk"></div>
+    <p class="q">${esc(x.prompt || 'Draw the major organic product.')}</p>
+    <p class="note">${x.geometry ? 'Two checks · draw the connectivity, then select the geometry.' : 'Checks connectivity only. The drawing does not assess stereochemistry.'}</p>
+    <div id="pksk"></div>${x.geometry ? geometryChoices() : ''}
     <div class="row" id="pkctl"><button class="pri" id="pkcheck">Check drawing</button><button id="pkhint">Hint</button><button id="pkshow" class="ghost">Show answer</button></div><div id="pkhints"></div>
     <div id="pkfb" aria-live="polite"></div>`;
 }
@@ -1862,36 +2091,68 @@ function predictHints(x) {
     `The key idea: ${esc(first)}`,
   ];
 }
-function mountPredict(x, done) {
-  const sk = createSketcher($('#pksk')), fb = $('#pkfb'); let misses = 0, over = false, hints = 0;
+function mountPredict(x, done, work) {
+  const draft = work?.draft || {}, fb = $('#pkfb'), controls = $('#pkctl'), check = $('#pkcheck');
+  let { misses = 0, hints = 0 } = draft, over = false;
+  const sk = createSketcher($('#pksk'), graph => { draft.graph = graph; work?.save(); }, draft.graph);
+  const radios = app.querySelectorAll('[name=geometry]');
+  for (const r of radios) {
+    r.checked = r.value === draft.geometry;
+    r.onchange = () => { draft.geometry = r.value; work?.save(); };
+  }
   // Hints in stages: what the reagents do, then the key idea; the answer itself stays behind Show answer.
   const ladder = predictHints(x);
+  $('#pkhints').innerHTML = ladder.slice(0, hints).map(t => `<p class="muted">💡 ${t}</p>`).join('');
+  $('#pkhint').disabled = hints >= ladder.length;
   $('#pkhint').onclick = () => {
     if (over || hints >= ladder.length) return;
     $('#pkhints').insertAdjacentHTML('beforeend', `<p class="muted">💡 ${ladder[hints++]}</p>`);
+    draft.hints = hints; work?.record('assisted'); work?.save();
     if (hints >= ladder.length) $('#pkhint').disabled = true;
   };
   const finish = (ok, msg) => {
-    over = true; $('#pkctl').hidden = true;
-    $('#pkprod').outerHTML = `<figure>${molImg(x.product, 'Product')}<figcaption>product</figcaption></figure>`;
+    over = true; controls.hidden = true;
+    for (const r of radios) r.disabled = true;
+    $('#pksk').inert = true;
+    const product = x.geometry === 'Z' ? 'CC/C=C\\CC' : x.geometry === 'E' ? 'CC/C=C/CC' : x.product;
+    $('#pkprod').outerHTML = `<figure>${molImg(product, x.geometry ? x.geometry + '-3-hexene' : 'Product')}<figcaption>${x.geometry ? x.geometry + '-3-hexene' : 'product'}</figcaption></figure>`;
     const wn = NOTES.predict[x.id];
-    fb.innerHTML = `${msg}<p>${esc(x.why)}</p>${wn ? `<p><b>Why not something else?</b> ${esc(wn)}</p>` : ''}${x.stereo ? `<p class="note">${esc(x.stereo)}</p>` : ''}`;
+    fb.innerHTML = `${msg}${x.geometry ? geometryFeedback(x.geometry) : ''}<p>${esc(x.why)}</p>${wn ? `<p><b>Why not something else?</b> ${esc(wn)}</p>` : ''}${x.stereo ? `<p class="note">${esc(x.stereo)}</p>` : ''}`;
     const helped = misses || hints;
     done(ok ? (helped ? 2 : 3) : 1, ok ? (misses ? 'Right after a miss, so Hard is suggested.' : hints ? 'Right with a hint, so Hard is suggested.' : 'Right on the first try, so Good is suggested.') : 'Not this time, so Again is suggested: it comes back soon.');
   };
-  $('#pkshow').onclick = () => { if (!over) finish(false, '<p class="muted">Here is the major product.</p>'); };
+  $('#pkshow').onclick = () => { if (!over) { work?.record('revealed'); finish(false, '<p class="muted">Here is the major product.</p>'); } };
   $('#pkcheck').onclick = async () => {
     if (over) return;
     const smi = sk.toSmiles();
     if (!smi) { fb.innerHTML = '<p class="no">Draw something first.</p>'; return; }
-    fb.innerHTML = '<p class="muted">Checking…</p>';
+    const geometry = draft.geometry;
+    if (x.geometry && !geometry) {
+      fb.innerHTML = '<p class="no">Choose E or Z before submitting.</p>';
+      radios[0].focus(); return;
+    }
+    check.disabled = true;
+    fb.innerHTML = '<p class="muted">Checking on this device…</p>';
     let k;
-    try { k = await smilesKey(smi); } catch { fb.innerHTML = '<p class="err">Couldn\'t reach PubChem or NCI to check. You can still press Show answer and compare.</p>'; return; }
-    if (!k) { fb.innerHTML = '<p class="no">That drawing isn\'t a valid structure. Check for atoms with too many bonds.</p>'; return; }
-    const hit = x.keys.findIndex(t => t.slice(0, 14) === k.slice(0, 14));
+    try {
+      const sp = await import('./spec.js');
+      k = sp.inchiKey(await sp.loadRDKit(), smi);
+    } catch {
+      if (fb.isConnected && !over) fb.innerHTML = '<p class="err">The structure checker could not load. Try again when connected. No attempt was counted.</p>';
+      return;
+    } finally { check.disabled = false; }
+    if (over || !controls.isConnected) return;
+    if (smi !== sk.toSmiles() || geometry !== draft.geometry) { fb.textContent = 'Your answer changed. Check the new drawing.'; return; }
+    if (!k) { fb.innerHTML = '<p class="no">Invalid structure. Check the number of bonds on each atom.</p>'; return; }
+    const { hit, correct } = checkProduct(x, k, geometry);
+    work?.record(correct ? 'right' : 'miss', [smi, geometry].filter(Boolean).join(' · '));
+    if (hit >= 0 && !correct) {
+      misses++; draft.misses = misses; work?.save();
+      return finish(false, '<p class="no">Connectivity correct. The alkene geometry is reversed.</p>');
+    }
     if (hit === 0) return finish(true, '<p class="ok">✓ That\'s the major product.</p>');
     if (hit > 0) return finish(true, '<p class="ok">✓ That\'s one of the products. The page shows the other one.</p>');
-    misses++;
+    draft.misses = ++misses; work?.save();
     if (k.slice(0, 14) === x.startKey) fb.innerHTML = '<p class="no">That is the starting material. What do the reagents change?</p>';
     else fb.innerHTML = `<p class="no">Not the major product${misses < 3 ? '. Try again' : ''}. <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`;
     if (misses >= 3) finish(false, fb.innerHTML);
@@ -1907,7 +2168,10 @@ function synthHTML(x) {
 // The synthesis steps (reagent, mechanism family, stereochemistry) live in js/synth.js, loaded on first use.
 let synMod = null;
 const synthMod = async () => synMod ||= await import('./synth.js');
-function mountSynth(x, done) { return synthMod().then(m => m.mountSynth(x, done, synthCtx())); }
+function mountSynth(x, done, work) {
+  const host = $('#synsteps');
+  return synthMod().then(m => host?.isConnected && m.mountSynth(x, done, synthCtx(), work));
+}
 const NBKEY = 'hydride-seek-notebook';
 async function toNotebook(entry) { const nb = await import('./notebook.js'); location.hash = '#/notebook/' + nb.add(entry); }
 function addOwnCard(front, back, ch = 0) { front = front.trim(); back = back.trim(); if (!front || !back || S.own.some(o => o.front === front)) return false; S.own.push({ front, back, ch }); save(); buildCards(); updateDue(); return true; }
@@ -1933,7 +2197,7 @@ pages.rxn = ([mode, id]) => {
       <div class="row">${deckDue('rxn', false)} ${deckDue('synth', false)}</div>
       <h2>Predict by topic</h2><div class="grid">${topics.map(t => { const xs = RXN.predict.filter(x => x.ch === t), ok = xs.filter(x => S.rxn?.[x.id]).length;
         return `<a class="tile" href="#/rxn/predict/${t}"><b>${t}. ${esc(chapter(t)?.title || '')}</b><small>${ok} / ${xs.length}</small><div class="bar"><i style="width:${(100 * ok / xs.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>
-      <p class="note">Problems you try are also saved as review cards, under Practice. Checking a drawing sends only its SMILES string to PubChem (or NCI).</p>`;
+      <p class="note">Problems you try are also saved as review cards, under Practice. Product drawings are checked on your device using RDKit.</p>`;
   }
   const key = mode + ':' + (id || '');
   if (!rxq || rxq.key !== key) {
@@ -2067,6 +2331,7 @@ function compareReagents(a, b) {
 function practiceItems(items) {
   const want = new Set(items), list = cards.filter(c => want.has(c.id) && S.cards[c.id]?.reps);
   if (!list.length) return 0;
+  clearReviewHistory();
   session = { key: 'insights:', queue: shuffle(list).slice(0, 60), done: 0, scopeOk: c => want.has(c.id) };
   location.hash = '#/review/insights';
   return list.length;
@@ -2120,7 +2385,7 @@ const CHECKS = {
   Spectra: 'Machine-checked: each name and structure give the same InChIKey (OPSIN and RDKit), integrations add up to the formula, splitting follows n+1 from the structure, every shift lies in its textbook region, about 25 familiar compounds land within 0.3 ppm of typical values, signal counts match classic answers, and puzzle drawings are compared by InChI. The spectra are teaching spectra worked out from tables, not measured, and no chemist has reviewed them.',
   Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
   Comparison: 'Partly machine-checked: every structure has the right formula and four bonds to each carbon. Which pathway wins, and why, was written for this site and has not been reviewed by a chemist.',
-  Predict: 'Machine-checked: your drawing is compared by InChIKey with the stored product, and the product differs from the starting material. The chemistry itself has not been reviewed by a chemist.',
+  Predict: 'Machine-checked: the drawing is checked locally against the connectivity block of each accepted InChIKey. The two 3-hexyne reductions also require a separate E/Z choice. The chemistry itself has not been reviewed by a chemist.',
   Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, the wrong reagent choices differ from the right one, every step has a mechanism family and a stereochemistry from fixed lists with wrong choices that differ from the answer, and backward decoys are never a real precursor of that product in any route. The families, stereochemistry, reasons and disconnections were written for this site and have not been reviewed by a chemist. Your own reasons are self-graded.',
   Retrosynthesis: 'Machine-checked: every intermediate in the key has an InChIKey, every starting material meets the constraint, every route ends at the target and uses only the cards on offer. Your drawings are compared by InChIKey; a route not in our key is never marked wrong. The routes were written for this site and have not been reviewed by a chemist.',
   Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
@@ -2177,14 +2442,18 @@ const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exam
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), out = [];
+  const re = matcher(q), out = [];
   for (const [h, l] of PAGES) if (re.test(l)) out.push([h, l, 'page']);
-  for (const c of guide?.chapters || []) if (re.test(c.number + ' ' + c.title)) out.push(['#/ch/' + c.number, `${c.number}. ${c.title}`, 'topic']);
+  for (const c of guide?.chapters || []) if (re.test([c.number, c.title, c.objective, ...c.takeaways].join(' '))) out.push(['#/ch/' + c.number, `${c.number}. ${c.title}`, 'topic']);
   for (const m of MECHS || []) if (re.test(m.title + ' ' + m.id)) out.push(['#/mech/' + m.id, m.title, 'mechanism']);
   for (const x of RXN?.predict || []) if (re.test(x.type + ' ' + x.sname + ' ' + x.reagents)) out.push([`#/rxn/predict/${x.id}`, `${x.type}: ${x.sname} + ${x.reagents}`, 'predict']);
   for (const x of RXN?.synth || []) if (re.test(x.title)) out.push([`#/studio/${x.id}`, x.title, 'synthesis route']);
   for (const cat of [...new Set((RANKS || []).map(r => r.cat))]) if (re.test(cat)) out.push(['#/rank/' + encodeURIComponent(cat), 'Rank: ' + cat, 'ranking']);
   for (const r of reagents || []) if (re.test(r.r)) out.push(['#/search/' + encodeURIComponent(r.r.split(' (')[0]), r.r, 'reagent']);
+  for (const c of cards || []) if (!c.kind && re.test(c.front + ' ' + c.back)) {
+    out.push(['#/search/' + encodeURIComponent(q), c.front, 'card']);
+    if (out.length >= 12) break;
+  }
   return out.slice(0, 12);
 }
 function openFinder() {
@@ -2211,14 +2480,32 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
 let showTurn = 0;
 async function show() {
+  clearInterval(pTimer);
   const turn = ++showTurn;
   const [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   keyHandler = null;
   if (viewer) { try { viewer.clear(); } catch {} viewer = null; }
+  if (name === 'review' && args[0] === 'practice' && !courseMod && savedExam()?.practice.mock) {
+    courseMod = await import('./course.js');
+    if (turn !== showTurn) return;
+  }
   const page = pages[name] || notFound;
   const html = await page(args);
   if (turn !== showTurn) return; // a newer page opened while this one was loading
-  app.innerHTML = html;
+  const offer = ['', 'practice', 'exams', 'mock'].includes(name) ? savedExam() : null;
+  app.innerHTML = (offer ? resumeBanner(offer.practice) : '') + html;
+  app.querySelectorAll('.exam-results table').forEach(table => {
+    const titles = [...table.querySelectorAll('th')].map(th => th.textContent);
+    table.querySelectorAll('tbody tr').forEach(row => [...row.cells].forEach((cell, i) => cell.dataset.label = titles[i]));
+  });
+  if (offer) $('#discardExam').onclick = () => {
+    if (confirm('Discard this attempt and its saved answers?')) { forgetExam(); show(); }
+  };
+  if (name === 'review' && session?.practice?.exam && session.queue.length) {
+    app.insertAdjacentHTML('afterbegin', '<p class="note" id="examSave" role="status"></p>');
+    saveNotice();
+  }
+  app.classList.toggle('reading', name === 'ch' || name === 'spec');
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
   const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',

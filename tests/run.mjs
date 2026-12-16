@@ -1,5 +1,12 @@
 // Run the tests in Node: node tests/run.mjs   (exits with 1 if any fail)
 // The site's modules expect a browser; a small in-memory localStorage (and window) is enough for them here.
+// GitHub runners already provide Python for the static-site build.
+if (process.env.GITHUB_ACTIONS) {
+  const { execFileSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  execFileSync('python3', ['-I', fileURLToPath(new URL('../tools/study_pack.py', import.meta.url)), '--check'], { stdio: 'inherit' });
+}
+
 const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k), clear: () => mem.clear() };
 globalThis.window ??= globalThis;

@@ -71,9 +71,9 @@ const PICKQ = 'What’s the main pathway?';
 const low = s => s === 'Almost nothing' ? 'almost nothing' : s;
 
 /** Mounts a pair (c.kind 'pair') or a pathway question ('pick') in host; calls done(grade, why, { given, want }) once. */
-export function mountCompare(host, c, mols, done) {
+export function mountCompare(host, c, mols, done, work) {
   const q = c.x, pair = c.kind === 'pair', id = 'cmp' + ++uid, sides = ['Left', 'Right'];
-  const order = pair && Math.random() < .5 ? [1, 0] : [0, 1]; // which stored side is shown on the left
+  const order = work?.draft.sides || (pair && Math.random() < .5 ? [1, 0] : [0, 1]); // which stored side is shown on the left
   const side = n => `<div class="pside">${q.diff === 's' ? `<div class="diff">${fig(q.m[n])}</div>` : fig(q.m[n])}<p class="prg">${q.diff === 'r' ? `<span class="diff">${esc(q.r[n])}</span>` : esc(q.r[n])}<small>${esc(q.cond)}</small></p></div>`;
   const fig = m => `<figure class="pfig"><div data-mol="${esc(m)}"></div><figcaption>${esc(mols[m].n)}</figcaption></figure>`;
   host.innerHTML = `<div class="phead"><p class="q">${pair ? 'Only the boxed part changes. What happens?' : esc(q.q || PICKQ)}</p><button type="button" class="phy">${hText()}</button></div>
@@ -86,6 +86,12 @@ export function mountCompare(host, c, mols, done) {
   draw();
   host.querySelector('.phy').onclick = e => { fullH = !fullH; e.target.textContent = hText(); draw(); };
   const val = n => host.querySelector(`input[name=${id + n}]:checked`)?.value, form = host.querySelector('form');
+  if (work) {
+    work.draft.sides = order;
+    for (const i of form.querySelectorAll('input')) i.checked = work.draft.picks?.[i.name.slice(id.length)] === i.value;
+    form.onchange = () => { work.draft.picks = { a: val('a'), b: val('b'), k: val('k') }; work.save(); };
+    work.save();
+  }
   form.onsubmit = e => {
     e.preventDefault();
     const a = val('a'), b = val('b'), k = val('k');
@@ -112,7 +118,7 @@ export function mountCompare(host, c, mols, done) {
       html = `<h3 class="${ok ? 'ok' : 'no'}">${q.q ? (ok ? 'Right' : `Not quite. The answer: ${esc(q.a)}`) : ok ? `Yes, ${q.a === 'Almost nothing' ? 'almost nothing happens' : esc(q.a)}` : `It’s ${esc(low(q.a))}, not ${esc(low(a))}`}</h3><p>${esc(q.w)}</p>`;
     }
     host.querySelector('.pwhy').innerHTML = html;
-    done(grade, why, { given, want });
+    done(grade, why, { given, want, result: grade === 3 ? 'right' : 'miss' });
   };
 }
 

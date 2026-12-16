@@ -58,6 +58,21 @@ export const SITE_CHECKS = {
   // Things to do on the new pages, with a real browser: make a study plan, start a mock exam, import a course map, build a molecule.
   flows: async (page, check) => {
     const go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    // Every topic must open its own quiz, including topics with fewer than ten items.
+    for (let n = 1; n <= 27; n++) {
+      await page.evaluate(n => { location.hash = '#/ch/' + n; }, n);
+      await page.click('[data-chquiz="' + n + '"]', { timeout: 5000 });
+      const opened = await page.waitForFunction(n => location.hash === '#/review/practice' &&
+        document.querySelector('#app .tag')?.textContent.includes('Practice: topic ' + n + ' ·'), n,
+        { timeout: 3000 }).then(() => true, () => false);
+      check(opened, 'Topic ' + n + ' opens its own quiz');
+      if (!opened) break;
+      if (n === 4) check((await page.textContent('#app .tag')).includes('4 left'), 'short topic reports the four available items');
+    }
+    await go('#/rxn/predict/diazoi');
+    await page.waitForFunction(() => document.querySelector('mol-figure img')?.naturalWidth > 0);
+    check(await page.locator('mol-figure img').first().evaluate(img => img.src.startsWith('data:image/svg+xml') && img.naturalWidth > 0), 'reaction structure renders with remote requests blocked');
+    check(await page.isVisible('#pksk [data-t="I"]'), 'Iodine is available for iodobenzene');
     // Spectra: RDKit.js loads on these pages only, never on the home page.
     {
       const p2 = await page.context().newPage(), asked = [];
@@ -72,9 +87,24 @@ export const SITE_CHECKS = {
     await go('#/spec/count'); await page.waitForSelector('[data-ch]', { timeout: 30000 }).catch(() => {});
     await page.click('[data-ch="2"]'); await page.click('[data-cc="2"]'); await page.waitForTimeout(200);
     check(/¹H signal/.test(await page.textContent('#app')), 'signal count: answering shows the counts');
-    await go('#/spec/nmr'); await page.waitForSelector('[data-nmr]', { timeout: 30000 }).catch(() => {});
+    await go('#/spec/nmr/ethanol'); await page.waitForSelector('[data-nmr]', { timeout: 30000 }).catch(() => {});
     await page.click('[data-nmr="0"]'); await page.waitForTimeout(150); await page.click('[data-nl="0"]'); await page.waitForTimeout(150);
     check(!!(await page.$('#app .ok')), 'NMR assignment: the right letter for a peak is accepted');
+    // Two different vinyl H on one carbon must keep their labels in the RDKit drawing.
+    await go('#/spec/nmr/styrene');
+    check(await page.locator('.sp-mol .note').count() > 0, 'Styrene assignment labels are rendered');
+    await go('#/spec/nmr/ethanol');
+    const nmrLog = () => page.evaluate(async () => {
+      const log = await import(new URL('js/log.js', location.href).href);
+      return log.all().filter(e => e[1].startsWith('spec:nmr:ethanol:')).map(e => e[3]);
+    });
+    const before = (await nmrLog()).length;
+    await page.click('[data-nmr="0"]');
+    await page.click('[data-nl="1"]');
+    await page.click('[data-nl="0"]');
+    await page.waitForSelector('#app .ok');
+    const scores = (await nmrLog()).slice(before);
+    check(scores.length === 1 && scores[0] === 0, 'One miss followed by a correction logs one first attempt');
     await go('#/spec/ms'); await page.waitForSelector('[data-ms]', { timeout: 30000 }).catch(() => {});
     await page.click('[data-ms]'); await page.waitForTimeout(150);
     check(!!(await page.$('#msnext')), 'mass spec: an answer shows the explanation');
@@ -87,8 +117,75 @@ export const SITE_CHECKS = {
     await page.waitForSelector('.planday', { timeout: 10000 }).catch(() => {});
     check((await page.$$('.planday')).length === 10, 'study plan: 10 days before an exam 10 days away');
     check(/BEGIN:VCALENDAR/.test(await page.evaluate(async () => { const m = await import(new URL('js/course.js', location.href).href); return m.toICS([{ date: '2027-01-01', blocks: [{ label: 'x', mins: 1 }], mins: 1 }], '20270101T000000Z'); })), 'study plan: calendar file');
+    // Check the exact center of each formerly ambiguous target at phone width.
+    const oldSize = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const name of ['propylamine', '4-methylpentan-2-one']) {
+      await go('#/spec/nmr/' + name);
+      const target = page.locator('[data-nmr="1"]');
+      await target.scrollIntoViewIfNeeded();
+      const rect = await target.boundingBox();
+      await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.waitForSelector('#nall');
+      check(await page.locator('[data-signal]:visible').count() >= 2, name + ' offers each overlapping peak');
+      await page.locator('[data-signal="1"]').press('Enter');
+      await page.waitForSelector('[data-nl]:focus');
+      await page.locator('[data-nl="1"]').press('Enter');
+      await page.waitForSelector('#nstatus .ok');
+      check(await page.locator('[data-signal]:focus').count() === 1, name + ' restores signal focus after assignment');
+    }
+    await page.setViewportSize(oldSize);
+    await go('#/ch/15');
+    check(await page.locator('.lesson-notes summary').count() >= 6, 'Topic 15 includes the extended NMR lessons');
+    await go('#/mech/sn2/watch');
+    if (await page.isVisible('#wanyway')) await page.click('#wanyway');
+    await page.click('#wgroup');
+    check((await page.locator('#mech .arrow.shown').count()) === 2 && (await page.textContent('#wchange')).includes('no intermediate'), 'SN2 shows both arrows in one step');
+    await page.click('#wresult');
+    check((await page.textContent('#wchange')).includes('After'), 'SN2 after state');
+    // Use the same actions as the original false-perfect-score reproduction.
+    await go('#/practice/set');
+    await page.locator('[name=pk]').evaluateAll(els => els.forEach(e => e.checked = e.value === 'rank'));
+    await page.selectOption('#pn', '10'); await page.selectOption('#pmins', '15');
+    await page.click('#pform .pri');
+    await page.click('[data-rk]:first-child');
+    const getAttempt = () => page.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-exam-v1')));
+    const firstAttempt = await getAttempt();
+    await page.reload(); await page.waitForSelector('[data-rb]');
+    const next = await getAttempt();
+    check(firstAttempt.attemptId === next.attemptId && firstAttempt.deadline === next.deadline &&
+      JSON.stringify(firstAttempt.draft.order) === JSON.stringify(next.draft.order), 'draft order and clock survive reload');
+    for (let k = 0; k < 10; k++) {
+      await page.click('#rshow');
+      if (!k) {
+        await page.reload(); await page.waitForSelector('#ans [data-g]');
+        check(!await page.isVisible('#rshow'), 'submitted answer stays locked after reload');
+      }
+      await page.click('[data-g="4"]');
+    }
+    await page.waitForSelector('.exam-results');
+    check((await page.textContent('.exam-results')).includes('0 of 10 correct without help'), 'ten reveals followed by Easy earn zero');
+    check(!await getAttempt(), 'completed attempt clears the resume slot');
     await go('#/mock'); await page.click('#mkf button.pri'); await page.waitForTimeout(800);
     check((await page.evaluate(() => location.hash)) === '#/review/practice' && /Mock exam, form A/.test(await page.textContent('#app')), 'mock exam: form A starts in the review screen');
+    const mock = await getAttempt();
+    await page.click('#mshow'); await page.click('[data-g="4"]');
+    await go('#/learn'); await go('#/');
+    await page.click('#resumeExam'); await page.waitForSelector('#mshow');
+    await page.keyboard.press('u');
+    const resumed = await getAttempt();
+    check(resumed.index === 1 && resumed.ids.join() === mock.ids.join() &&
+      resumed.answers[mock.ids[0]].result === 'revealed', 'mock resume and keyboard undo preserve submitted answers');
+    await page.evaluate(() => {
+      const key = 'hydride-seek-exam-v1', p = JSON.parse(localStorage.getItem(key));
+      p.start -= p.limit; p.deadline = p.start + p.limit; localStorage.setItem(key, JSON.stringify(p));
+    });
+    await page.reload(); await page.waitForSelector('.exam-results');
+    const attempts = () => page.evaluate(id => JSON.parse(localStorage.getItem('hydride-seek-1')).practiceHist.filter(h => h.attemptId === id), mock.attemptId);
+    const history = await attempts();
+    check(history.length === 1 && history[0].timedOut && history[0].mock.score === 0, 'expired mock finalizes without reveal credit');
+    await page.reload(); await page.waitForSelector('#app h1');
+    check((await attempts()).length === 1, 'a reload cannot duplicate a completed exam');
     await go('#/course');
     await page.setInputFiles('#cimp', { name: 'my-course.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ title: 'Test course', lessons: [{ id: 'a', title: 'Dienes', chapters: [16], mechanisms: ['diels'] }, { id: 'b', title: 'Enolates', chapters: [21, 99] }], exams: [{ title: 'Exam 1', lessons: ['a', 'b'] }] })) });
     await page.waitForTimeout(800);

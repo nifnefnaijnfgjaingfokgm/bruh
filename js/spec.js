@@ -317,13 +317,18 @@ export function protonNMR(g) {
         // Count only the H on this neighbor atom that belong to f.
         let key;
         if (e.kind === 'CHO' || f.kind === 'CHO') key = 'small';
-        else if (e.kind === 'vinyl' && f.kind === 'vinyl') key = 'v' + envs.indexOf(f);
+        else if (e.kind === 'vinyl' && f.kind === 'vinyl') {
+          // On R–CH=CH₂ the two terminal H have different couplings to the internal H.
+          const terminal = e.cisToH !== undefined ? e : f;
+          const side = terminal.cisToH;
+          key = (side === undefined ? 'v' : side ? 'cis' : 'trans') + envs.indexOf(f);
+        }
         else key = 'vic';
         add(key, per);
       }
     }
     // Equivalent H don't split each other. Neighbors were counted for one atom of the environment.
-    const parts = [...groups].map(([k, n]) => ({ k, n, J: k === 'small' ? 2.5 : k === 'vic' ? (e.kind === 'ArH' ? 8 : 7) : 12 }));
+    const parts = [...groups].map(([k, n]) => ({ k, n, J: k === 'small' ? 2.5 : k === 'vic' ? (e.kind === 'ArH' ? 8 : 7) : k.startsWith('cis') ? 10 : k.startsWith('trans') ? 17 : 12 }));
     e.parts = parts.sort((x, y) => y.J - x.J || y.n - x.n);
     if (!parts.length) e.mult = 's';
     else if (parts.length === 1) e.mult = multOf(parts[0].n);

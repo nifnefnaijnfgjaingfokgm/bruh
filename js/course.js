@@ -2,6 +2,7 @@
 // Loaded only on those pages. The logic at the top has no page code in it, so tests/course.test.js can check it.
 // A course map is a JSON file the learner imports; it stays in this browser (and in the progress backup).
 
+import { selfSection } from './attempt.js';
 import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
 
 export const FORMAT = 'isomentor-course-map';
@@ -127,7 +128,7 @@ export function toICS(days, stamp) {
 // Question types and points, modeled on how organic chemistry exams are usually built. The items are this site's own.
 export const BLUEPRINT = [
   { id: 'mech', deck: 'mech', n: 4, pts: 6, title: 'Mechanism: push the arrows', note: 'each from a different mechanism' },
-  { id: 'prod', deck: 'rxn', n: 6, pts: 4, title: 'Predict the product', note: 'problems with stereochemistry come first' },
+  { id: 'prod', deck: 'rxn', n: 6, pts: 4, title: 'Predict the product', note: 'geometry checks first, then connectivity' },
   { id: 'rank', deck: 'rank', n: 3, pts: 4, title: 'Rate, acidity or stability: rank it', note: 'then read the reason' },
   { id: 'synth', deck: 'synth', n: 2, pts: 8, title: 'Synthesis: choose each reagent', note: 'multistep' },
   { id: 'reag', deck: 'reagent', n: 4, pts: 2, title: 'Reagents: what does it do?', note: 'self-graded' },
@@ -359,7 +360,7 @@ async function planAfter(c, [exIdx]) {
 function mockPools(c, r) {
   const pools = {};
   for (const sec of BLUEPRINT) pools[sec.id] = c.cards.filter(x => x.deck === sec.deck && inRange(r, x)).map(x => ({
-    id: x.id, group: x.deck === 'mech' ? x.m.id : x.id, pri: x.deck === 'rxn' ? !!x.x.stereo : x.deck === 'mech' ? x.m.steps.length >= 3 : false }));
+    id: x.id, group: x.deck === 'mech' ? x.m.id : x.id, pri: x.deck === 'rxn' ? !!x.x.geometry : x.deck === 'mech' ? x.m.steps.length >= 3 : false }));
   return pools;
 }
 const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters].sort((a, b) => a - b).join(',') + '|' + [...r.mechs].sort().join(',') + '|' + [...r.cats].sort().join(','));
@@ -369,24 +370,30 @@ function mockPage(c, [exIdx]) {
   else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, topics: chosen(c, c.S.plan) });
   const hist = (c.S.practiceHist || []).filter(h => h.mock).slice(-10).reverse();
   return `<h1>Mock exams</h1>
-    <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Form A and form B share no items</b> (and no mechanism), so the second one is a fair retake. Afterwards you get the key, a score per question type, and every missed item comes back in your reviews.</p>
+    <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Forms A and B have different questions.</b> Their lengths and difficulty may vary. Only correct first submissions without help earn independent points. Self-assessed answers have a separate score. You can use hints and view feedback as you go. Ratings schedule reviews. Your exam saves on this device and the timer continues while you are away.</p>
     <form id="mkf" class="card settings">${rangeForm(c, o, 'mk')}
       <fieldset><legend>Form</legend><label><input type="radio" name="mkform" value="A"${o.form !== 'B' ? ' checked' : ''}> Form A</label> <label><input type="radio" name="mkform" value="B"${o.form === 'B' ? ' checked' : ''}> Form B</label></fieldset>
       <label>Time limit <select id="mktime">${[[0, 'None'], [50, '50 minutes'], [75, '75 minutes'], [110, '110 minutes']].map(([v, l]) => `<option value="${v}"${v === o.timed ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-      <div class="row"><button class="pri">Start the mock exam</button><span id="mkmsg" class="muted" aria-live="polite"></span></div></form>
-    <h2>Blueprint</h2><div id="mkbp"></div>
+      <p id="mkTotals" aria-live="polite"></p><div class="row"><button class="pri">Start the mock exam</button><span id="mkmsg" class="muted" aria-live="polite"></span></div></form>
+    <h2>Blueprint</h2><div id="mkbp" role="region" tabindex="0" aria-label="Exam blueprint. Scroll the table horizontally if needed."></div>
     <p class="note">Aromatic classification and MO diagrams aren’t in the blueprint yet, because those drills have no review cards. Warm up with <a href="#/aromatic">Aromatic or not?</a> and the <a href="#/mo">π MO builder</a>.</p>
-    ${hist.length ? `<h2>Your mock exams</h2><table class="ins-tbl"><thead><tr><th>When</th><th>Exam</th><th>Form</th><th>Score</th><th>Weakest type</th></tr></thead><tbody>${hist.map(h => { const w = [...h.mock.rows].sort((a, b) => a.pts / a.max - b.pts / b.max)[0]; return `<tr><td>${c.esc(h.at)}</td><td>${c.esc(h.mock.range)}</td><td>${h.mock.form}</td><td>${h.mock.score} / ${h.mock.max} (${h.mock.pct}%)</td><td>${w ? c.esc(w.title) : ''}</td></tr>`; }).join('')}</tbody></table>` : ''}`;
+    ${hist.length ? `<h2>Your mock exams</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Mock exam history"><table class="ins-tbl"><thead><tr><th>When</th><th>Exam</th><th>Form</th><th>Score</th><th>Weakest type</th></tr></thead><tbody>${hist.map(h => { const w = [...h.mock.rows].sort((a, b) => a.pts / a.max - b.pts / b.max)[0]; return `<tr><td>${c.esc(h.at)}</td><td>${c.esc(h.mock.range)}</td><td>${c.esc(h.mock.form)}</td><td>${h.mock.max ? h.mock.score + ' / ' + h.mock.max + ' (' + h.mock.pct + '%)' : '—'} ${h.version ? 'independent' : 'legacy'}${h.mock.selfMax ? '<br>' + h.mock.selfScore + ' / ' + h.mock.selfMax + ' self' : ''}</td><td>${w ? c.esc(w.title) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
 }
 function mockAfter(c) {
   bindRange('mk');
   const paint = () => {
     const r = rangeOf(c, readRange('mk')), f = formsFor(c, r), cnt = (form, id) => f[form].filter(x => x.sec === id).length;
+    const summary = form => {
+      const pts = written => BLUEPRINT.filter(s => selfSection(s.id) === written).reduce((n,s) => n + cnt(form, s.id) * s.pts, 0);
+      return `Form ${form} · ${f[form].length} items · ${pts(false)} independent + ${pts(true)} self-assessed points`;
+    };
+    $('#mkTotals').textContent = summary(c.app.querySelector('[name=mkform]:checked').value);
     $('#mkbp').innerHTML = `<table class="ins-tbl"><thead><tr><th>Question type</th><th>Points each</th><th>Form A</th><th>Form B</th></tr></thead><tbody>${BLUEPRINT.map(s => `<tr><td>${c.esc(s.title)} <span class="muted ins-small">(${c.esc(s.note)})</span></td><td>${s.pts}</td><td>${cnt('A', s.id)} of ${s.n}</td><td>${cnt('B', s.id)} of ${s.n}</td></tr>`).join('')}</tbody></table>
-      <p class="muted ins-small">Range: ${c.esc(r.label)}. A full form is worth ${blueprintMax()} points; a type with fewer items in range than the blueprint asks for is scored out of what it has.</p>`;
+      <p class="muted ins-small">Range: ${c.esc(r.label)}. A full form is worth ${blueprintMax()} points; the totals below use the available questions.</p>
+      <p>${summary('A')}<br>${summary('B')}</p>`;
   };
   paint();
-  for (const id of ['mkex', 'mkpick']) $('#' + id).addEventListener('change', paint);
+  $('#mkf').addEventListener('change', paint);
   $('#mkf').onsubmit = e => {
     e.preventDefault();
     const o = { ...readRange('mk'), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value) };
@@ -400,10 +407,14 @@ function mockAfter(c) {
 }
 /** The mock exam part of the results page (app.js calls this from its practice results). */
 export function mockResultsHTML(c, pr, first, wrong) {
-  const sc = mockScore(pr.mock.items, first, wrong);
-  pr.mock.score = sc.score; pr.mock.max = sc.max; pr.mock.pct = sc.pct; pr.mock.rows = sc.rows.map(({ id, title, pts, max, missed }) => ({ id, title, pts, max, missed }));
-  return `<h2>Score by question type</h2><p><b>${sc.score} of ${sc.max} points (${sc.pct}%)</b>, form ${pr.mock.form}.</p>
-    <table class="ins-tbl"><thead><tr><th>Question type</th><th>Right</th><th>Missed</th><th>Not reached</th><th>Points</th></tr></thead><tbody>${sc.rows.map(r => `<tr><td>${c.esc(r.title)}</td><td>${r.right}</td><td>${r.missed}</td><td>${r.skipped}</td><td>${r.pts} / ${r.max}</td></tr>`).join('')}</tbody></table>`;
+  const sc = mockScore(pr.mock.items.filter(it => !selfSection(it.sec)), first, wrong);
+  const written = mockScore(pr.mock.items.filter(it => selfSection(it.sec)), first, a => !a.selfRight);
+  Object.assign(pr.mock, { score: sc.score, max: sc.max, pct: sc.pct, selfScore: written.score, selfMax: written.max, rows: sc.rows });
+  return `<h2>Points by question type · form ${c.esc(pr.mock.form)}</h2>
+    ${sc.max ? `<p><strong>${sc.score} of ${sc.max} independent points (${sc.pct}%)</strong></p>` : ''}
+    ${written.max ? `<p>${written.score} of ${written.max} self-assessed points</p>` : ''}
+    <table class="ins-tbl"><thead><tr><th>Type</th><th>Correct</th><th>No credit</th><th>Not reached</th><th>Points</th></tr></thead>
+    <tbody>${[...sc.rows, ...written.rows].map(r => `<tr><td>${c.esc(r.title)}${selfSection(r.id) ? ' (self)' : ''}</td><td>${r.right}</td><td>${r.missed}</td><td>${r.skipped}</td><td>${r.pts} / ${r.max}</td></tr>`).join('')}</tbody></table>`;
 }
 
 export function render(page, c, args) { return page === 'course' ? coursePage(c) : page === 'plan' ? planPage(c, args) : mockPage(c, args); }

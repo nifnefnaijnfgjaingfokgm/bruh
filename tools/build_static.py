@@ -109,7 +109,7 @@ def main():
     (OUT / 'p.css').write_text(CSS, 'utf-8', newline='\n'); (OUT / 'count.js').write_text(COUNT, 'utf-8', newline='\n')
     urls.append('')
     qa = lambda qs, rich: ''.join(f'<li>{rich(q)}<details><summary>Show answer</summary><p>{rich(a)}</p></details></li>' for q, a in qs)
-    inline, _ = make_render(chapters, '../')
+    inline, render_lesson = make_render(chapters, '../')
     to = lambda c: f'<a href="{c["slug"]}.html">{c["number"]}. {E(c["title"])}</a>'
 
     for n, c in chapters.items():
@@ -121,6 +121,12 @@ def main():
         if c['prerequisites']: body += '<p class="muted">Review first if needed: ' + ' · '.join(to(chapters[p]) for p in c['prerequisites']) + '</p>'
         body += f"""<div class="box"><h2>What to learn</h2><ul>{''.join(f'<li>{inline(t)}</li>' for t in c['takeaways'])}</ul></div>
 <p><a class="cta" href="../../#/ch/{n}">Study this topic in Isomentor</a></p>"""
+        # The introduction, overview and practice section already have structured templates.
+        md = (SITE / 'guide' / c['markdown']).read_text('utf-8')
+        for section in re.split(r'(?m)^## ', md)[1:]:
+            title, _, content = section.partition('\n')
+            if title.strip() in ('What to learn', 'Practice'): continue
+            body += '<div class="box">' + render_lesson('## ' + section) + '</div>'
         if ms:
             body += '<div class="box"><h2>Mechanisms</h2>'
             for m in ms:
