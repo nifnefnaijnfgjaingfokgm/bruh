@@ -40,6 +40,13 @@ export async function simulationChecks(browser, base) {
         }
       } else if (section === 'prod') {
         await p.click('#pksk svg');
+        await p.click('[data-t=nitro]');
+        await p.locator('#pksk svg text:text-is("C")').click();
+        const draft = (await read()).draft;
+        assert.equal(draft.graph.atoms.filter(a => a.charge).length,2);
+        await p.reload(); await p.waitForSelector('#simSubmit:enabled');
+        assert.deepEqual((await read()).draft, draft);
+        assert.equal(await p.locator('#pksk .sk-charge').count(), 2);
         if (await p.locator('[name=geometry]').count()) await p.locator('[name=geometry]').first().check();
       } else if (section === 'rank') {
         const n = await p.locator('[data-rk]').count();

@@ -5,13 +5,14 @@ import { onPending, retryPending, hasPending } from './persistence.js';
 import * as Notebook from './notebook.js';
 import { catalog, loadCatalog, missing, missingDecks, requiredMissing, requestFile } from './catalog.js';
 import { matcher, searchKey } from './search.js';
-import { geometryChoices, geometryFeedback, checkProduct } from './product.js';
+import { geometryChoices, geometryFeedback } from './product.js';
+import { examine, judgePrediction, mismatch } from './drawing-check.js';
 import { newAttempt, commitAnswer, independent, expired, restoreAttempt, outcomes, EXAM_KEY } from './attempt.js';
 import { esc, inline, render } from './md.js';
 import * as Log from './log.js';
 Log.init('hydride-seek-log');
 import { S, save, reset, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
-import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
+import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow } from './mech.js';
@@ -941,7 +942,7 @@ pages.review.after = () => {
     prefs.swipe(app.querySelector('main .card, #app > .card'), () => !$('#ans').hidden, rate);
   }
   keyHandler = e => {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !current()) return;
+    if (e.target.closest?.('.sketcher') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !current()) return;
     if (e.target.closest?.('button,summary,a') && (e.key === 'Enter' || e.key === ' ')) return;
     if (prefs.is(e, 'undo') && canUndo()) return doUndo();
     if ($('#ans').hidden) { if (!c.kind && prefs.is(e, 'reveal')) { e.preventDefault(); reveal(); } }
@@ -953,7 +954,6 @@ pages.review.after = () => {
 // The learner types a name; OPSIN reads it and its InChIKey is compared with the target's,
 // so any correct name (systematic or accepted common name) counts.
 let drill = null;
-const pngFor = smiles => `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/PNG?smiles=${encodeURIComponent(smiles)}&image_size=300x300`;
 function pickName(ch) {
   const pool = names.filter(n => !ch || n.ch === ch);
   const score = n => { const r = S.names?.[n.name]; return r ? r.right / (r.tries + 1) : -1; };
@@ -967,7 +967,7 @@ pages.name = ([kind, ch]) => {
   return `<h1>Naming drill</h1>
     <p class="muted">Name the structure. Any correct name counts: an IUPAC name such as <i>propan-2-ol</i> or an accepted common name such as <i>isopropyl alcohol</i>. Include E/Z, cis/trans or R/S when the structure shows it. ${drill.score[1] ? `Score this session: ${drill.score[0]} / ${drill.score[1]}.` : ''}</p>
     <div class="card"><p class="tag">Skill: ${esc(n.skill)} · <a href="#/ch/${n.ch}">topic ${n.ch}</a>${ch ? '' : ' · <a href="#/name/ch/' + n.ch + '">only this topic</a>'}</p>
-    <img id="nimg" src="${pngFor(n.smiles)}" alt="${esc(structAlt(n.smiles, 'the molecule to name'))}" width="240" height="240" style="background:#fff;border-radius:10px;border:1px solid var(--line)">
+    ${molImg(n.smiles, 'the molecule to name', 240)}
     <form id="nf" class="row" style="margin-top:.6rem"><input type="text" id="nin" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button><button type="button" id="ngive">Show answer</button></form>
     <div id="nfb" aria-live="polite" style="margin-top:.6rem"></div></div>
     <p class="note">Checking sends only the name you type to OPSIN (EMBL-EBI); it needs a connection.</p>`;
@@ -975,14 +975,13 @@ pages.name = ([kind, ch]) => {
 pages.name.after = () => {
   const n = drill.n, inp = $('#nin'), fb = $('#nfb');
   inp.focus();
-  $('#nimg').onerror = () => { $('#nimg').replaceWith(Object.assign(document.createElement('p'), { className: 'err', textContent: "The structure picture didn't load. Check your connection." })); };
   const finish = ok => {
     Log.add({ id: 'name:' + n.name, kind: 'name', score: ok });
     S.names ||= {}; const r = S.names[n.name] ||= { right: 0, tries: 0 };
     r.tries++; if (ok) r.right++;
     drill.score[1]++; if (ok) drill.score[0]++;
     drill.done = true; save();
-    fb.innerHTML += `<p>Target name: <b>${esc(n.name)}</b> · <a href="#/mol/${encodeURIComponent(n.name)}">see it in 3D</a></p><button class="pri" id="nnext">Next structure</button> ${flagButton('Name ' + n.name)}`;
+    fb.innerHTML += `<p>Target name: <b>${esc(n.name)}</b> · <a href="#/mol/${encodeURIComponent(n.name)}">see it in 3D</a> · <a href="#/draw/name/${encodeURIComponent(n.name)}">Draw this structure</a></p><button class="pri" id="nnext">Next structure</button> ${flagButton('Name ' + n.name)}`;
     $('#nnext').onclick = () => show(); $('#nnext').focus();
   };
   $('#ngive').onclick = () => { if (!drill.done) { fb.innerHTML = '<p class="no">Shown without a try.</p>'; finish(false); } };
@@ -1012,7 +1011,7 @@ pages.mol = ([q]) => {
     <details id="drawlk"><summary>Or draw a structure to look it up</summary><div id="sk"></div><button class="pri" id="sklook" style="margin-top:.4rem">Look up this drawing</button></details>
     <div class="chips">${EXAMPLES.map(e => `<a href="#/mol/${encodeURIComponent(e)}">${esc(e)}</a>`).join('')}</div>
     <div id="molout" aria-live="polite">${q ? '<p class="muted">Looking up…</p>' : ''}</div>
-    <p class="note">Lookups send only the name you type to PubChem (U.S. National Library of Medicine) and, if PubChem doesn't recognize it, to OPSIN (EMBL-EBI), which reads IUPAC names; structures new to PubChem get their 3D model from the NCI/CADD resolver. Molecules you've looked up are kept on this device, so they open offline later. 3D models are computed conformers: one reasonable shape, not the only one.</p>`;
+    <p class="note">Lookups send the name or structure you request to PubChem (U.S. National Library of Medicine) and, if PubChem doesn't recognize it, to OPSIN (EMBL-EBI), which reads IUPAC names; structures new to PubChem get their 3D model from the NCI/CADD resolver. Molecules you've looked up are kept on this device, so they open offline later. 3D models are computed conformers: one reasonable shape, not the only one.</p>`;
 };
 // "What can I do with this?": what the structure itself says (formula, groups, stated stereocenters), and where on
 // this site each group is taught and drilled. Worked out from the SMILES in this browser (js/groups.js).
@@ -1036,7 +1035,11 @@ pages.mol.after = async ([q]) => {
   $('#molf').onsubmit = e => { e.preventDefault(); const v = $('#molq').value.trim(); if (v) location.hash = '#/mol/' + encodeURIComponent(v); };
   let sk = null;
   $('#drawlk').ontoggle = e => { if (e.target.open && !sk) sk = createSketcher($('#sk')); };
-  $('#sklook').onclick = () => { const smi = sk?.toSmiles(); if (smi) location.hash = '#/mol/' + encodeURIComponent('smiles:' + smi); };
+  $('#sklook').onclick = () => {
+    const info = sk?.inspect();
+    if (info?.smiles) location.hash = '#/mol/' + encodeURIComponent('smiles:' + info.smiles);
+    else if (info) toast(info.message);
+  };
   if (!q) { $('#molq').focus(); return; }
   q = decodeURIComponent(q);
   const out = $('#molout');
@@ -1181,15 +1184,19 @@ pages.about = () => `<h1>About Isomentor</h1>
   <p>Known limits: stereochemistry is not checked in most product problems (each one says so); pKa and bond energies are rounded textbook values; only the major product is accepted unless a problem lists alternatives.</p>
   <h2 id="a11y">Accessibility</h2>
   <p>The aim is that every drill works from a keyboard and with a screen reader, in every theme. What is in place, and checked on every upload where a machine can check it:</p>
-  <ul><li><b>Keyboard.</b> Pages and drills work with Tab and Enter, except drawing in the sketcher (see below). In arrow pushing, Tab to a lone pair or bond and press Enter, then Tab to where the electrons go and press Enter (Escape cancels); each spot is announced by name, and each arrow drawn is read out in words.</li>
+  <ul><li><b>Keyboard.</b> Open Atoms and bonds to edit a structure by keyboard. Choose an atom, add a branch or connect two numbers to close a ring. In arrow pushing, Tab to a lone pair or bond and press Enter, then Tab to where the electrons go and press Enter (Escape cancels); each spot is announced by name, and each arrow drawn is read out in words.</li>
     <li><b>Text alternatives.</b> Every structure picture has a text alternative: its name, its formula in words and its SMILES. Every mechanism has a written transcript in Watch mode.</li>
     <li><b>Contrast.</b> Text, links, buttons and focus outlines are tested against WCAG AA contrast in all seven themes. High contrast is one of the themes.</li>
     <li><b>Motion and color.</b> Animations follow your device’s reduced-motion setting (or the choice under Customize). A color-blind-safe palette for arrows and answers, with dashed wrong arrows, is under Chemistry display.</li>
     <li><b>Feedback.</b> Right-or-wrong messages are announced to screen readers.</li></ul>
-  <p>Known gaps: drawing a structure in the sketcher needs a mouse, pen or finger (the naming drill and lookups by name work without one); the 3D model can be turned only with a pointer, though its 2D picture and properties are text; structure pictures come from PubChem. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
+  <p>Known gaps: turning the 3D model and repositioning a drawn atom use a pointer. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
   <p>If something looks wrong, use a <b>Flag a mistake</b> link. Flags stay in this browser until you send them: copy them, or open a GitHub issue with them filled in (you see it before anything is sent, and need a GitHub account).</p>
   <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
     <div class="row"><button id="copyflags">Copy flags</button>${S.flags.length > 1 ? `<a class="btn" href="${esc(issueLink(S.flags))}" target="_blank" rel="noopener">Report all on GitHub</a>` : ''}<button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
+  <h2>Offline study</h2>
+  <p>Use Save the site for offline use below before going offline. Keep this tab open until the download finishes.</p>
+  <ul><li><b>Works with the download</b> · lessons, mock exams, spectrum puzzles and the local structure toolkit, including drawing checks and diagrams for products, isomers and synthesis routes.</li>
+  <li><b>Needs a connection</b> · parsing a typed name in the naming drill, new molecule searches and new 3D models. Opening a molecule lookup sends its name or structure to the lookup services. Grading a drawing stays on this device.</li></ul>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Moving to another device: export here, then import there.</p>
   <div class="row"><button id="export">Export progress</button><button id="pickBackup">Import progress</button><input type="file" id="import" accept="application/json" hidden>
@@ -1244,8 +1251,7 @@ pages.about.after = ([part]) => {
 };
 
 // ---- drawing drill ----
-// A name is shown; the learner draws it. The drawing's SMILES gets an InChIKey from PubChem (or NCI),
-// and its first block (the connectivity) is compared with the target's.
+// A named target is assessed locally by connectivity, like a prediction without an E/Z field.
 let drawQ = null;
 function pickDraw(ch) {
   const pool = names.filter(n => !ch || n.ch === ch);
@@ -1253,28 +1259,30 @@ function pickDraw(ch) {
   return pool.map(n => [score(n) + Math.random() * 0.6, n]).sort((a, b) => a[0] - b[0])[0][1];
 }
 async function checkDrawing(sk, target) {
-  const smi = sk.toSmiles();
-  if (!smi) return { msg: '<p class="no">Draw something first.</p>' };
-  let key;
-  try { key = await smilesKey(smi); } catch { return { msg: '<p class="err">Couldn\'t reach PubChem or NCI to check. Try again when you\'re online.</p>' }; }
-  if (!key) return { msg: '<p class="no">That drawing isn\'t a valid structure (check atoms with too many bonds).</p>', smi };
-  if (key.slice(0, 14) === target.key.slice(0, 14)) return { ok: true, msg: `<p class="ok">✓ Correct${/^(\(|cis|trans)/.test(target.name) ? ' (stereochemistry isn\'t checked in drawings)' : ''}.</p>`, smi };
-  return { msg: `<p class="no">That's a different structure. <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`, smi };
+  const result = await examine(sk);
+  if (result.status !== 'valid') return { msg: `<p class="no">${esc(result.message)}</p>` };
+  const { key, smiles:smi, rd } = result;
+  if (key.slice(0,14) === target.key.slice(0,14)) return { ok:true, smi, msg:'<p class="ok">✓ Correct connectivity.</p>' };
+  return { smi, msg: `<p class="no">${esc(mismatch(rd, smi, [target.smiles]))} <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>` };
 }
 pages.draw = ([kind, ch]) => {
+  const target = kind === 'name' ? names.find(n => n.name === decodeURIComponent(ch)) : null;
+  if (kind === 'name' && !target) return notFound();
   ch = kind === 'ch' ? Number(ch) : 0;
-  if (!drawQ || drawQ.ch !== ch || drawQ.done) drawQ = { ch, n: pickDraw(ch), done: false, tries: 0, score: drawQ?.ch === ch ? drawQ.score : [0, 0] };
+  if (kind === 'ch' && !names.some(n => n.ch === ch)) return notFound();
+  if (!drawQ || drawQ.ch !== ch || drawQ.done || drawQ.target !== target) drawQ = { ch, target, n: target || pickDraw(ch), done: false, tries: 0, score: drawQ?.ch === ch ? drawQ.score : [0, 0] };
   const n = drawQ.n;
   return `<h1>Drawing drill</h1>
-    <p class="muted">Draw the skeletal structure for the name. ${drawQ.score[1] ? `Score this session: ${drawQ.score[0]} / ${drawQ.score[1]}.` : ''}</p>
+    <p class="muted">Draw the skeletal structure for the name. This drill checks atom connectivity only. It does not score stereochemistry. ${drawQ.score[1] ? `Score this session: ${drawQ.score[0]} / ${drawQ.score[1]}.` : ''}</p>
     <div class="card"><p class="tag">Skill: ${esc(n.skill)} · <a href="#/ch/${n.ch}">topic ${n.ch}</a></p>
     <p class="q" style="font-size:1.4rem"><b>${esc(n.name)}</b></p>
     <div id="sk"></div>
     <div class="row" style="margin-top:.5rem"><button class="pri" id="dcheck">Check drawing</button><button id="dgive">Show answer</button></div>
     <div id="dfb" aria-live="polite" style="margin-top:.5rem"></div></div>
-    <p class="note">Checking sends only your drawing, as a SMILES string, to PubChem (and NCI/CADD if PubChem doesn't know it).</p>`;
+    <p class="note">Drawing checks run on this device with RDKit.</p>`;
 };
 pages.draw.after = () => {
+  if (!$('#dfb')) return;
   const n = drawQ.n, fb = $('#dfb');
   const sk = createSketcher($('#sk'));
   const finish = ok => {
@@ -1282,15 +1290,19 @@ pages.draw.after = () => {
     S.draws ||= {}; const r = S.draws[n.name] ||= { right: 0, tries: 0 };
     r.tries++; if (ok) r.right++;
     drawQ.score[1]++; if (ok) drawQ.score[0]++; drawQ.done = true; save();
-    fb.innerHTML += `<p>Answer:</p><img src="${pngFor(n.smiles)}" alt="${esc(structAlt(n.smiles, n.name))}" width="200" height="200" style="background:#fff;border-radius:10px">
+    fb.innerHTML += `<p>Answer:</p>${molImg(n.smiles, n.name, 200)}
       <div class="row"><button class="pri" id="dnext">Next name</button><a class="btn" href="#/mol/${encodeURIComponent(n.name)}">See it in 3D</a>${flagButton('Draw ' + n.name)}</div>`;
-    $('#dnext').onclick = () => show();
+    $('#dnext').onclick = () => { if (drawQ.target) location.hash = '#/draw'; else show(); };
   };
   $('#dgive').onclick = () => { if (!drawQ.done) finish(false); };
   $('#dcheck').onclick = async () => {
     if (drawQ.done) return;
     fb.innerHTML = '<p class="muted">Checking…</p>';
+    const button = $('#dcheck');
+    button.disabled = true;
     const r = await checkDrawing(sk, n);
+    button.disabled = false;
+    if (!button.isConnected || drawQ.done) return;
     fb.innerHTML = r.msg;
     if (r.smi) drawQ.tries++;
     if (r.ok) finish(drawQ.tries === 1); else if (drawQ.tries >= 3) finish(false);
@@ -1389,7 +1401,7 @@ function dailyPage() {
   const dots = `<div class="daily-dots">${[0, 1, 2, 3, 4].map(k => `<i class="${k < daily.res.length ? (daily.res[k] ? 'ok' : 'no') : ''}"></i>`).join('')}</div>`;
   let body;
   if (i < 3) body = mcq(daily.qs[i]);
-  else if (i === 3) body = `<p>Name this structure:</p><img src="${pngFor(daily.name.smiles)}" alt="${esc(structAlt(daily.name.smiles, 'the molecule to name'))}" width="220" height="220" style="background:#fff;border-radius:10px">
+  else if (i === 3) body = `<p>Name this structure:</p>${molImg(daily.name.smiles, 'the molecule to name', 220)}
     <form id="dnf" class="row" style="margin-top:.5rem"><input type="text" id="dnin" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button></form>`;
   else body = `<p>Draw <b>${esc(daily.draw.name)}</b>:</p><div id="sk"></div><button class="pri" id="dcheck" style="margin-top:.5rem">Check drawing</button>`;
   return `<h1>Daily challenge</h1><p class="muted">Question ${i + 1} of 5 · ${date}</p>${dots}<div class="card">${body}<div id="dfb" aria-live="polite" style="margin-top:.5rem"></div></div>`;
@@ -1402,7 +1414,7 @@ function dailyAfter() {
     daily.res.push(ok); daily.i++;
     fb.innerHTML += `<button class="pri" id="dnext">${daily.i < 5 ? 'Next' : 'See score'}</button>`;
     if (daily.i === 5) { S.daily ||= {}; S.daily[daily.date] = { score: daily.res.filter(Boolean).length, res: daily.res }; save(); }
-    $('#dnext').onclick = () => show(); $('#dnext').focus();
+    $('#dnext').onclick = () => { if (drawQ.target) location.hash = '#/draw'; else show(); }; $('#dnext').focus();
   };
   if (daily.i < 3) return bindMcq(daily.qs[daily.i], ok => { fb.innerHTML = ok ? '<p class="ok">✓ Right</p>' : '<p class="no">Not this one.</p>'; step(ok); });
   if (daily.i === 3) {
@@ -1424,10 +1436,14 @@ function dailyAfter() {
   $('#dcheck').onclick = async () => {
     if (fb.querySelector('#dnext')) return;
     fb.innerHTML = '<p class="muted">Checking…</p>';
+    const button = $('#dcheck');
+    button.disabled = true;
     const r = await checkDrawing(sk, daily.draw);
+    button.disabled = false;
+    if (!button.isConnected || fb.querySelector('#dnext')) return;
     if (!r.smi) { fb.innerHTML = r.msg; return; }
     tries++;
-    if (r.ok || tries >= 2) { fb.innerHTML = r.ok ? r.msg : `<p class="no">Not quite. The answer:</p><img src="${pngFor(daily.draw.smiles)}" alt="${esc(structAlt(daily.draw.smiles, daily.draw.name))}" width="180" height="180" style="background:#fff;border-radius:10px">`; step(!!r.ok); }
+    if (r.ok || tries >= 2) { fb.innerHTML = r.ok ? r.msg : `<p class="no">Not quite. The answer:</p>${molImg(daily.draw.smiles, daily.draw.name, 180)}`; step(!!r.ok); }
     else fb.innerHTML = r.msg + '<p class="muted">One more try.</p>';
   };
 }
@@ -1498,7 +1514,7 @@ function isoPage() {
       <div class="grid">${fun.isomers.map(([f, n, lv]) => { const r = S.iso?.[f]; return `<button class="tile" data-f="${f}"><b>${sub(f)}</b><small>${n} isomers · ${lv}${r ? ` · best ${r.best}/${n}${r.all ? ' ✓' : ''}` : ''}</small></button>`; }).join('')}</div>`;
   }
   return `<h1>🔍 Isomer Hunt: ${sub(iso.f)}</h1><p>Found <b>${iso.found.length}</b> of ${iso.n}. ${iso.found.length === iso.n ? '🎉 All of them!' : ''}</p>
-    <div class="isofound">${iso.found.map(x => `<a href="#/mol/${encodeURIComponent('smiles:' + x.smi)}" target="_blank"><img src="${pngFor(x.smi)}" alt="${esc(structAlt(x.smi, 'an isomer you found'))}" width="96" height="96"></a>`).join('')}${Array(iso.n - iso.found.length).fill('<span class="isoslot">?</span>').join('')}</div>
+    <div class="isofound">${iso.found.map(x => `<a href="#/mol/${encodeURIComponent('smiles:' + x.smi)}" target="_blank">${molImg(x.smi, 'an isomer you found', 96)}</a>`).join('')}${Array(iso.n - iso.found.length).fill('<span class="isoslot">?</span>').join('')}</div>
     ${iso.found.length < iso.n ? `<div class="card"><div id="sk"></div><div class="row" style="margin-top:.5rem"><button class="pri" id="icheck">Check this isomer</button><span id="iform" class="tag"></span></div><div id="ifb" aria-live="polite"></div></div>` : ''}
     <div class="row"><button id="iquit">${iso.found.length === iso.n ? 'Pick another formula' : 'Give up and pick another'}</button></div>`;
 }
@@ -1511,12 +1527,13 @@ function isoAfter() {
   sk = createSketcher($('#sk'), () => { const f = sk?.formula?.(); const el = $('#iform'); if (el) el.textContent = f ? 'Your drawing: ' + sub(f) : ''; });
   $('#icheck').onclick = async () => {
     const f = sk.formula();
-    if (!f) { fb.innerHTML = '<p class="no">Draw one connected structure, with no atom over its usual number of bonds.</p>'; return; }
+    if (!f) { fb.textContent = sk.inspect().message || 'Check the formal charges. This game expects a neutral structure.'; return; }
     if (f !== iso.f) { fb.innerHTML = `<p class="no">That's ${sub(f)}, not ${sub(iso.f)}. Count your carbons and hydrogens.</p>`; return; }
     fb.innerHTML = '<p class="muted">Checking…</p>';
-    const smi = sk.toSmiles(); let key;
-    try { key = await smilesKey(smi); } catch { fb.innerHTML = '<p class="err">Couldn\'t reach PubChem or NCI. Try again online.</p>'; return; }
-    if (!key) { fb.innerHTML = '<p class="no">That structure couldn\'t be read.</p>'; return; }
+    const result = await examine(sk);
+    if (!fb.isConnected) return;
+    if (result.status !== 'valid') { fb.textContent = result.message; return; }
+    const { smiles:smi, key } = result;
     const k = key.slice(0, 14);
     if (iso.found.some(x => x.k === k)) { fb.innerHTML = '<p class="no">You already found that one. It may just be drawn differently.</p>'; return; }
     iso.found.push({ k, smi });
@@ -2210,15 +2227,16 @@ customElements.define('mol-figure', class extends HTMLElement {
 });
 const molImg = (smi, alt, size = 180) => `<mol-figure data-smiles="${esc(smi)}" data-size="${size}" style="width:${size}px">${esc(structAlt(smi, alt))}</mol-figure>`;
 function predictHTML(x) {
-  return `<p class="crumbs">${esc(x.type)}${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p>
+  return `<dialog class="pk-dialog" aria-label="Expanded drawing area"></dialog>
+    <div class="pk-task"><div class="pk-heading"><p class="crumbs">${esc(x.type)}${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p><button type="button" id="pkexpand" aria-haspopup="dialog">Expand editor</button></div>
     <div class="rxnrow"><figure>${molImg(x.start, x.sname)}<figcaption>${esc(x.sname)}</figcaption></figure>
       <div class="rxnarrow"><span>${esc(x.reagents)}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
       <figure class="qmark" id="pkprod"><span>?</span><figcaption>major product</figcaption></figure></div>
     <p class="q">${esc(x.prompt || 'Draw the major organic product.')}</p>
-    <p class="note">${x.geometry ? 'Two checks · draw the connectivity, then select the geometry.' : 'Checks connectivity only. The drawing does not assess stereochemistry.'}</p>
+    <p class="note">${x.geometry ? 'Two checks · draw the connectivity, then select the geometry.' : 'Connectivity only · no stereochemistry score.'}</p>
     <div id="pksk"></div>${x.geometry ? geometryChoices() : ''}
     <div class="row" id="pkctl"><button class="pri" id="pkcheck">Check drawing</button><button id="pkhint">Hint</button><button id="pkshow" class="ghost">Show answer</button></div><div id="pkhints"></div>
-    <div id="pkfb" aria-live="polite"></div>`;
+    <div id="pkfb" aria-live="polite" tabindex="-1"></div></div>`;
 }
 // done(suggestedGrade, why): first try right → Good, right after a miss → Hard, shown or three misses → Again.
 function predictHints(x) {
@@ -2235,6 +2253,26 @@ function mountPredict(x, done, work) {
   const draft = work?.draft || {}, fb = $('#pkfb'), controls = $('#pkctl'), check = $('#pkcheck');
   let { misses = 0, hints = 0 } = draft, over = false;
   const sk = createSketcher($('#pksk'), graph => { draft.graph = graph; work?.save(); }, draft.graph);
+  // Move the same live controls into a native modal. This preserves the draft
+  // and undo stack, and keeps keyboard focus inside until Escape or collapse.
+  const panel = $('.pk-task'), dialog = $('.pk-dialog'), expand = $('#pkexpand');
+  const collapse = () => {
+    if (dialog.open) dialog.close();
+    dialog.after(panel);
+    expand.textContent = 'Expand editor';
+    expand.setAttribute('aria-haspopup', 'dialog');
+    expand.focus({ preventScroll:true });
+  };
+  dialog.oncancel = e => { e.preventDefault(); collapse(); };
+  expand.onclick = () => {
+    if (dialog.open) return collapse();
+    dialog.append(panel);
+    expand.removeAttribute('aria-haspopup');
+    expand.textContent = 'Collapse editor';
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  const feedback = () => fb.scrollIntoView({ block:'nearest' });
   const radios = app.querySelectorAll('[name=geometry]');
   for (const r of radios) {
     r.checked = r.value === draft.geometry;
@@ -2248,9 +2286,12 @@ function mountPredict(x, done, work) {
     if (over || hints >= ladder.length) return;
     $('#pkhints').insertAdjacentHTML('beforeend', `<p class="muted">💡 ${ladder[hints++]}</p>`);
     draft.hints = hints; work?.record('assisted'); work?.save();
+    $('#pkhints').scrollIntoView({ block:'nearest' });
     if (hints >= ladder.length) $('#pkhint').disabled = true;
   };
   const finish = (ok, msg) => {
+    if (dialog.open) collapse();
+    expand.hidden = true;
     over = true; controls.hidden = true;
     for (const r of radios) r.disabled = true;
     $('#pksk').inert = true;
@@ -2258,14 +2299,13 @@ function mountPredict(x, done, work) {
     $('#pkprod').outerHTML = `<figure>${molImg(product, x.geometry ? x.geometry + '-3-hexene' : 'Product')}<figcaption>${x.geometry ? x.geometry + '-3-hexene' : 'product'}</figcaption></figure>`;
     const wn = NOTES.predict[x.id];
     fb.innerHTML = `${msg}${x.geometry ? geometryFeedback(x.geometry) : ''}<p>${esc(x.why)}</p>${wn ? `<p><b>Why not something else?</b> ${esc(wn)}</p>` : ''}${x.stereo ? `<p class="note">${esc(x.stereo)}</p>` : ''}`;
+    feedback();
     const helped = misses || hints;
     done(ok ? (helped ? 2 : 3) : 1, ok ? (misses ? 'Right after a miss, so Hard is suggested.' : hints ? 'Right with a hint, so Hard is suggested.' : 'Right on the first try, so Good is suggested.') : 'Not this time, so Again is suggested: it comes back soon.');
   };
   $('#pkshow').onclick = () => { if (!over) { work?.record('revealed'); finish(false, '<p class="muted">Here is the major product.</p>'); } };
   $('#pkcheck').onclick = async () => {
     if (over) return;
-    const smi = sk.toSmiles();
-    if (!smi) { fb.innerHTML = '<p class="no">Draw something first.</p>'; return; }
     const geometry = draft.geometry;
     if (x.geometry && !geometry) {
       fb.innerHTML = '<p class="no">Choose E or Z before submitting.</p>';
@@ -2273,22 +2313,14 @@ function mountPredict(x, done, work) {
     }
     check.disabled = true;
     fb.innerHTML = '<p class="muted">Checking on this device…</p>';
-    let k;
-    try {
-      const sp = await import('./spec.js');
-      k = sp.inchiKey(await sp.loadRDKit(), smi);
-    } catch {
-      if (fb.isConnected && !over) fb.innerHTML = '<p class="err">The structure checker could not load. Try again when connected. No attempt was counted.</p>';
-      return;
-    } finally { check.disabled = false; }
+    const checked = await examine(sk);
+    check.disabled = false;
     if (over || !controls.isConnected) return;
-    if (smi !== sk.toSmiles() || geometry !== draft.geometry) { fb.textContent = 'Your answer changed. Check the new drawing.'; return; }
-    if (!k) { fb.innerHTML = '<p class="no">Invalid structure. Check the number of bonds on each atom.</p>'; return; }
-    const { hit, correct } = checkProduct(x, k, geometry);
-    work?.record(correct ? 'right' : 'miss', [smi, geometry].filter(Boolean).join(' · '),
-      correct ? '' : hit >= 0 ? `Connectivity matched. The required configuration is ${x.geometry}.`
-      : k.slice(0, 14) === x.startKey ? 'You submitted the starting material. Identify the bond that changes.'
-      : 'The atom connections differ from the expected product. Compare the reactive sites.');
+    if (geometry !== draft.geometry) { fb.textContent = 'Your choice changed. Submit again.'; return; }
+    if (checked.status !== 'valid') { fb.textContent = checked.message; feedback(); return; }
+    const { smiles:smi } = checked;
+    const { hit, correct, note } = judgePrediction(x, checked, geometry);
+    work?.record(correct ? 'right' : 'miss', [smi, geometry].filter(Boolean).join(' · '), note);
     if (hit >= 0 && !correct) {
       misses++; draft.misses = misses; work?.save();
       return finish(false, '<p class="no">Connectivity correct. The alkene geometry is reversed.</p>');
@@ -2296,9 +2328,9 @@ function mountPredict(x, done, work) {
     if (hit === 0) return finish(true, '<p class="ok">✓ That\'s the major product.</p>');
     if (hit > 0) return finish(true, '<p class="ok">✓ That\'s one of the products. The page shows the other one.</p>');
     draft.misses = ++misses; work?.save();
-    if (k.slice(0, 14) === x.startKey) fb.innerHTML = '<p class="no">That is the starting material. What do the reagents change?</p>';
-    else fb.innerHTML = `<p class="no">Not the major product${misses < 3 ? '. Try again' : ''}. <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`;
+    fb.innerHTML = `<p class="no">${esc(note)} ${misses < 3 ? 'Edit your drawing and try again.' : ''} <a href="#/mol/${encodeURIComponent('smiles:' + smi)}" target="_blank">See what you drew</a></p>`;
     if (misses >= 3) finish(false, fb.innerHTML);
+    else feedback();
   };
 }
 function synthHTML(x) {
@@ -2532,7 +2564,7 @@ const CHECKS = {
   Retrosynthesis: 'Machine-checked: every intermediate in the key has an InChIKey, every starting material meets the constraint, every route ends at the target and uses only the cards on offer. Your drawings are compared by InChIKey; a route not in our key is never marked wrong. The routes were written for this site and have not been reviewed by a chemist.',
   Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
   Name: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
-  Draw: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
+  Draw: 'RDKit checks connectivity locally. Drawing the correct connectivity does not demonstrate stereochemical accuracy.',
   Energy: 'Machine-checked: every answer is computed from the diagram itself (highest peak, valleys, lower barrier, lower product). The energies are illustrative.',
   Aromatic: 'Partly machine-checked: every ring written in aromatic notation is marked aromatic. The rest, and the reasons, were written for this site and have not been reviewed by a chemist.',
   Reagent: 'Partly machine-checked: every reagent has one of a fixed list of roles and its usual conditions, and wrong choices never repeat the right answer. The roles and descriptions were written for this site and have not been reviewed by a chemist.',

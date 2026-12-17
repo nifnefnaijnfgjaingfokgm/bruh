@@ -40,7 +40,7 @@ export const SITE_CHECKS = {
     const nb = await page.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-notebook'))?.entries?.length);
     if (nb !== 1) bad.push('notebook: stored entries ' + nb);
     await go('#/notebook'); if (!/1,3-dibromobenzene/.test(await text('#app'))) bad.push('notebook: the list does not show the entry');
-    // Open retrosynthesis: choose a start, then show the key (drawings can't be checked offline).
+    // Open retrosynthesis: choose a start, then show the key (submissions are exercised in editor.mjs).
     await go('#/retro/ro_hexanone3');
     if (!await click('data-start', 'C#CCC')) bad.push('retro: no start button'); await page.waitForTimeout(400);
     if (!await page.$('#rtcard')) bad.push('retro: no card list after choosing a start');

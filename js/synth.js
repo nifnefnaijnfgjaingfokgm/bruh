@@ -10,7 +10,7 @@ import { requestFile } from './catalog.js';
 import { S, save } from './store.js';
 import * as Log from './log.js';
 import { createSketcher } from './sketch.js';
-import { smilesKey } from './mol.js';
+import { examine } from './drawing-check.js';
 
 let D = null;
 export const load = async () => D ||= await requestFile('data/synth.json');
@@ -243,7 +243,7 @@ export async function renderRetro([id], ctx) {
   const { esc, hySays, molImg } = ctx;
   if (!id) return `<h1>🧩 Open retrosynthesis</h1>${hySays('Here is a target and a rule about what you may start from. Pick a starting material, then add one transformation card at a time and draw what it makes.', 'happy', 64)}
     <div class="grid">${D.retro.map(p => `<a class="tile${S.retro?.[p.id] ? ' done' : ''}" href="#/retro/${p.id}"><b>${esc(p.tname)}</b><small>${esc(p.constraint)}${S.retro?.[p.id] ? ' · solved in our key' : ''}</small></a>`).join('')}</div>
-    <p class="note">How this is checked: each intermediate you draw is compared by InChIKey with the routes in our key (several routes can be accepted). A route that isn't in our key is not marked wrong; you can flag it for a look. Checking a drawing sends only its SMILES string to PubChem (or NCI).</p>`;
+    <p class="note">How this is checked: each intermediate you draw is compared by InChIKey with the routes in our key (several routes can be accepted). A route that isn't in our key is not marked wrong; you can flag it for a look. RDKit checks drawings on this device.</p>`;
   const p = D.retro.find(r => r.id === id); if (!p) return null;
   if (rt?.p !== p) rt = { p, start: null, path: [], over: false, showKey: false };
   const cur = rt.path.length ? rt.path.at(-1) : null;
@@ -264,6 +264,7 @@ export async function renderRetro([id], ctx) {
 }
 
 export function afterRetro([id], ctx) {
+  const { esc } = ctx;
   if (!id || !rt || rt.p.id !== id) return;
   const p = rt.p, rerender = () => ctx.show();
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { rt.start = b.dataset.start; rt.msg = ''; rerender(); });
@@ -277,11 +278,14 @@ export function afterRetro([id], ctx) {
   $('#rtcheck').onclick = async () => {
     const card = $('#rtcard').value;
     if (!card) { fb.innerHTML = '<p class="no">Choose a transformation card first.</p>'; return; }
-    const smi = sk.toSmiles(); if (!smi) { fb.innerHTML = '<p class="no">Draw what the card makes first.</p>'; return; }
-    fb.innerHTML = '<p class="muted">Checking…</p>';
-    let k; try { k = await smilesKey(smi); } catch { fb.innerHTML = '<p class="err">Couldn\'t reach PubChem or NCI to check. You can still compare with our routes.</p>'; return; }
-    if (!k) { fb.innerHTML = '<p class="no">That drawing isn\'t a valid structure. Check for atoms with too many bonds.</p>'; return; }
-    k = k.slice(0, 14);
+    const button = $('#rtcheck'); button.disabled = true;
+    fb.textContent = 'Checking on this device…';
+    const answer = await examine(sk);
+    button.disabled = false;
+    if (!host.isConnected) return;
+    if (card !== $('#rtcard').value) { fb.textContent = 'Your card changed. Check again.'; return; }
+    if (answer.status !== 'valid') { fb.textContent = answer.message; return; }
+    const k = answer.key.slice(0,14), smi = answer.smiles;
     const here = rt.path.length ? rt.path.at(-1).key : p.starts.find(s => s.smi === rt.start)?.key;
     if (k === here) { fb.innerHTML = '<p class="no">That is what you already have. What does the card change?</p>'; return; }
     const j = judgeStep(p, rt.start, rt.path, card, k);

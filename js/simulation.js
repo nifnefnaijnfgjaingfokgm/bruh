@@ -4,7 +4,8 @@ import { esc } from './md.js';
 import { createMech, describeArrow, arrowKey } from './mech.js';
 import { explainArrow } from './why.js';
 import { createSketcher } from './sketch.js';
-import { checkProduct, geometryChoices } from './product.js';
+import { geometryChoices } from './product.js';
+import { examine, judgePrediction } from './drawing-check.js';
 import { rankingNote } from './answer-key.js';
 
 export function simulationHTML(c, scope, remaining, { molImg, rich }) {
@@ -116,15 +117,13 @@ export async function mountSimulation(c, { draft, save, submit, shuffle, notes }
       r.onchange = () => { draft.geometry = r.value; save(); };
     }
     collect = async () => {
-      const smi = sk.toSmiles(), geometry = draft.geometry;
-      if (!smi || (c.x.geometry && !geometry)) return { error: 'Complete the drawing and any required geometry choice.' };
-      const sp = await import('./spec.js');
-      const key = sp.inchiKey(await sp.loadRDKit(), smi);
-      if (!key) return { error: 'The structure could not be read. Check your drawing.' };
-      if (smi !== sk.toSmiles() || geometry !== draft.geometry) return { error: 'Your answer changed. Submit again.' };
-      const { correct, hit } = checkProduct(c.x, key, geometry);
-      return { result: correct ? 'right' : 'miss', given: [smi, geometry].filter(Boolean).join(' · '),
-        note: correct ? '' : hit >= 0 ? 'Connectivity matched. Check the alkene geometry.' : 'Compare the atom connections with the expected product.' };
+      const geometry = draft.geometry;
+      if (c.x.geometry && !geometry) return { error: 'Choose the geometry before submitting.' };
+      const response = await examine(sk);
+      if (response.status !== 'valid') return { error: response.message };
+      if (geometry !== draft.geometry) return { error: 'Your answer changed. Submit again.' };
+      const { correct, note } = judgePrediction(c.x, response, geometry);
+      return { result: correct ? 'right' : 'miss', given: [response.smiles, geometry].filter(Boolean).join(' · '), note };
     };
   } else if (c.kind === 'synth') {
     const mod = await import('./synth.js'), data = await mod.load();

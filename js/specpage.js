@@ -295,8 +295,9 @@ function countAfter(site, mode) {
   if (mode === 'draw') {
     const sk = site.createSketcher(app.querySelector('#sk'));
     app.querySelector('#cdo').onclick = () => {
-      const smi = sk.toSmiles(), out = app.querySelector('#cout');
-      if (!smi) { out.innerHTML = '<p class="no">Draw something first.</p>'; return; }
+      const info = sk.inspect(), out = app.querySelector('#cout');
+      if (!info.smiles || info.net) { out.textContent = info.message || 'This counting model expects a neutral molecule.'; return; }
+      const smi = info.smiles;
       const gr = SP.readMol(RD, smi);
       if (!gr) { out.innerHTML = '<p class="no">That drawing isn\'t a valid structure.</p>'; return; }
       const c = SP.signalCount(gr), sig = SP.protonNMR(gr), carb = SP.carbonNMR(gr), colors = {}, notes = {};
@@ -490,8 +491,9 @@ export async function mountPuzzle(site, host, m, done, { log = true } = {}) {
   };
   host.querySelector('#sidcheck').onclick = () => {
     if (st.over) return;
-    const smi = sk.toSmiles();
-    if (!smi) { fb.innerHTML = '<p class="no">Draw a structure first.</p>'; return; }
+    const info = sk.inspect();
+    if (!info.smiles || info.net) { fb.textContent = info.message || 'Check the net charge. This puzzle expects a neutral structure.'; return; }
+    const smi = info.smiles;
     const key = SP.flatKey(RD, smi), dr = key && SP.readMol(RD, smi);
     if (!key || !dr) { fb.innerHTML = '<p class="no">That drawing isn\'t a valid structure (check for atoms with too many bonds).</p>'; return; }
     st.tries++;
