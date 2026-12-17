@@ -1,20 +1,24 @@
-// Arrow-pushing trainer. Each step shows atoms, bonds and lone pairs. The learner drags from an
-// electron source (a lone pair or a bond) to a target (an atom, or a bond), and each drag draws a
+import { mechanismView } from './mech-view.js';
+import { arrowInput } from './arrow-input.js';
+// Arrow-pushing trainer. Each step shows atoms, bonds and lone pairs. Select or drag from an
+// electron source (a lone pair or a bond) to a target (an atom, or a bond), and each pair draws a
 // curved arrow. Check compares the drawn arrows with the step's answer.
 // Sources: "lp:ID" or "b:ID1-ID2". Targets: "ID" (atom) or "b:ID1-ID2" (bond). Bond keys are sorted.
 const NS = 'http://www.w3.org/2000/svg';
 const bkey = (a, b) => 'b:' + [a, b].sort().join('-');
-const norm = s => s.startsWith('b:') ? bkey(...s.slice(2).split('-')) : s;
-export const arrowKey = ([f, t]) => norm(f) + '>' + norm(t);
+export const normalizePlace = s => s.startsWith('b:') ? bkey(...s.slice(2).split('-')) : s;
+export const arrowKey = ([f, t]) => normalizePlace(f) + '>' + normalizePlace(t);
 
 // Watch mode passes shown (how many of the answer's arrows to draw) and animate (draw the last one in).
 export function createMech(host, step, { onSolved = () => {}, initial = [], onEdit = null, interactive = true, shown = null, animate = false, label = '' } = {}) {
+  interactive = interactive && step.arrows.length > 0;
   const W = step.w || 520, H = step.h || 240;
   const atoms = Object.fromEntries(step.atoms.map(a => [a.id, a]));
   const bonds = step.bonds.map(([a, b, o = 1, style]) => ({ a, b, o, style, k: bkey(a, b) }));
   const answerSets = [step.arrows, ...(step.alts || [])], answers = answerSets.map(set => new Set(set.map(arrowKey)));
   const validPlace = k => typeof k === 'string' && (Object.hasOwn(atoms, k.replace(/^lp:/, '')) || bonds.some(b => b.k === k));
-  let drawn = initial.filter(a => Array.isArray(a) && a.length === 2 && a.every(validPlace)), marks = null, solved = !step.arrows.length;
+  const valid = initial.filter(a => Array.isArray(a) && a.length === 2 && a.every(validPlace));
+  let drawn = [...new Map(valid.map(a=>[arrowKey(a),a])).values()], marks = null, solved = !step.arrows.length;
   const cx = step.atoms.reduce((s, a) => s + a.x, 0) / step.atoms.length, cy = step.atoms.reduce((s, a) => s + a.y, 0) / step.atoms.length;
   const labeled = a => a.t !== '';
   // Labels like "OH", "OCH₃" or "HO" carry lone pairs on one letter: line that letter up with the atom's position.
@@ -71,18 +75,21 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
   // Keyboard: Tab to an electron source (a lone pair or a bond) and press Enter, then Tab to the target (an atom or a
   // bond) and press Enter. Escape cancels. Each place is announced by name; a live region says what was drawn.
   let kSel = null, kFocus = null;
-  const nameOf = id => { const a = atoms[id]; const t = (a.t || 'C').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)); return `${t}, atom ${step.atoms.indexOf(a) + 1}`; };
-  const placeName = (k, kind) => kind === 'lp' ? `lone pair on ${nameOf(k.slice(3))}` : kind === 'bond' ? (([p, q]) => `bond between ${nameOf(p)} and ${nameOf(q)}`)(k.slice(2).split('-')) : nameOf(k);
+  const nameOf = id => { const a = atoms[id]; const t = (a.t || 'C').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)); return `${t}${a.c ? ' ('+a.c+')' : ''}, atom ${step.atoms.indexOf(a) + 1}`; };
+  const placeName = (k, kind = k.startsWith('lp:') ? 'lp' : k.startsWith('b:') ? 'bond' : 'atom') => kind === 'lp' ? `lone pair on ${nameOf(k.slice(3))}` : kind === 'bond' ? (([p, q]) => `${['','single','double','triple'][bonds.find(b=>b.k===k)?.o] || ''} bond between ${nameOf(p)} and ${nameOf(q)}`)(k.slice(2).split('-')) : nameOf(k);
   const kb = (k, kind) => {
-    const can = solved ? false : kSel ? kind !== 'lp' && k !== kSel : kind !== 'atom';
+    const can = solved ? false : kSel ? kind !== 'lp' && k !== kSel && kSel !== 'lp:'+k : kind !== 'atom';
     return can ? ` tabindex="0" role="button" data-k="${k}" aria-label="${kSel ? 'Arrow to the ' : 'Start an arrow at the '}${placeName(k, kind)}"` : '';
   };
-  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="${interactive ? 'group' : 'img'}" aria-label="${label || (interactive ? 'Mechanism step: drag from lone pairs or bonds to draw arrows' : 'Mechanism step')}"></svg>`;
+  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="${interactive ? 'group' : 'img'}" aria-label="${label || (interactive ? 'Mechanism step. Choose a lone pair or bond, then an atom or bond.' : 'Mechanism step')}"></svg>`;
   const svg = host.querySelector('svg');
-  const say = interactive ? Object.assign(document.createElement('p'), { className: 'sr-only' }) : null;
-  if (say) { say.setAttribute('aria-live', 'polite'); host.append(say); }
+  const viewer = mechanismView(host, svg, step);
+  let input = null, lastEdit = null;
   function draw(preview) {
-    if (!preview && onEdit) onEdit(drawn.map(a => [...a]));
+    if (!preview && onEdit && lastEdit !== JSON.stringify(drawn)) {
+      lastEdit = JSON.stringify(drawn);
+      onEdit(drawn.map(a => [...a]));
+    }
     let h = '', hA = '', hB = '', hL = '';
     for (const b of bonds) {
       const A = atoms[b.a], B = atoms[b.b];
@@ -117,73 +124,54 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
     if (preview) h += curve(preview.f, preview.p, 'preview');
     if (kSel) { const p = pointOf(kSel); h += `<circle cx="${p.x}" cy="${p.y}" r="13" class="hintring ksel"/>`; }
     svg.innerHTML = h;
+    if (!preview) viewer.fit();
+    if (!preview) input?.sync(drawn, marks);
     if (kFocus) { svg.querySelector(`[data-k="${kFocus}"]`)?.focus(); kFocus = null; }
+  }
+  if (interactive) {
+    input = arrowInput(svg, {
+      atoms:step.atoms, bonds, lpPos, describe:placeName,
+      locked:() => solved, selection:() => kSel,
+      select:f => { kSel = f; }, redraw:draw,
+      connect(f,t,keyboard) {
+        if (solved) return '';
+        const duplicate = drawn.some(d => arrowKey(d) === arrowKey([f,t]));
+        if (!duplicate) { drawn.push([f,t]); marks = null; }
+        kSel = null; kFocus = keyboard ? f : null;
+        draw();
+        return duplicate ? 'That arrow is already drawn.' : `Added arrow ${drawn.length}. ${placeName(f)} → ${placeName(t)}.`;
+      },
+      remove(i) { if (!solved) { kSel = null; drawn.splice(i,1); marks = null; draw(); } }
+    });
   }
   draw();
 
-  if (interactive) {
-    const pt = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-    let drag = null;
-    const targetAt = p => {
-      let best = null, bd = 18;
-      for (const a of step.atoms) { const d = Math.hypot(a.x - p.x, a.y - p.y); if (d < Math.max(bd, labelR(a)) && d < (best?.d ?? 99)) best = { id: a.id, d }; }
-      if (best) return best.id;
-      for (const b of bonds) {
-        const A = atoms[b.a], B = atoms[b.b], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy)));
-        if (Math.hypot(A.x + t * dx - p.x, A.y + t * dy - p.y) < 10) return b.k;
-      }
-      return null;
-    };
-    svg.addEventListener('pointerdown', e => {
-      if (solved) return;
-      // Starting on an atom that has a lone pair means that lone pair (easier to hit with a finger).
-      const on = e.target.closest?.('[data-tgt]')?.dataset.tgt;
-      const src = e.target.closest?.('[data-src]')?.dataset.src || (atoms[on]?.lp ? 'lp:' + on : null);
-      if (!src) {
-        // Tapping an arrow you drew removes it.
-        const g = e.target.closest?.('.arrow.user,.arrow.bad,.arrow.good');
-        if (g) { const i = [...svg.querySelectorAll('.arrow')].indexOf(g); if (i >= 0 && i < drawn.length) { drawn.splice(i, 1); marks = null; draw(); } }
-        return;
-      }
-      e.preventDefault(); svg.setPointerCapture(e.pointerId); drag = { f: src };
-    });
-    svg.addEventListener('keydown', e => {
-      const k = e.target.closest?.('[data-k]')?.dataset.k;
-      if (e.key === 'Escape' && kSel) { e.preventDefault(); e.stopPropagation(); kFocus = kSel; kSel = null; draw(); say.textContent = 'Arrow canceled.'; return; }
-      if (!k || (e.key !== 'Enter' && e.key !== ' ')) return;
-      e.preventDefault(); e.stopPropagation();
-      if (!kSel) { kSel = k; kFocus = null; draw(); say.textContent = `Arrow starts at the ${placeName(k, k.startsWith('lp:') ? 'lp' : 'bond')}. Now Tab to where the electrons go and press Enter; Escape cancels.`; svg.querySelector('[data-k]')?.focus(); return; }
-      const f = kSel, done = !drawn.some(d => arrowKey(d) === arrowKey([f, k])) && !(f.startsWith('lp:') && k === f.slice(3));
-      if (done) { drawn.push([f, k]); marks = null; }
-      kSel = null; kFocus = f; draw();
-      say.textContent = done ? `${drawn.length} arrow${drawn.length > 1 ? 's' : ''} drawn: ${describeArrow(step, [f, k])}` : 'That arrow is already drawn.';
-    });
-    svg.addEventListener('pointermove', e => { if (drag) draw({ f: drag.f, p: pt(e) }); });
-    svg.addEventListener('pointerup', e => {
-      if (!drag) return;
-      const f = drag.f; drag = null;
-      const t = targetAt(pt(e));
-      if (t && t !== f && !(f.startsWith('lp:') && t === f.slice(3)) && !drawn.some(d => arrowKey(d) === arrowKey([f, t]))) { drawn.push([f, t]); marks = null; }
-      draw();
-    });
-  }
-
   return {
     check() {
+      kSel = null;
       const got = drawn.map(arrowKey);
       // Grade against whichever accepted answer set matches best.
       let best = answers[0], bs = -1;
-      for (const a of answers) { const sc = got.filter(k => a.has(k)).length - got.filter(k => !a.has(k)).length; if (sc > bs) { bs = sc; best = a; } }
+      for (const a of answers) {
+        // A shorter accepted alternative may be a subset of the worked solution.
+        // Prefer an exact set before breaking partial-score ties by author order.
+        if (got.length === a.size && a.size === new Set(got).size && got.every(k => a.has(k))) { best = a; break; }
+        const sc = got.filter(k => a.has(k)).length - got.filter(k => !a.has(k)).length;
+        if (sc > bs) { bs = sc; best = a; }
+      }
       marks = got.map(k => best.has(k));
       const right = marks.filter(Boolean).length, wrong = marks.length - right, missing = best.size - right;
+      const finished = !wrong && !missing && !solved;
+      if (finished) solved = true;
       draw();
-      if (!wrong && !missing) { solved = true; onSolved(); }
+      if (finished) onSolved();
       // items: each drawn arrow and whether it is right; missAt: the first answer arrow not drawn yet (-1 if none).
       const missAt = answerSets[answers.indexOf(best)].findIndex(a => !got.includes(arrowKey(a)));
       return { right, wrong, missing, total: best.size, items: drawn.map((arrow, i) => ({ arrow: [...arrow], ok: marks[i] })), missAt };
     },
     hint() {
       const got = new Set(drawn.map(arrowKey));
+      if (answers.some(set => set.size===got.size && [...set].every(k=>got.has(k)))) return null;
       const miss = step.arrows.find(a => !got.has(arrowKey(a)));
       if (!miss) return null;
       const p = pointOf(miss[0]);
@@ -192,9 +180,9 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
       svg.append(ring);
       return miss[0].startsWith('lp:') ? 'a lone pair' : 'a bond';
     },
-    reveal() { drawn = step.arrows.map(a => [...a]); marks = drawn.map(() => true); solved = true; draw(); },
-    clear() { drawn = []; marks = null; draw(); },
-    undo() { drawn.pop(); marks = null; draw(); },
+    reveal() { kSel = null; drawn = step.arrows.map(a => [...a]); marks = drawn.map(() => true); solved = true; draw(); },
+    clear() { if (solved) return; kSel = null; drawn = []; marks = null; draw(); input?.announce('Arrows cleared.'); },
+    undo() { if (solved) return; kSel = null; drawn.pop(); marks = null; draw(); input?.announce(`${drawn.length} arrows remain.`); },
   };
 }
 

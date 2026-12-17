@@ -86,7 +86,22 @@ export async function spatialChecks(browser, base) {
     await p.uncheck('#wstop');
     await p.clock.runFor(20000);
     assert.match(await p.innerText('#wplay'),/Replay/);
+    await p.selectOption('#wjump','1');
+    await p.click('#wpredict');
+    await p.selectOption('#wsource','lp:O');
+    await p.click('#wtry');
+    assert.match(await p.innerText('#wprompt'),/Correct/);
+    await p.click('#wreplay');
+    await p.clock.runFor(8000);
+    assert.match(await p.innerText('#wcap'),/What this step made/);
+    assert.equal(await p.inputValue('#wjump'),'1');
+    await p.click('.mtrans summary');
+    await p.click('#wtrans [data-step="2"][data-arrow="2"]');
+    assert.match(await p.innerText('#wcap'),/Arrow 2/);
+    assert.equal(await p.inputValue('#wjump'),'2');
+    assert.equal(await p.locator('#mech .arrow.shown').count(),2);
+    await fits();
     assert.deepEqual(errors, []);
-    console.log('ok    static arrow advance, background pause, step pause, continuous playback and replay');
+    console.log('ok    static arrow advance, background pause, step pause, continuous playback, step replay, prediction and transcript jump');
   } finally { await ctx.close(); }
 }

@@ -15,7 +15,7 @@ import { S, save, reset, cardId, grade, undo, canUndo, clearUndo, preview, isDue
 import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
-import { createMech, describeArrow } from './mech.js';
+import { createMech, describeArrow, normalizePlace } from './mech.js';
 import { explainCheck } from './why.js';
 import * as Path from './path.js'; import * as Mix from './mix.js';
 import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
@@ -738,6 +738,10 @@ pages.review = ([kind, arg, origin]) => {
     <p class="note">${pr ? 'Use Show answer to compare with the key.' : prefs.keyHint()}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
 // The working part of a problem card, shared by reviews, topic paths and mixed practice.
+function arrowCount(step) {
+  const sizes = [...new Set([step.arrows,...(step.alts || [])].map(a=>a.length))].sort((a,b)=>a-b);
+  return sizes.join(' or ') + (sizes.at(-1) === 1 ? ' arrow' : ' arrows');
+}
 function cardBody(c) {
   if (c.kind === 'rxn') return predictHTML(c.x);
   if (c.kind === 'rank') return `<p class="crumbs">${esc(c.set.cat)}</p><p class="q">${esc(c.set.q)}</p>
@@ -748,7 +752,7 @@ function cardBody(c) {
   if (c.kind !== 'mech') return '<div id="cmp"></div>';
   const st = c.m.steps[c.i], n = c.m.steps.filter(s => s.arrows.length).length;
   return `<p class="crumbs">${esc(c.m.title)}${n > 1 ? ` · step ${c.i + 1} of ${n}` : ''}</p>
-      <p class="mnote">${esc(st.note)} <span class="tag">${st.arrows.length} arrow${st.arrows.length > 1 ? 's' : ''}</span></p>
+      <p class="mnote">${esc(st.note)} <span class="tag">${arrowCount(st)}</span></p>
       <div id="mech"></div>
       <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`;
@@ -1673,7 +1677,9 @@ function watchHTML(m) {
     <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Show me an example</button></div></div>`;
   const speeds = [0.5, 0.75, 1, 1.5, 2];
   return `<div class="steps" id="wsteps"></div>
-    <div class="card mechcard"><p class="mcap${mw.big ? ' big' : ''}" id="wcap" aria-live="polite"></p><div id="mech"></div>
+    <div class="card mechcard"><label class="watch-jump">Jump to step
+        <select id="wjump">${m.steps.map((s,i) => `<option value="${i}">${i+1}. ${esc(s.note.replace(/^Step \d+ of \d+:\s*/i,''))}</option>`).join('')}</select></label>
+      <p class="mcap${mw.big ? ' big' : ''}" id="wcap" tabindex="-1" aria-live="polite"></p><div id="mech"></div>
       <div id="wchange" class="step-change"></div>
       <div class="mplay" role="group" aria-label="Playback">
         <button id="wprevs" title="Previous step" aria-label="Previous step">⏮</button><button id="wprev" title="Back one (←)" aria-label="Back one">◀</button>
@@ -1683,9 +1689,17 @@ function watchHTML(m) {
         <label><input type="checkbox" id="wbig"${mw.big ? ' checked' : ''}> Larger captions</label>
         <label><input type="checkbox" id="wstop"${mw.stepPause ? ' checked' : ''}> Pause after each step</label></div>
       <div class="row">
+        <button id="wreplay">Replay this step</button><button id="wpredict">Predict next</button>
         <button id="wgroup">Show arrows together</button><button id="wstart">Before step</button><button id="wresult">After step</button>
       </div>
-      <details class="mtrans"><summary>Every arrow, in words</summary><div id="wtrans"></div></details>
+      <div id="wquestion" hidden>
+        <label>Which electron source participates in this step?<select id="wsource"></select></label>
+        <button id="wtry">Check source</button><p role="status" id="wprompt"></p>
+      </div>
+      <details class="mtrans"><summary>Every arrow, in words</summary><div id="wtrans">
+        ${m.steps.map((s,k) => `<p><button class="link" data-step="${k}">Step ${k+1}</button> ${esc(s.arrows.length ? s.note : m.summary)}</p>
+          ${s.arrows.length ? `<ol>${s.arrows.map((_,j) => `<li><button data-step="${k}" data-arrow="${j+1}">${esc(arrowSay(s,j))}</button></li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('')}
+      </div></details>
       <div class="row">${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}<a class="btn" href="#/mech/${m.id}">Try it yourself</a>${flagButton('Mechanism ' + m.id + ' (watch)')}</div></div>`;
 }
 let wTimer = null;
@@ -1693,6 +1707,7 @@ function watchAfter(m) {
   clearTimeout(wTimer);
   const any = $('#wanyway'); if (any) { any.onclick = () => { mw.anyway = true; show(); }; return; }
   const total = m.steps.length;
+  let replaying = false;
   const paint = (animate, group = false) => {
     const st = m.steps[mw.i], n = st.arrows.length;
     const shown = !n ? 0 : Math.min(mw.a, n);
@@ -1710,10 +1725,17 @@ function watchAfter(m) {
     $('#wgroup').textContent = n > 1 ? 'Show arrows together' : 'Show arrow';
     $('#wsteps').innerHTML = m.steps.map((_, k) => `<span class="${k < mw.i ? 'done' : k === mw.i ? 'on' : ''}"></span>`).join('');
     $('#wplay').textContent = mw.playing ? '⏸ Pause' : atEnd() ? '↺ Replay' : atStop() ? '▶ Continue' : '▶ Play';
-    $('#wtrans').innerHTML = m.steps.map((s, k) => `<p><b>Step ${k + 1}.</b> ${s.arrows.length ? '' : esc(m.summary)}</p>${s.arrows.length ? `<ol>${s.arrows.map((_, j) => `<li class="${k === mw.i && j === mw.a - 1 ? 'on' : ''}">${esc(arrowSay(s, j))}</li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('');
+    $('#wjump').value = String(mw.i);
+    $('#wreplay').hidden = $('#wpredict').hidden = !n;
+    $('#wquestion').hidden = true;
+    for (const button of $('#wtrans').querySelectorAll('[data-step]')) {
+      const active = +button.dataset.step === mw.i && +(button.dataset.arrow || 0) === mw.a;
+      if (active) button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+    }
   };
   const atEnd = () => mw.i === total - 1 && mw.a >= watchPhases(m.steps[mw.i]) - 1;
-  const atStop = () => mw.stepPause && mw.a === watchPhases(m.steps[mw.i])-1;
+  const atStop = () => (mw.stepPause || replaying) && mw.a === watchPhases(m.steps[mw.i])-1;
   const forward = () => { if (mw.a < watchPhases(m.steps[mw.i]) - 1) mw.a++; else if (mw.i < total - 1) { mw.i++; mw.a = 0; } else return false; return true; };
   const back = () => { if (mw.a > 0) mw.a--; else if (mw.i > 0) { mw.i--; mw.a = watchPhases(m.steps[mw.i]) - 1; } };
   // How long each phase stays up before playback moves on.
@@ -1725,7 +1747,7 @@ function watchAfter(m) {
     paint(true);
     if (mw.playing) wTimer = setTimeout(tick, dwell());
   };
-  const stop = () => { mw.playing = false; clearTimeout(wTimer); };
+  const stop = () => { mw.playing = replaying = false; clearTimeout(wTimer); };
   const play = () => {
     if (mw.playing) { stop(); paint(false); return; }
     if (atEnd()) { mw.i = 0; mw.a = 0; }
@@ -1733,6 +1755,43 @@ function watchAfter(m) {
     mw.playing = !atEnd();
     paint(false);
     if (mw.playing) wTimer = setTimeout(tick, dwell());
+  };
+  const jump = (step,arrow=0) => {
+    stop(); mw.i = step; mw.a = arrow;
+    paint(false);
+    $('#wcap').focus();
+    $('#wcap').scrollIntoView({block:'center'});
+  };
+  $('#wjump').onchange = e => { stop(); mw.i = +e.target.value; mw.a = 0; paint(false); };
+  $('#wtrans').onclick = e => {
+    const b = e.target.closest('[data-step]');
+    if (b) jump(+b.dataset.step, +(b.dataset.arrow||0));
+  };
+  $('#wreplay').onclick = () => { jump(mw.i); replaying = true; play(); };
+  $('#wpredict').onclick = () => {
+    const s = m.steps[mw.i];
+    const i = mw.a >= s.arrows.length && m.steps[mw.i+1]?.arrows.length ? mw.i+1 : mw.i;
+    stop(); mw.i = i; mw.a = 0; paint(false);
+    const st = m.steps[i], source = $('#wsource');
+    const name = id => {
+      const k = st.atoms.findIndex(a => a.id === id);
+      return (st.atoms[k].t || 'C') + ' (' + (k+1) + ')';
+    };
+    const choices = new Map();
+    st.atoms.filter(a=>a.lp).forEach(a=>choices.set('lp:'+a.id,'Lone pair on '+name(a.id)));
+    st.bonds.forEach(([a,b])=>choices.set('b:'+a+'-'+b, 'Bond '+name(a)+' to '+name(b)));
+    source.replaceChildren(new Option('Choose a source',''));
+    for (const [key,label] of choices) source.add(new Option(label,key));
+    $('#wquestion').hidden = false;
+    $('#wprompt').textContent = 'Step '+(i+1)+' · '+st.note;
+    source.focus();
+    $('#wtry').onclick = () => {
+      const uses = f => normalizePlace(f) === normalizePlace(source.value);
+      const offered = [st.arrows,...(st.alts||[])].flat().find(([f])=>uses(f));
+      $('#wprompt').textContent = !source.value ? 'Pick a lone pair or a bond first.' : offered
+        ? 'Correct. '+describeArrow(st,offered)+' Use Replay this step to see the whole change.'
+        : 'That pair stays in place in the worked step. Which electrons can form a new bond or leave a breaking one?';
+    };
   };
   $('#wplay').onclick = play;
   $('#wstop').onchange = e => { mw.stepPause = e.target.checked; if (!mw.playing) paint(false); };
@@ -1772,10 +1831,10 @@ pages.mech = ([id, mode]) => {
     const kinds = [...new Set(MECHS.map(m => m.kind))];
     const done = MECHS.filter(m => mechDone(m.id)).length;
     return `<h1>⤵ Arrow pushing</h1>
-      ${hySays('Electrons flow from where they are (a lone pair or a bond) to where they are wanted (an atom or between two atoms). Drag them!', 'wow', 64)}
+      ${hySays('Electrons flow from where they are (a lone pair or a bond) to where they are wanted (an atom or between two atoms). Tap a source and then a destination, or drag between them.', 'wow', 64)}
       <div class="card howto"><b>How it works</b><ol>
-        <li>Press on a <b>lone pair</b> (the pairs of dots) or on the middle of a <b>bond</b>, and drag.</li>
-        <li>Let go on an <b>atom</b> to make a new bond or put the pair on that atom, or on a <b>bond</b> to turn it into a double bond.</li>
+        <li>Tap a <b>lone pair</b> (a pair of dots) or the middle of a <b>bond</b>. The source gets a ring. Use Cancel to start over.</li>
+        <li>Tap an <b>atom</b> or a <b>bond</b> where the electrons go. For crowded diagrams, open Choose by name to select both ends.</li>
         <li>Draw every arrow for the step, then press <b>Check</b>. Tap an arrow to delete it.</li></ol>
         <p class="muted">${done} of ${MECHS.length} mechanisms finished. Steps you try are also saved as review cards, under Practice.</p>
         ${deckDue('mech')}</div>
@@ -1788,9 +1847,9 @@ pages.mech = ([id, mode]) => {
   const nArrows = st.arrows.length;
   return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>${mechTabs(m, 'try')}${NOTES.mech[m.id] ? `<p class="muted ins-small"><b>Conditions:</b> ${esc(NOTES.mech[m.id].conditions)}</p>` : ''}
     <div class="steps">${m.steps.map((_, k) => `<span class="${k < mcur.i ? 'done' : k === mcur.i ? 'on' : ''}"></span>`).join('')}</div>
-    <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${nArrows} arrow${nArrows > 1 ? 's' : ''}</span>` : ''}</p>
+    <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${arrowCount(st)}</span>` : ''}</p>
       <div id="mech"></div>
-      ${nArrows ? `<div class="row"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`
       : `<p class="ok">🎉 ${esc(m.summary)}</p>${NOTES.mech[m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[m.id].whynot)}</p>` : ''}${hySays(mcur.revealed ? 'Try it again without peeking. Arrows stick better the second time.' : 'Nice pushing. Every mechanism is just these same few moves in a new order.', mcur.revealed ? 'happy' : 'wow', 56)}
          <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech/${m.id}/watch">▶ Watch it</a><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
@@ -1805,6 +1864,7 @@ pages.mech.after = async ([id, mode]) => {
   const tally = { help: false };
   const sim = createMech($('#mech'), st, {
     onSolved: () => {
+      $('#mctl').hidden = true;
       if (st.arrows.length) { Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: !tally.help }); scheduleFirst(mechCardId(m.id, mcur.i), tally.help ? 2 : 3); }
       fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
       $('#mnext').onclick = advance; $('#mnext').focus();
@@ -1829,6 +1889,7 @@ pages.mech.after = async ([id, mode]) => {
   $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
   $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
   $('#mshow').onclick = () => {
+    $('#mctl').hidden = true;
     mcur.revealed = true; sim.reveal(); Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: 0 }); scheduleFirst(mechCardId(m.id, mcur.i), 1);
     fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
     $('#mnext').onclick = advance;

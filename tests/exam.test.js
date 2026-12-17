@@ -1,4 +1,4 @@
-import { test, eq, ok } from './t.js';
+import { test, eq, ok, load } from './t.js';
 import { sectionPreview } from '../js/course.js';
 import { arrowResult } from '../js/simulation.js';
 import { rankingNote, keepReport } from '../js/answer-key.js';
@@ -36,4 +36,10 @@ test('answer key: limit saved first answers to three reports and explain the fir
   const set = { items: [['A'],['B'],['C']] };
   ok(rankingNote(set,[0,2,1]).includes('position 2'));
   eq(rankingNote(set,[0,1,2]), '');
+});
+
+test('bromonium formation needs the second carbon–bromine bond in either complete drawing', async () => {
+  const step = (await load('../data/mechanisms.json')).find(m => m.id === 'br2').steps[0];
+  ok(!arrowResult(step, [['b:C1-C2','B1'],['b:B1-B2','B2']]));
+  for (const t of ['C1','C2']) ok(arrowResult(step, [['b:C1-C2','B1'],['lp:B1',t],['b:B1-B2','B2']]));
 });

@@ -21,7 +21,7 @@ main{max-width:860px;margin:0 auto;padding:1.4rem 1.2rem 3rem;outline:none}
 .foot{text-align:center;font-size:.85rem;padding:1rem;border-top:1px solid var(--line)}
 .muted{color:var(--muted)}
 h1,h2,h3{font-family:var(--head);line-height:1.25}
-h1{font-size:1.7rem;margin:.2rem 0 .6rem}
+h1{overflow-wrap:anywhere;font-size:1.7rem;margin:.2rem 0 .6rem}
 h2{font-size:1.25rem;margin:1.6rem 0 .5rem}
 .pill{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:var(--acc2);color:#000;font-size:.75rem;text-align:center;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:.8rem 0}
@@ -433,7 +433,7 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
   .brand{font-size:min(1.25rem,7.8vw);gap:min(.5rem,2vw)}
   .toast{bottom:calc(4.4rem + env(safe-area-inset-bottom))}
   .top nav{position:fixed;inset:auto 0 0;z-index:6;gap:0;padding:0 0 env(safe-area-inset-bottom);overflow:visible;-webkit-mask-image:none;mask-image:none;background:var(--card);border-top:1px solid var(--line)}
-  .top nav a{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .25rem;min-height:3.3rem;padding:.2rem 0;font-size:.85rem;border-top:3px solid transparent}
+  .top nav a{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .25rem;min-height:3.3rem;padding:.2rem 0;font-size:min(.85rem,4.9vw);border-top:3px solid transparent}
   .top nav a.on{border-bottom:0;border-top-color:var(--acc2);font-weight:600}
 }
 
@@ -642,3 +642,37 @@ html:has(.pk-dialog[open]){overflow:hidden}
   #app .chair-lesson{padding:.65rem}
   #chair-tasks button{flex-grow:1;padding-inline:.4rem}
 }
+
+/* Taps coexist with vertical scrolling. Drawing by touch-drag is opt-in. */
+svg.mech[role=group]:not(.touch-drag){touch-action:pan-y pinch-zoom}
+svg.mech[role=img]{touch-action:auto}
+svg.mech .hintring{pointer-events:none}
+svg.mech .ksel{stroke:var(--acc);stroke-width:4;fill:color-mix(in srgb,var(--acc) 10%,transparent)}
+.electron-controls{font-size:.91rem;margin-bottom:.6rem;overflow-wrap:anywhere}
+.electron-state{display:flex;align-items:center;gap:.45rem;min-height:2.4rem}
+.electron-state span{flex:1}
+.electron-state button,.electron-controls li button{font-size:.9rem;padding:.35rem .5rem}
+.electron-controls details{min-width:0;padding:.45rem .65rem;margin:.3rem 0}
+.electron-controls summary{color:var(--acc)}
+.electron-controls ol{padding-left:1.4rem;margin:.4rem 0 0}
+.electron-controls li{margin:.4rem 0}
+.electron-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem;margin:.4rem 0}
+.electron-fields label{min-width:0}
+.electron-fields select{display:block;width:100%;min-width:0;font-size:max(1rem,16px)}
+.electron-drag{display:block;padding:.35rem 0}
+@media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){.electron-drag{display:none}}
+@media(prefers-reduced-motion:reduce){svg.mech .hintring{animation:none}}
+.mech-view,.mech-view span{display:flex;justify-content:center;flex-wrap:wrap;gap:.35rem}
+.mech-view button{padding:.28rem .5rem;min-width:2.2rem;min-height:2.2rem;font-size:.92rem}
+.mech-view{margin-bottom:.35rem}
+.mech-view button:focus-visible,.electron-controls :focus-visible{scroll-margin-block:5rem}
+.watch-jump,#wquestion label{display:block;font-weight:600}
+.watch-jump select,#wsource{display:block;max-width:100%;width:100%;font-weight:400;margin:.2rem 0 .6rem}
+#wtrans button[data-arrow]{text-align:left;padding:.4rem .55rem;max-width:100%;overflow-wrap:anywhere}
+#wtrans [aria-current=step]{border-color:var(--acc);font-weight:650}
+#wtrans li{margin-block:.3rem}
+#wtrans ol{padding-left:.75rem}
+.mechcard :is(#wcap,#wsource,button,select){scroll-margin-block:5rem}
+#wquestion{border-left:3px solid var(--acc);margin-top:.8rem;padding:.5rem .8rem;background:var(--bg)}
+.mechcard :is(.mplay,.row) button{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:500px){#app .mechcard{padding:.65rem} .mechcard details{padding-inline:.6rem}}

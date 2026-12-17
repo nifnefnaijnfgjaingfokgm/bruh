@@ -114,12 +114,12 @@ mech('hbr', 'Adding HBr to propene', 8, 'Addition', [
 
 # 6 Br2 addition
 mech('br2', 'Adding Br₂ to ethene', 8, 'Addition', [
-  step('Step 1 of 2: the π bond meets Br₂.',
+  step('Step 1 of 2: the π bond meets Br₂. Show all the electron pairs that form the bridged bromonium ion.',
     [A('C1', 'H₂C', 195, 160), A('C2', 'CH₂', 295, 160), A('B1', 'Br', 245, 92, 3), A('B2', 'Br', 245, 28, 3)],
     [('C1', 'C2', 2), ('B1', 'B2')],
     [('b:C1-C2', 'B1'), ('lp:B1', 'C1'), ('b:B1-B2', 'B2')],
     'The π bond attacks one bromine as the Br–Br bond breaks, and that bromine uses a lone pair to bridge to the other carbon: a three-membered bromonium ion.',
-    alts=[[('b:C1-C2', 'B1'), ('b:B1-B2', 'B2')], [('b:C1-C2', 'B1'), ('lp:B1', 'C2'), ('b:B1-B2', 'B2')]]),
+    alts=[[('b:C1-C2', 'B1'), ('lp:B1', 'C2'), ('b:B1-B2', 'B2')]]),
   step('Step 2 of 2: bromide opens the bromonium ion.',
     [A('C1', 'H₂C', 195, 140), A('C2', 'CH₂', 295, 140), A('B1', 'Br', 245, 75, 2, '+'), A('B2', 'Br', 120, 210, 4, '-')],
     [('C1', 'C2'), ('C1', 'B1'), ('C2', 'B1')],

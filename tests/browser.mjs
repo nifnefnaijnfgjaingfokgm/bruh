@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { arrowChecks } from './arrows.mjs';
 import { spatialChecks } from './spatial.mjs';
 import { editorChecks } from './editor.mjs';
 import { simulationChecks } from './simulation.mjs';
@@ -32,6 +33,7 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   const browser = await chromium.launch();
+  await arrowChecks(browser, BASE);
   await spatialChecks(browser, BASE);
   await editorChecks(browser, BASE);
   await simulationChecks(browser, BASE);

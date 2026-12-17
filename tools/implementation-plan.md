@@ -2,9 +2,14 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**31 implemented · 13 partial · 69 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**44 implemented · 14 partial · 55 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+- **Topic 4.** Rotate butane links a numbered Newman projection to a relative energy curve. Compare the two staggered forms on still diagrams, make a prediction and try a different viewing axis. The curve interpolates between six textbook positions. Flip a chair follows numbered carbons and methyl groups across a ring flip, then tests cis and trans substitution.
+- **Arrow pushing.** Tap a source and a destination, drag, or choose both by name. Check the ordered arrow list, cancel a selection or remove an individual arrow. Fit, zoom or pan a crowded diagram. The bromination exercise requires both carbon–bromine bonds in the bridged ion. Both complete three-arrow representations are accepted. Watch mode supports transcript jumps, single-step replay and predicting the electron source. It pauses when hidden and defaults to pausing between steps.
+- **Structure editor.** The palette supports formal charges and a nitro group. The keyboard editor can add atoms, close rings, change bonds and arrange the drawing. Text import checks SMILES and rejects unsupported features. Undo and redo cover placement, moving and clearing. Expansion preserves the draft. The local checker distinguishes invalid input, an unavailable toolkit, a changed draft and a valid wrong answer.
+- **Scope.** Browser tests exercise 230 accepted prediction structures (216 primary and 14 alternatives), 48 named drawing targets, 25 spectrum puzzles and 22 retrosynthesis steps. Separate tests cover 159 accepted arrow sets across 145 interactive steps. These checks establish that a learner can enter the supplied answers. Independent chemistry review and real assistive-technology testing remain open.
 
 - **Study data and recovery.** Startup resources can fail separately. Reopen the plain guide when the index is unavailable. Retry a failed section without downloading the whole catalog. A failed study, log or notebook write leaves an exportable copy in the tab. Keep it open until saving succeeds or you export.
 - **Restore.** About → Import progress previews changes. Versioned files and compatible older exports replace the entire study profile, including history and notebook. Absent records are removed. The browser keeps one previous copy. A second replacement overwrites that copy. Reset clears it. Finish or discard a running exam before restoring. Display preferences stay on the device.
@@ -37,11 +42,16 @@ Use `python3 -I tools/study_pack.py --date YYYY-MM-DD` with the publication date
 
 1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
 2. Address L04 and L05 with conflicting tabs and interrupted offline updates. Check snapshot recovery on a physical device. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
-3. Complete the supported-structure audit B04 and M03. Test nitro products through the actual editor. Obtain chemistry review of the content and answer keys.
-4. Pilot D04, D06 and G09 together. Compare two conformers, link the torsion angle and energy, then ask a fresh question after a delay. Use the same task in a static, keyboard-accessible form.
+3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
+4. Pilot D04 with the new spatial tasks. Add delayed examples and compare independent performance. Add an introductory proton-transfer walkthrough for D08.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
 
 ## Reference material
+
+- [OpenStax on formal charges](https://openstax.org/books/organic-chemistry/pages/2-3-formal-charges)
+- [OpenStax on butane conformations](https://openstax.org/books/organic-chemistry/pages/3-7-conformations-of-other-alkanes)
+- [OpenStax on disubstituted chairs](https://openstax.org/books/organic-chemistry/pages/4-8-conformations-of-disubstituted-cyclohexanes)
+- [OpenStax on alkene halogenation](https://openstax.org/books/organic-chemistry/pages/8-2-halogenation-of-alkenes-addition-of-x2)
 
 - [OpenStax on reducing alkynes](https://openstax.org/books/organic-chemistry/pages/9-5-reduction-of-alkynes)
 - [OpenStax on anomers](https://openstax.org/books/organic-chemistry/pages/25-5-cyclic-structures-of-monosaccharides-anomers)
@@ -94,7 +104,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **B03 · P0 · Correct the sugar rule at its source** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L123)
   - Name the former carbonyl carbon. Contrast C1 of glucose with C2 of fructose and specify what group each opens to.
   - Verify — A glucose and fructose pair asks for the carbon before and after ring closure. Each explanation agrees with the general rule.
-- [ ] **B04 · P1 · Test nitro-group representation** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L133)
+- [x] **B04 · P1 · Test nitro-group representation** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L133)
   - Offer a nitro template and formal charge tools. Round-trip each representation through the actual checker before calling an item answerable.
   - Verify — Draw all eight targets through the UI. Confirm the accepted structure and charge model. There is no assumption that every resolver fails today.
 - [x] **B05 · P1 · State which fragment earns credit** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1891)
@@ -165,7 +175,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **D05 · P1 · Show mixed-practice coverage honestly** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L76)
   - Show availability when a topic is marked read. Route unsupported topics to a targeted set, then build patterns for 2, 4, 5, 6 and 15.
   - Verify — A student who marks only Topic 5 as read sees appropriate practice or an explicit alternative instead of a silent topic mismatch.
-- [ ] **D06 · P1 · Teach spatial ideas with spatial tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
+- [x] **D06 · P1 · Teach spatial ideas with spatial tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Add a butane rotation task and a two-chair mapping with numbered atoms. Prompt for a prediction before revealing the comparison.
   - Verify — A new viewing axis and a substituted chair test transfer. The student explains what changed and what stayed fixed.
 - [ ] **D07 · P1 · Make stereochemical reasoning observable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
@@ -244,7 +254,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Preserve atom positions where meaningful. Show a change list with formed, broken and charge changes. Allow before/after toggling without motion.
   - Verify — The SN2 card identifies O–C formed, C–Br broken, oxygen neutral and bromide negative. Net charge remains −1.
   - **Partial.** The SN2 example has a charge and bond summary with before and after views. Generalize to further mechanisms.
-- [ ] **G03 · P1 · Improve long mechanism playback** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1338)
+- [x] **G03 · P1 · Improve long mechanism playback** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1338)
   - Add named steps, replay current step and jump from a transcript line. Give Predict next before the next arrow group.
   - Verify — The learner can revisit the relevant proton transfer without replaying the mechanism or losing the paused step.
 - [ ] **G04 · P1 · Offer a worked example to beginners** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1321)
@@ -263,10 +273,10 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **G08 · P2 · Distinguish resonance, rotation and reaction visually** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Use a static resonance hybrid with contributor overlays, curved arrows for electron bookkeeping and angle controls for rotation.
   - Verify — A learner classifies resonance, equilibrium and rotation examples and explains whether any atom changed position or connectivity.
-- [ ] **G09 · P2 · Design an accessible conformation scrubber** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L254)
+- [x] **G09 · P2 · Design an accessible conformation scrubber** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L254)
   - Lock the C2–C3 viewing axis, synchronize dihedral angle and relative energy, and offer six named stops plus a still comparison.
   - Verify — At 60° and 180° students can compare gauche and anti without animation. Keep the same atom numbers and energy reference.
-- [ ] **G10 · P2 · Offer full control of time and motion** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1350)
+- [x] **G10 · P2 · Offer full control of time and motion** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1350)
   - Offer manual advance, pause on hidden tabs and pause after each step. Do not hijack Space when a button has focus.
   - Verify — An entire mechanism is understandable as static frames. Returning to a backgrounded tab never skips a critical explanation.
 
@@ -278,24 +288,26 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **H02 · P1 · Contain course editor and preference controls** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css)
   - Give grid children min-width zero, bound selects and inputs, and stack labels when needed. Check lesson title and Top bar options.
   - Verify — Each control, date and action is reachable without horizontal page scrolling or clipped focus outlines.
-- [ ] **H03 · P1 · Support tap-to-connect arrows** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L135)
+- [x] **H03 · P1 · Support tap-to-connect arrows** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L135)
   - Allow tap source then tap destination, show a source halo, enlarge separated hit areas and offer Cancel alongside keyboard and drag.
   - Verify — Finish SN2 and a crowded Robinson step using taps only. Test accidental scroll, pointer cancellation and removal.
-- [ ] **H04 · P1 · Keep the prompt and action visible while drawing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L23)
+- [x] **H04 · P1 · Keep the prompt and action visible while drawing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L23)
   - Provide a compact reaction strip, expandable editor and action bar above the bottom navigation. Respect safe areas and on-screen keyboards.
   - Verify — At 375 × 812 the active canvas, current substrate and Check are usable together. Focused controls never sit behind fixed bars.
 - [ ] **H05 · P1 · Expose interactive diagrams as controls** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L79)
   - Use a named group for interactive SVGs, image semantics for static ones and an ordered source/target alternative. Test with actual assistive technology.
   - Verify — NVDA and VoiceOver users can identify the selected source, destination, error and recovery without relying on visual coordinates.
-- [ ] **H06 · P1 · Fix the review shortcut contrast** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css)
+  - **Partial.** Mechanisms have named sources, destinations, arrow lists, check results and cancel controls. Test the complete flow with VoiceOver and NVDA.
+- [x] **H06 · P1 · Fix the review shortcut contrast** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css)
   - Remove opacity from that label or choose a verified foreground. Extend theme checks from color tokens to final composited states.
   - Verify — Normal-size key text reaches at least 4.5:1 in every shipped theme, including hover and focus.
-- [ ] **H07 · P1 · Provide a non-pointer drawing route** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L13)
+- [x] **H07 · P1 · Provide a non-pointer drawing route** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L13)
   - Add an atom and bond list editor with keyboard Add, Connect, Change order and Undo. Offer editable text notation as an expert shortcut.
   - Verify — Keyboard-only learners build a branched structure, close a ring and correct a bond without needing to know SMILES.
 - [ ] **H08 · P1 · Scale diagrams independently from text** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L187)
   - Fit the actual molecule bounds. Put zoom, fit and pan controls outside the drag surface and use a larger lower bound for label size.
   - Verify — A dense diagram and long charges are readable at an enlarged text setting with no loss of reachable targets.
+  - **Partial.** Zoom, fit and pan are available on structures and mechanisms. Some dense diagrams still require manual zoom. Check label sizing on physical devices.
 - [ ] **H09 · P2 · Expose progress visually and in words** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L789)
   - Label each skill with a numerator, denominator and date range. Add expandable text tables and readable names for charts.
   - Verify — Touch and keyboard users retrieve the same numbers as a mouse user without long-pressing or guessing bar lengths.
@@ -305,13 +317,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 
 ### I · Drawing, structures and synthesis
 
-- [ ] **I01 · P1 · Separate unavailable, invalid and incorrect** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L924)
+- [x] **I01 · P1 · Separate unavailable, invalid and incorrect** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L924)
   - Use typed outcomes for unavailable service, malformed graph, unsupported notation and mismatch. Preserve the draft and avoid a penalty on service errors.
   - Verify — Simulate a timeout, a server error, excessive valence and a valid wrong molecule. Each yields a distinct recovery action.
-- [ ] **I02 · P1 · Explain a structural mismatch** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L133)
+- [x] **I02 · P1 · Explain a structural mismatch** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L133)
   - Compare carbon count, functional group, unsaturation and changed site. Give one clue without showing the target skeleton.
   - Verify — Wrong regioisomer, unchanged reactant and wrong chain length produce different clues. The next attempt remains editable.
-- [ ] **I03 · P1 · Offer an editor that can recover mistakes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L10)
+- [x] **I03 · P1 · Offer an editor that can recover mistakes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L10)
   - Add redo, atom move, bond-order preview, fit to drawing and a reversible Clear. Keep carbon and common heteroatoms visible.
   - Verify — Construct a substituted ring, move a branch, fix a bond and undo Clear without changing unrelated atoms.
 - [ ] **I04 · P1 · Link two-dimensional and three-dimensional thinking** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L710)
@@ -396,7 +408,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **L06 · P1 · Make core drawing tasks independent of third parties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mol.js#L1)
   - Prebuild curated SVGs and use the local checker when loaded. Show a per-tool offline capability list and an explicit network fallback.
   - Verify — Airplane mode after saving supports core diagrams and chosen prediction tasks. New name lookups clearly state network requirements.
-  - **Partial.** Reaction structures render and product grading works locally with RDKit. Other drawing and naming tools still use external services.
+  - **Partial.** The saved site renders and checks core drawings locally. Curated images are generated on demand. Prebuilding them and extending the remaining network-dependent games are open.
 - [ ] **L07 · P2 · Defer nonessential startup work** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
   - Create a lightweight manifest for counts, topic links and due items. Load heavy question content when needed. Preserve fast resume.
   - Verify — Compare cold and warm route timings under the same throttle. No RDKit or 3Dmol download on Today. Saved due counts still agree.
@@ -419,10 +431,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **M02 · P1 · Test outcomes as well as page loads** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tests/site.mjs#L59)
   - Complete representative flows through scoring, reload, recovery, review and delayed return. Include generated keyboard and pointer tests.
   - Verify — Continuous integration catches a broken launch, an invalid perfect score, a duplicate log, missing diagram labels and a lost exam.
-- [ ] **M03 · P1 · Check every answer against the available tools** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tests/data.test.js#L230)
+- [x] **M03 · P1 · Check every answer against the available tools** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tests/data.test.js#L230)
   - Maintain an editor capability manifest for atoms, charge, bond order, ring closures and stereo. Verify accepted paths through each actual UI.
   - Verify — A new item requiring an unsupported tool is blocked or routed to another response format before publishing.
-  - **Partial.** All stored prediction keys are checked with RDKit. Exercise the editor controls for every required representation.
 - [ ] **M04 · P2 · Help students find the right lesson from search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L5)
   - Describe distinctive mechanism feedback, worked examples and free scope accurately. Add stable example anchors and a direct Try this lesson action.
   - Verify — Each topic has a distinct title, objective, useful excerpt and functioning link to the matching exercise. Verify actual indexing separately.
