@@ -50,6 +50,7 @@
 "guide/quick-reference.md",
 "icon.svg",
 "index.html",
+"js/answer-key.js",
 "js/app.js",
 "js/attempt.js",
 "js/backup.js",

@@ -1,3 +1,4 @@
+import { keepReport, rankingNote, counterpart } from './answer-key.js';
 import { bindBackup, currentProfile, clearImportSnapshot } from './backup.js';
 import { onPending, retryPending, hasPending } from './persistence.js';
 import * as Notebook from './notebook.js';
@@ -407,6 +408,7 @@ function logReview(c, g, result) {
   if (logStack.length > 20) logStack.shift();
 }
 function buildQueue(kind, arg) {
+  if (kind === 'item') return cards.filter(c => c.id === arg).slice(0, 1);
   const now = Date.now();
   const inScope = c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true;
   const due = cards.filter(c => inScope(c) && isDue(c.id, now)).sort((a, b) => S.cards[a.id].due - S.cards[b.id].due);
@@ -460,7 +462,7 @@ pages.practice = ([set]) => {
   const o = S.practiceOpts || { kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
   const hist = (S.practiceHist || []).slice(-8).reverse();
   return `<h1>Practice set or timed exam</h1>
-    <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Only first answers without help earn independent credit. Written answers are self-assessed separately. Ease ratings schedule reviews. Timed sets are saved on this device and the clock keeps running.</p>
+    <p>Pick a slice of everything here and work through it. Untimed, it's a practice set; with a time limit, it's an exam: each item comes up once, and you get a breakdown at the end. Only first answers without help earn independent credit. Written answers are self-assessed separately. Ease ratings schedule reviews. Timed sets are saved on this device and the clock keeps running. The last three sets retain your submitted answers for review and progress export.</p>
     <div class="row"><a class="btn" href="#/mock">Mock exams (form A and B)</a><a class="btn" href="#/plan">Study plan for an exam date</a><a class="btn" href="#/course">Course map</a></div>
     <form id="pform" class="card settings">
       ${topicPicker('ptopics', guide.chapters, topicsOf(o, guide.chapters.map(c => c.number)))}
@@ -470,7 +472,7 @@ pages.practice = ([set]) => {
       <label>Time limit <select id="pmins">${[[0, 'None (practice)'], [15, '15 minutes'], [30, '30 minutes'], [50, '50 minutes'], [75, '75 minutes']].map(([v, l]) => `<option value="${v}"${v === o.mins ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="row"><button class="pri">Start</button><span id="pmsg" class="muted" aria-live="polite"></span></div>
     </form>
-    ${hist.length ? `<h2>Recent sets</h2><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Results</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}</td><td>${h.version ? [h.auto ? h.right + '/' + h.auto + ' independent' : '', h.written ? h.self + '/' + h.written + ' self' : ''].filter(Boolean).join(' · ') : h.right + '/' + h.n + ' legacy'}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
+    ${hist.length ? `<h2>Recent sets</h2><p class="note">The three most recent sets keep first answers in this browser and in your progress export.</p><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Results</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${h.version ? [h.auto ? h.right + '/' + h.auto + ' independent' : '', h.written ? h.self + '/' + h.written + ' self' : ''].filter(Boolean).join(' · ') : h.right + '/' + h.n + ' legacy'}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
 };
 pages.practice.after = ([set]) => {
   if (set !== 'set') return;
@@ -565,8 +567,8 @@ function pendingCard(c, scope, pr) {
     <div id="ans" class="ans"><p>${rich(c.back)}</p><p id="sugg" class="muted"></p><div id="grow"></div></div></div>`;
 }
 
-function practiceResults() {
-  const pr = session.practice, first = new Map(Object.entries(pr.answers));
+function practiceResults(pr = session.practice) {
+  const first = new Map(Object.entries(pr.answers));
   const items = pr.ids.map(id => cards.find(x => x.id === id)).filter(Boolean);
   const machine = items.filter(c => c.kind), written = items.filter(c => !c.kind);
   const right = machine.filter(c => independent(first.get(c.id))).length;
@@ -580,7 +582,7 @@ function practiceResults() {
       hist.push({ attemptId: pr.attemptId, version: pr.version, at: today(), label: pr.label, n: pr.n, right,
         auto: machine.length, written: written.length, self, secs: pr.secs, timedOut: !!pr.timedOut,
         ...(pr.mock ? { mock: { form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, selfScore: pr.mock.selfScore, selfMax: pr.mock.selfMax, rows: pr.mock.rows } } : {}) });
-      S.practiceHist = hist.slice(-30); save();
+      keepReport(hist, pr); S.practiceHist = hist.slice(-30); save();
     }
     if (pr.exam) forgetExam();
   }
@@ -588,11 +590,15 @@ function practiceResults() {
   const key = c => {
     const a = first.get(c.id), result = outcomes[a?.result || 'skipped'];
     const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
-    const link = c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">Watch</a>`
-      : ['rxn','synth'].includes(c.kind) ? `<a href="#/rxn/${c.kind === 'rxn' ? 'predict' : 'synth'}/${c.x.id}">Try again</a>` : '';
+    const variant = counterpart(c, cards, pr.ids);
+    const retry = id => `#/review/item/${id}/${encodeURIComponent(pr.attemptId)}`;
+    const watch = c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">Watch the mechanism</a>` : '';
+    const compare = variant ? `<a class="btn" data-variant="${variant.id}" href="${retry(variant.id)}">Another ranking · ${esc(c.set.cat)}</a>` : '';
+    const link = `<div class="row"><a class="btn" data-retry-item="${c.id}" href="${retry(c.id)}">Retry this question</a>${compare}${watch}</div>`;
     return `<li><strong>${esc(result)}</strong> · ${rich(c.front)}
       ${a?.given ? `<p>Your first answer · ${esc(a.given)}</p>` : ''}
-      <p class="muted">${answer} ${link}</p></li>`;
+      ${a?.note ? `<p class="correction">${esc(a.note)}</p>` : ''}
+      <p class="muted">${answer}</p>${link}</li>`;
   };
   const other = items.filter(c => !independent(first.get(c.id)));
   return `<h1>${pr.mock ? 'Mock exam' : pr.exam ? 'Exam' : 'Practice'} results</h1>
@@ -608,6 +614,7 @@ function practiceResults() {
       return `<tr><td>${DECKS[d]}</td><td>${sub[0].kind ? answers.filter(independent).length : answers.filter(a => a?.selfRight).length + ' self'} / ${sub.length}</td>
         <td>${answers.filter(a => ['revealed','assisted'].includes(a?.result)).length}</td><td>${answers.filter(a => !a).length}</td></tr>`;
     }).join('')}</tbody></table>`}
+    <p class="note">Retries are separate practice. Your original score stays the same.</p>
     ${other.length ? `<details><summary>Review missed, helped, written and skipped items (${other.length})</summary><ol>${other.map(key).join('')}</ol></details>` : ''}
     <details><summary>Full key · ${pr.n} items</summary><ol>${items.map(key).join('')}</ol></details>
     <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice/set'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
@@ -619,24 +626,44 @@ function requeue() {
   back.sort((a, b) => S.cards[a.id].due - S.cards[b.id].due);
   session.queue.push(...back);
 }
-pages.review = ([kind, arg]) => {
+pages.results = async ([id]) => {
+  const h = S.practiceHist?.find(x => encodeURIComponent(x.attemptId) === id);
+  if (!h?.report) return '<h1>Answer key unavailable</h1><a href="#/practice/set">See recent sets</a>';
+  const { ids, answers, exam, sections } = h.report;
+  if (!ids.every(id => cards.some(c => c.id === id))) return missing.size ? fileNotice([...missing])
+    : '<h1>Some questions have changed</h1><p>The saved score is still in your history. This key can no longer be rebuilt exactly.</p>';
+  const pr = { ...h, ids, answers, exam, saved: true };
+  if (sections) {
+    courseMod ||= await import('./course.js');
+    pr.mock = { ...h.mock, items: ids.map((id, i) => ({ id, sec: sections[i] })) };
+    pr.mockHTML = courseMod.mockResultsHTML({ esc }, pr, new Map(Object.entries(answers)), a => !independent(a));
+  }
+  return practiceResults(pr);
+};
+pages.review = ([kind, arg, origin]) => {
   const key = (kind || '') + ':' + (arg || '');
   if (kind === 'practice' && session?.key !== key) {
     clearReviewHistory();
     session = savedExam();
   }
   if (kind === 'practice' && session?.key !== key) return `<h1>Practice</h1><p>This set has ended. <a href="#/practice/set">Start a new one</a>.</p>`;
+  if (kind === 'item' && !cards.some(c => c.id === arg)) {
+    session = null; return '<h1>Question unavailable</h1><a href="#/practice/set">Back to practice</a>';
+  }
   if (!session || session.key !== key) {
     clearReviewHistory();
     session = { key, queue: buildQueue(kind, arg), done: 0,
-      scopeOk: c => kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true };
+      scopeOk: c => kind === 'item' ? false : kind === 'ch' ? c.ch === Number(arg) : kind === 'deck' ? c.deck === arg : true };
   }
-  const scope = kind === 'ch' ? `topic ${arg}: ${esc(chapter(Number(arg))?.title || '')}` : kind === 'deck' ? DECKS[arg] : kind === 'insights' ? 'cards picked from Insights' : kind === 'practice' ? `${esc(session.practice?.label || 'practice')}${session.practice?.limit ? ' · <span id="ptimer"></span>' : ''}` : 'all topics';
+  const back = kind === 'item' && S.practiceHist?.some(h => h.report && encodeURIComponent(h.attemptId) === origin)
+    ? `<a href="#/results/${esc(origin)}">Return to results</a>` : '<a href="#/practice/set">Recent sets</a>';
+  const scope = kind === 'item' ? `one question · ${back}` : kind === 'ch' ? `topic ${arg}: ${esc(chapter(Number(arg))?.title || '')}` : kind === 'deck' ? DECKS[arg] : kind === 'insights' ? 'cards picked from Insights' : kind === 'practice' ? `${esc(session.practice?.label || 'practice')}${session.practice?.limit ? ' · <span id="ptimer"></span>' : ''}` : 'all topics';
   const pr = session.practice;
   if (pr && !pr.saved && expired(pr)) { pr.timedOut = true; session.queue = []; }
   const c = session.queue[0];
   if (c && pr?.pending) return pendingCard(c, scope, pr);
   if (!c && session.practice) return practiceResults();
+  if (!c && kind === 'item') return `<h1>Question reviewed</h1><p>Original score unchanged. ${back}</p>`;
   if (!c) {
     const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
     return `<h1>All done</h1>${hySays('Nothing left for now. I\'ll have a fresh set ready tomorrow.', 'happy', 64)}<div class="card"><p>Nothing left to review in ${scope} right now. ${session.done ? `You answered ${session.done} this session.` : ''}</p>
@@ -709,9 +736,9 @@ function mountInteractive(c, done, work) {
   if (c.kind === 'pair' || c.kind === 'pick') return Path.mountCompare($('#cmp'), c, PATHS.mols, done, work);
   if (c.kind === 'mech') {
     const st = c.m.steps[c.i], fb = $('#mfb'); let help = !!work?.draft.help;
-    const noteHelp = (result, given) => {
+    const noteHelp = (result, given, note) => {
       help = true;
-      if (work) { work.draft.help = true; work.record(result, given); work.save(); }
+      if (work) { work.draft.help = true; work.record(result, given, note); work.save(); }
     };
     const sim = createMech($('#mech'), st, {
       initial: work?.draft.arrows,
@@ -719,7 +746,10 @@ function mountInteractive(c, done, work) {
       onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`;
         work?.record(help ? 'assisted' : 'right', work.draft.arrows?.map(a => describeArrow(st, a)).join(', '));
         done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
-    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) noteHelp('miss', r.items.map(x => describeArrow(st, x.arrow)).join(', '));
+    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) {
+        const why = explainCheck(r, c.m, c.i, NOTES.mech[c.m.id]);
+        noteHelp('miss', r.items.map(x => describeArrow(st, x.arrow)).join(', '), why.bad[0] || why.next);
+      }
       fb.innerHTML = arrowFeedback(r, c.m, c.i); };
     $('#mhint').onclick = () => { const h = sim.hint(); noteHelp('assisted'); fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
     $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
@@ -740,7 +770,7 @@ function mountInteractive(c, done, work) {
     app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { order = order.filter(k => k !== Number(b.dataset.rb)); draw(); });
   };
   const finish = (ok, gave) => {
-    work?.record(gave ? 'revealed' : ok ? 'right' : 'miss', order.map(k => set.items[k][0]).join(' > '));
+    work?.record(gave ? 'revealed' : ok ? 'right' : 'miss', order.map(k => set.items[k][0]).join(' > '), gave ? '' : rankingNote(set, order));
     draw(true); $('#rreset').hidden = $('#rshow').hidden = $('#rcheck').hidden = true;
     $('#rfb').innerHTML = rankFeedback(set, { order }, { buttons: false, gaveUp: gave });
     done(ok ? 3 : 1, ok ? 'All in order, so Good is suggested.' : 'Not in order, so Again is suggested: it comes back soon.');
@@ -783,8 +813,11 @@ pages.review.after = () => {
   const work = {
     draft: pr?.draft || {},
     save() { if (pr && current() && !pr.pending) checkpoint(pr); },
-    record(result, given) {
-      if (pr && active() && commitAnswer(pr, c.id, result, given)) checkpoint(pr);
+    record(result, given, note) {
+      if (pr && active() && commitAnswer(pr, c.id, result, given)) {
+        if (note) pr.answers[c.id].note = note;
+        checkpoint(pr);
+      }
     }
   };
   const rate = g => {
@@ -2193,7 +2226,10 @@ function mountPredict(x, done, work) {
     if (smi !== sk.toSmiles() || geometry !== draft.geometry) { fb.textContent = 'Your answer changed. Check the new drawing.'; return; }
     if (!k) { fb.innerHTML = '<p class="no">Invalid structure. Check the number of bonds on each atom.</p>'; return; }
     const { hit, correct } = checkProduct(x, k, geometry);
-    work?.record(correct ? 'right' : 'miss', [smi, geometry].filter(Boolean).join(' · '));
+    work?.record(correct ? 'right' : 'miss', [smi, geometry].filter(Boolean).join(' · '),
+      correct ? '' : hit >= 0 ? `Connectivity matched. The required configuration is ${x.geometry}.`
+      : k.slice(0, 14) === x.startKey ? 'You submitted the starting material. Identify the bond that changes.'
+      : 'The atom connections differ from the expected product. Compare the reactive sites.');
     if (hit >= 0 && !correct) {
       misses++; draft.misses = misses; work?.save();
       return finish(false, '<p class="no">Connectivity correct. The alkene geometry is reversed.</p>');
@@ -2572,7 +2608,7 @@ async function renderPage(name, args, turn) {
   app.classList.toggle('reading', name === 'ch' || name === 'spec');
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
-  const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+  const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".

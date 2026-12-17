@@ -516,3 +516,7 @@ mol-figure img.molimg{width:100%;height:auto;display:block}
 #storageNotice{margin:1rem auto;max-width:min(820px,calc(100% - 2rem))}
 #storageNotice[hidden]{display:none}
 #storageNotice .row{margin:.5rem 0}
+
+.exam-results ol>li{margin-block:1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line)}
+.exam-results .correction{border-inline-start:3px solid var(--acc2);padding-inline-start:.7rem}
+.exam-results .row a{max-width:100%;white-space:normal}

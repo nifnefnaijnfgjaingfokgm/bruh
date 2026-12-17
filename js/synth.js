@@ -106,7 +106,8 @@ export async function mountSynth(x, done, ctx, work) {
     if (!ok) {
       (tried[key] ||= new Set()).add(val); b.classList.add('wrong'); b.disabled = true;
       if (phase === 'r') misses++; else objMiss++;
-      work?.record('miss', 'Step ' + (i + 1) + ' · ' + (phase === 'f' ? fam(val) : phase === 's' ? ster(val) : val)); persist();
+      work?.record('miss', 'Step ' + (i + 1) + ' · ' + (phase === 'f' ? fam(val) : phase === 's' ? ster(val) : val),
+        `At step ${i + 1}, check the ${phase === 'r' ? 'reagent' : phase === 'f' ? 'reaction family' : 'stereochemistry'}. The key uses ${phase === 'r' ? want : phase === 'f' ? fam(want) : ster(want)}.`); persist();
       $('#synfb').innerHTML = phase === 'r' ? `<p class="no">That one won't work here.${misses === 1 ? ' Think about what the next intermediate needs.' : ''}</p>`
         : phase === 'f' ? '<p class="no">Not this family. What bond forms, and what attacks what?</p>' : '<p class="no">Not quite. Does a stereocenter or a C=C form, and from which face?</p>';
       return;
