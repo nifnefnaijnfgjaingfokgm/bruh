@@ -95,5 +95,41 @@ export async function recoveryChecks(browser, base) {
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-log')).e.length), 32);
     assert.deepEqual(errors, []);
     console.log('ok    export kept 32 answers, notebook and progress after quota failures, then recovered across reload');
+    await p.evaluate(() => location.hash = '#/about');
+    await p.waitForSelector('#pickBackup');
+    const upload = json => p.setInputFiles('#import', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
+    await upload({ ...backup, cards: null });
+    await p.waitForSelector('#datamsg:text("unsupported")');
+    assert(!(await p.isVisible('#confirmImport')));
+    const old = await p.evaluate(() => localStorage.getItem('hydride-seek-1'));
+    const changed = structuredClone(backup);
+    changed.log.e = changed.log.e.slice(-6);
+    changed.notebook.entries[0].target = 'Cyclohexene';
+    changed.read = { 2: true };
+    await upload(changed);
+    await p.waitForSelector('#confirmImport');
+    assert.match(await p.innerText('#previewImport'), /1 notebook entries/);
+    assert.equal(await p.evaluate(() => localStorage.getItem('hydride-seek-1')), old);
+    await p.click('#cancelImport');
+    assert.equal(await p.evaluate(() => localStorage.getItem('hydride-seek-1')), old);
+    await upload(changed);
+    await Promise.all([p.waitForEvent('load'), p.click('#confirmImport')]);
+    await p.waitForSelector('#undoImport');
+    const counts = () => p.evaluate(() => [
+      JSON.parse(localStorage.getItem('hydride-seek-1')).read,
+      JSON.parse(localStorage.getItem('hydride-seek-log')).e.length,
+      JSON.parse(localStorage.getItem('hydride-seek-notebook')).entries[0].target
+    ]);
+    assert.deepEqual(await counts(), [{ 2: true }, 6, 'Cyclohexene']);
+    await upload(changed);
+    await p.click('#confirmImport');
+    await p.waitForSelector('#datamsg:text("Already up to date")');
+    assert.deepEqual(await counts(), [{ 2: true }, 6, 'Cyclohexene']);
+    await p.click('#undoImport');
+    await Promise.all([p.waitForEvent('load'), p.click('#confirmImport')]);
+    await p.waitForSelector('#undoImport');
+    assert.deepEqual(await counts(), [{ 1: true }, 32, 'Cyclohexane']);
+    assert.deepEqual(errors, []);
+    console.log('ok    malformed backup, preview, cancellation, confirmed replace, repeated import and one-step undo');
   } finally { await ctx.close(); }
 }

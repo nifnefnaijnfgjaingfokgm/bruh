@@ -9,4 +9,5 @@ await import('./why.test.js');
 await import('./paths.test.js');
 await import('./mix.test.js');
 await import('./planner.test.js');
+await import('./backup.test.js');
 export { run } from './t.js';

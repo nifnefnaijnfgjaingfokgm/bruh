@@ -52,6 +52,7 @@
 "index.html",
 "js/app.js",
 "js/attempt.js",
+"js/backup.js",
 "js/bio.js",
 "js/build.js",
 "js/catalog.js",

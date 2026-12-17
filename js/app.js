@@ -1,3 +1,4 @@
+import { bindBackup, currentProfile, clearImportSnapshot } from './backup.js';
 import { onPending, retryPending, hasPending } from './persistence.js';
 import * as Notebook from './notebook.js';
 import { catalog, loadCatalog, missing, missingDecks, requiredMissing, requestFile } from './catalog.js';
@@ -7,7 +8,7 @@ import { newAttempt, commitAnswer, independent, expired, restoreAttempt, outcome
 import { esc, inline, render } from './md.js';
 import * as Log from './log.js';
 Log.init('hydride-seek-log');
-import { S, save, reset, replaceAll, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
+import { S, save, reset, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
 import { lookup, formula, load3D, STYLES, opsinKey, smilesKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
@@ -516,7 +517,7 @@ function runSet(queue, { label, mins = 0, exam = !!mins, mock = null } = {}) {
   checkpoint(session.practice);
   if (location.hash === '#/review/practice') show(); else location.hash = '#/review/practice';
 }
-// The exam stays separate from the portable progress backup and is removed on reset/import.
+// The active exam stays separate from the portable backup. Imports wait until it ends.
 let volatileExam = null;
 function savedExam() {
   let raw = volatileExam;
@@ -1033,7 +1034,7 @@ pages.glossary = mdPage('glossary.md');
 // ---- about and settings ----
 function exportProgress() {
   Log.flush();
-  const data = { ...S, log: Log.exportAll(), notebook: Notebook.exportAll() };
+  const data = currentProfile();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
   a.download = `isomentor-progress-${today()}.json`; a.click();
@@ -1099,8 +1100,10 @@ pages.about = () => `<h1>About Isomentor</h1>
     <div class="row"><button id="copyflags">Copy flags</button>${S.flags.length > 1 ? `<a class="btn" href="${esc(issueLink(S.flags))}" target="_blank" rel="noopener">Report all on GitHub</a>` : ''}<button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Moving to another device: export here, then import there.</p>
-  <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
+  <div class="row"><button id="export">Export progress</button><button id="pickBackup">Import progress</button><input type="file" id="import" accept="application/json" hidden>
+    <button id="undoImport" hidden>Undo last import</button><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
   <p id="datamsg" aria-live="polite" class="note"></p>
+  <section id="previewImport" class="card" aria-label="Compare progress" tabindex="-1" hidden></section>
   <h2>How scheduling works</h2>
   <p>Reviews use FSRS, the scheduler modern Anki uses: each card has a stability (how long until you'd likely forget it) and a difficulty, updated from your answers. New cards step through 1 and 10 minutes before their first day-long interval.</p>
   <h2>Credits</h2>
@@ -1132,11 +1135,9 @@ pages.about.after = ([part]) => {
   if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(flagText).join('\n')).then(() => copy.textContent = 'Copied');
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = exportProgress;
-  $('#import').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); forgetExam(); if (log) Log.importAll(log); if (notebook) Notebook.importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = hasPending() ? 'Only imported into this tab. Retry saving.' : 'Progress imported.'; }
-    catch { $('#datamsg').textContent = "That file isn't an Isomentor (or Hydride & Seek) progress file."; }
-  };
+  $('#pickBackup').onclick = () => $('#import').click();
+  bindBackup({ active: () => !!volatileExam, message: $('#datamsg'), panel: $('#previewImport'),
+    input: $('#import'), undo: $('#undoImport') });
   $('#offline').onclick = async () => {
     const msg = $('#datamsg');
     if (!('caches' in window)) { msg.textContent = "This browser can't store the site offline."; return; }
@@ -1145,7 +1146,7 @@ pages.about.after = ([part]) => {
     catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); Notebook.clear(); buildCards(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); Notebook.clear(); clearImportSnapshot(); buildCards(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
