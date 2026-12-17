@@ -351,6 +351,7 @@ pages.ch = async ([n]) => {
     <h1>${esc(c.title)}</h1><div class="lesson-sheet">
     <p><b>Goal</b> · ${rich(c.objective)}</p>
     <div class="row"><button class="pri" data-chquiz="${c.number}">Quiz me on this topic</button>
+      ${c.number === 4 ? '<a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
       ${c.number === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Try backward planning</a>' : ''}</div>${pre}
     ${PATHS.paths.filter(p => p.ch === c.number || p.also?.includes(c.number)).map(p => `<div class="card row pathlink"><span><b>${p.ch === c.number ? 'Work through this topic' : esc(p.title)}</b><br><span class="muted">Draw the arrows, compare similar reactions, then check yourself.</span></span><a class="btn pri" href="#/path/${p.ch}">${Object.keys(S.path?.[p.ch]?.first || {}).length ? 'Continue' : 'Start'}</a></div>`).join('')}
     <h2>What to learn</h2><ul>${c.takeaways.map(t => `<li>${rich(t)}</li>`).join('')}</ul>
@@ -458,7 +459,7 @@ pages.practice = ([set]) => {
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
     <h2>Structures and names</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
       ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/drawsugar', 'Draw sugars', 'Chairs, furanoses and disaccharides on paper.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
-    <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', missing.has('rankings') ? 'Temporarily unavailable' : `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.']])}
+    <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', missing.has('rankings') ? 'Temporarily unavailable' : `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.'], ['#/butane', 'Rotate butane', 'Compare Newman projections and relative energy.'], ['#/chairs', 'Flip a chair', 'Follow numbered carbons through a cyclohexane chair flip.']])}
     
     <h2>Flashcards</h2>${tiles([['#/review', 'Review cards', `For facts you want to keep, like reagents. ${dueCards().length} due.`]])}`;
   const o = S.practiceOpts || { kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
@@ -1667,7 +1668,7 @@ function watchCaption(m, i, a) {
   return `<b>What this step made.</b> ${esc(st.after)}`;
 }
 function watchHTML(m) {
-  if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', anyway: false };
+  if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', stepPause: true, anyway: false };
   if (!mechTried(m) && !mw.anyway) return `<div class="card">${hySays('New to this mechanism? Watch a worked example, or draw the arrows and check your reasoning.', 'peek', 64)}
     <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Show me an example</button></div></div>`;
   const speeds = [0.5, 0.75, 1, 1.5, 2];
@@ -1679,7 +1680,8 @@ function watchHTML(m) {
         <button class="pri" id="wplay" title="Play or pause (space)"></button>
         <button id="wnext" title="Forward one (→)" aria-label="Forward one">▶</button><button id="wnexts" title="Next step" aria-label="Next step">⏭</button>
         <label>Speed <select id="wspeed">${speeds.map(v => `<option value="${v}"${v === mw.speed ? ' selected' : ''}>${v}×</option>`).join('')}</select></label>
-        <label><input type="checkbox" id="wbig"${mw.big ? ' checked' : ''}> Larger captions</label></div>
+        <label><input type="checkbox" id="wbig"${mw.big ? ' checked' : ''}> Larger captions</label>
+        <label><input type="checkbox" id="wstop"${mw.stepPause ? ' checked' : ''}> Pause after each step</label></div>
       <div class="row">
         <button id="wgroup">Show arrows together</button><button id="wstart">Before step</button><button id="wresult">After step</button>
       </div>
@@ -1707,35 +1709,57 @@ function watchAfter(m) {
     $('#wresult').disabled = !n;
     $('#wgroup').textContent = n > 1 ? 'Show arrows together' : 'Show arrow';
     $('#wsteps').innerHTML = m.steps.map((_, k) => `<span class="${k < mw.i ? 'done' : k === mw.i ? 'on' : ''}"></span>`).join('');
-    $('#wplay').textContent = mw.playing ? '⏸ Pause' : atEnd() ? '↺ Replay' : '▶ Play';
+    $('#wplay').textContent = mw.playing ? '⏸ Pause' : atEnd() ? '↺ Replay' : atStop() ? '▶ Continue' : '▶ Play';
     $('#wtrans').innerHTML = m.steps.map((s, k) => `<p><b>Step ${k + 1}.</b> ${s.arrows.length ? '' : esc(m.summary)}</p>${s.arrows.length ? `<ol>${s.arrows.map((_, j) => `<li class="${k === mw.i && j === mw.a - 1 ? 'on' : ''}">${esc(arrowSay(s, j))}</li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('');
   };
   const atEnd = () => mw.i === total - 1 && mw.a >= watchPhases(m.steps[mw.i]) - 1;
+  const atStop = () => mw.stepPause && mw.a === watchPhases(m.steps[mw.i])-1;
   const forward = () => { if (mw.a < watchPhases(m.steps[mw.i]) - 1) mw.a++; else if (mw.i < total - 1) { mw.i++; mw.a = 0; } else return false; return true; };
   const back = () => { if (mw.a > 0) mw.a--; else if (mw.i > 0) { mw.i--; mw.a = watchPhases(m.steps[mw.i]) - 1; } };
   // How long each phase stays up before playback moves on.
   const dwell = () => { const st = m.steps[mw.i], n = st.arrows.length; return (!n ? 3500 : mw.a === 0 ? 1600 : mw.a <= n ? 2600 : 4200) / mw.speed; };
-  const tick = () => { if (!mw.playing) return; if (!forward()) { mw.playing = false; paint(false); return; } paint(true); wTimer = setTimeout(tick, dwell()); };
+  const tick = () => {
+    if (!mw.playing) return;
+    if (document.hidden || !forward()) { stop(); paint(false); return; }
+    if (atEnd() || atStop()) stop();
+    paint(true);
+    if (mw.playing) wTimer = setTimeout(tick, dwell());
+  };
   const stop = () => { mw.playing = false; clearTimeout(wTimer); };
-  const play = () => { if (mw.playing) { stop(); paint(false); return; } if (atEnd()) { mw.i = 0; mw.a = 0; } mw.playing = true; paint(false); wTimer = setTimeout(tick, dwell()); };
+  const play = () => {
+    if (mw.playing) { stop(); paint(false); return; }
+    if (atEnd()) { mw.i = 0; mw.a = 0; }
+    else if (atStop()) forward();
+    mw.playing = !atEnd();
+    paint(false);
+    if (mw.playing) wTimer = setTimeout(tick, dwell());
+  };
   $('#wplay').onclick = play;
+  $('#wstop').onchange = e => { mw.stepPause = e.target.checked; if (!mw.playing) paint(false); };
   $('#wgroup').onclick = () => { stop(); mw.a = m.steps[mw.i].arrows.length; paint(true, true); };
   $('#wstart').onclick = () => { stop(); if (!m.steps[mw.i].arrows.length && mw.i) mw.i--; mw.a = 0; paint(false); };
   $('#wresult').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } else mw.a = watchPhases(m.steps[mw.i]) - 1; paint(false); };
-  $('#wnext').onclick = () => { stop(); forward(); paint(true); };
+  $('#wnext').onclick = () => { stop(); forward(); paint(false); };
   $('#wprev').onclick = () => { stop(); back(); paint(false); };
   $('#wnexts').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } paint(false); };
   $('#wprevs').onclick = () => { stop(); if (mw.a === 0 && mw.i > 0) mw.i--; mw.a = 0; paint(false); };
   $('#wspeed').onchange = e => { mw.speed = Number(e.target.value); localStorage.setItem('hs-wspeed', mw.speed); };
   $('#wbig').onchange = e => { mw.big = e.target.checked; localStorage.setItem('hs-wbig', mw.big ? '1' : '0'); $('#wcap').classList.toggle('big', mw.big); };
   keyHandler = e => {
-    if (e.target.closest?.('input,select,textarea,button,summary')) return;
+    if (e.target.closest?.('input,select,textarea,button,summary,a,[contenteditable]')) return;
     if (e.key === ' ') { e.preventDefault(); play(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); $('#wnext').click(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); $('#wprev').click(); }
   };
   paint(false);
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !mw?.playing) return;
+  clearTimeout(wTimer);
+  mw.playing = false;
+  const play = $('#wplay');
+  if (play) play.textContent = '▶ Resume';
+});
 addEventListener('hashchange', () => { clearTimeout(wTimer); if (mw) mw.playing = false; });
 
 pages.mech = ([id, mode]) => {
@@ -2127,6 +2151,13 @@ pages.mo.after = () => {
   });
   const nx = $('#monext'); if (nx) { nx.onclick = () => { mo.i++; mo.cur = null; show(); }; nx.focus(); }
 };
+
+let chairModule;
+pages.chairs = async () => (chairModule = await import('./chairs.js')).render();
+pages.chairs.after = () => chairModule.mount();
+let butaneModule;
+pages.butane = async () => (butaneModule = await import('./butane.js')).render();
+pages.butane.after = () => butaneModule.mount();
 
 // ---- Energy diagrams: read a reaction coordinate diagram ----
 let en = null;
@@ -2609,10 +2640,10 @@ const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this
 let keyHandler = null;
 // Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
 const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
-  '#/practice': 'practice mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy roles sugars drawsugar amino',
+  '#/practice': 'practice mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy butane chairs roles sugars drawsugar amino',
   '#/exams': 'exams mock plan course', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 function finderItems(q) {
@@ -2700,7 +2731,7 @@ async function renderPage(name, args, turn) {
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
   const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', mech: 'Arrow pushing', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
+    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', butane: 'Rotate butane', chairs: 'Flip a chair', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Isomentor';
   // Where you left off, for Today's "Continue".
   if (['path', 'ch', 'mech', 'rank', 'rxn', 'studio', 'retro', 'spec'].includes(name) && args[0] && args[1] !== 'watch') {

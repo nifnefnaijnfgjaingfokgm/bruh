@@ -430,6 +430,7 @@ button.tile{text-align:center;font:inherit;cursor:pointer;width:100%}button.tile
   .top,.top.tuck{transform:none;backdrop-filter:none;background:var(--card);transition:top .25s ease}
   .top.tuck{top:-5rem}[data-header=pin] .top.tuck{top:0}
   .brand span{display:inline}
+  .brand{font-size:min(1.25rem,7.8vw);gap:min(.5rem,2vw)}
   .toast{bottom:calc(4.4rem + env(safe-area-inset-bottom))}
   .top nav{position:fixed;inset:auto 0 0;z-index:6;gap:0;padding:0 0 env(safe-area-inset-bottom);overflow:visible;-webkit-mask-image:none;mask-image:none;background:var(--card);border-top:1px solid var(--line)}
   .top nav a{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 .25rem;min-height:3.3rem;padding:.2rem 0;font-size:.85rem;border-top:3px solid transparent}
@@ -588,3 +589,56 @@ html:has(.pk-dialog[open]){overflow:hidden}
   .pk-task:has(input[type=text]:focus) #pkctl{position:static}
 }
 @media (max-height:500px){.pk-task #pkctl{position:static}}
+
+/* Butane. The front stays fixed while the learner turns the back group. */
+.but-legend,.but-pair,.but-work,.but-stops{display:grid;gap:.8rem;align-items:center}
+.but-legend,.but-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.but-legend span{font-size:.92rem}
+.but-legend b{display:block}
+.but-legend span + span b{color:var(--acc)}
+.butane h2,.butane h3{margin-top:0}
+.butane h3{font-size:1rem}
+.butane svg{width:100%;display:block;max-width:17rem;margin:auto;overflow:visible}
+.but-pair{max-width:36rem;margin:1rem auto}
+.but-pair figure{margin:0;border-radius:.75rem;padding:.4rem .2rem;border:1px solid var(--line);text-align:center;align-self:stretch}
+.but-pair figcaption{margin:.25rem 0;font-variant-numeric:tabular-nums}
+#but-predict{border:0;margin:.6rem 0;padding:0;min-width:0}
+#but-predict legend{padding:0;font-weight:600;margin-bottom:.5rem}
+#but-answer,#but-explain{scroll-margin-top:6rem}
+#but-answer:empty,#but-explain:empty{margin:0}
+.but-work{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.but-work .but-curve{max-width:none;fill:currentColor;font-size:14px;font-variant-numeric:tabular-nums}
+.but-work label{display:block;margin:.8rem 0 0;font-size:.9rem}
+#but-angle{width:100%;height:2rem;margin:0;accent-color:var(--acc);cursor:pointer}
+#but-reading{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.but-stops{grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:stretch}
+.but-stops button{font-size:.9rem;padding:.55rem .4rem;font-variant-numeric:tabular-nums}
+.but-stops [aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+@media(max-width:660px){
+  #app .butane{padding:.7rem}
+  .but-work{grid-template-columns:minmax(0,1fr)}
+  .but-work h3{text-align:center}
+  .but-stops{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+  .but-pair{gap:.4rem}
+  .but-pair figure{padding:.25rem .1rem}
+  .but-legend{font-size:.93rem}
+}
+@media(max-width:510px){
+  .but-pair{grid-template-columns:minmax(0,1fr)}
+  .but-pair figure svg{max-width:14rem}
+}
+
+/* Matched views keep the front bond and atom numbers fixed. */
+.chair-lesson h2{margin:.1rem 0 .8rem;scroll-margin-top:5rem;overflow-wrap:anywhere}
+.chairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.8rem}
+.chairs figure{margin:0;min-width:0;text-align:center}
+.chairs svg{display:block;width:100%;max-width:27rem;margin:auto}
+.chairs figcaption{padding:.5rem 0;margin-top:.5rem;background:color-mix(in srgb,var(--acc) 7%,var(--card));border-radius:.6rem}
+.chairs figcaption span{display:block}
+.chair-lesson fieldset{border:0;min-width:0;margin:1rem 0 0;padding:0}
+.chair-lesson button{max-width:100%;overflow-wrap:anywhere}
+.chair-lesson legend{padding:0;font-weight:600;margin-bottom:.6rem}
+@media(max-width:500px){
+  #app .chair-lesson{padding:.65rem}
+  #chair-tasks button{flex-grow:1;padding-inline:.4rem}
+}
