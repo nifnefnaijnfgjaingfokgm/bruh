@@ -473,7 +473,7 @@ pages.practice = ([set]) => {
       <label>Time limit <select id="pmins">${[[0, 'None (practice)'], [15, '15 minutes'], [30, '30 minutes'], [50, '50 minutes'], [75, '75 minutes']].map(([v, l]) => `<option value="${v}"${v === o.mins ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="row"><button class="pri">Start</button><span id="pmsg" class="muted" aria-live="polite"></span></div>
     </form>
-    ${hist.length ? `<h2>Recent sets</h2><p class="note">The three most recent sets keep first answers in this browser and in your progress export.</p><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Results</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${h.version ? [h.auto ? h.right + '/' + h.auto + ' independent' : '', h.written ? h.self + '/' + h.written + ' self' : ''].filter(Boolean).join(' · ') : h.right + '/' + h.n + ' legacy'}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table>` : ''}`;
+    ${hist.length ? `<h2>Recent sets</h2><p class="note">Open an answer key to review a specific question.</p><div class="tablewrap" role="region" tabindex="0" aria-label="Recent sets"><table class="ins-tbl"><thead><tr><th>When</th><th>Set</th><th>Results</th><th>Time</th></tr></thead><tbody>${hist.map(h => `<tr><td>${esc(h.at)}</td><td>${esc(h.label)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${h.version ? [h.auto ? h.right + '/' + h.auto + ' independent' : '', h.written ? h.self + '/' + h.written + ' self' : ''].filter(Boolean).join(' · ') : h.right + '/' + h.n + ' legacy'}</td><td>${Math.round(h.secs / 60)} min${h.timedOut ? ' (time ran out)' : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 };
 pages.practice.after = ([set]) => {
   if (set !== 'set') return;
@@ -585,7 +585,11 @@ function practiceResults(pr = session.practice) {
         ...(pr.mock ? { mock: { simulation: !!pr.mock.simulation, form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, selfScore: pr.mock.selfScore, selfMax: pr.mock.selfMax, rows: pr.mock.rows } } : {}) });
       keepReport(hist, pr); S.practiceHist = hist.slice(-30); save();
     }
-    if (pr.exam) forgetExam();
+    if (pr.exam) {
+      forgetExam();
+      // Reload and Back can return directly to this key after an exam ends.
+      history.replaceState(null, '', '#/results/' + encodeURIComponent(pr.attemptId));
+    }
   }
   const total = code => [...first.values()].filter(a => a.result === code).length;
   const key = c => {
@@ -593,7 +597,7 @@ function practiceResults(pr = session.practice) {
       : a?.result === 'self' ? (a.selfRight ? 'Self-assessed · correct' : 'Self-assessed · revisit')
       : (!a && pr.mock?.simulation) ? 'Omitted' : outcomes[a?.result || 'skipped'];
     const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
-    const solution = c.kind === 'rxn' ? `<div class="row">${molImg(c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
+    const solution = c.kind === 'rxn' ? `<div class="row">${molImg(c.x.geometry === 'Z' ? 'CC/C=C\\CC' : c.x.geometry === 'E' ? 'CC/C=C/CC' : c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
       : c.kind === 'synth' ? `<p>${esc(c.x.steps.map(st => st.r).join(' → '))}</p>`
       : c.kind === 'mech' ? `<p>${esc(c.m.steps[c.i].arrows.map(arrow => describeArrow(c.m.steps[c.i], arrow)).join(' · '))}</p>` : '';
     const variant = counterpart(c, cards, pr.ids);

@@ -527,3 +527,7 @@ mol-figure img.molimg{width:100%;height:auto;display:block}
 .simulation fieldset label{display:block;margin:.55rem 0}
 .simulation [data-route]{display:block;width:100%;max-width:100%;min-width:0;white-space:normal}
 #markWritten{padding:1rem;border:1px solid var(--acc);border-radius:.7rem}
+
+#mkbp .ins-tbl{table-layout:fixed;overflow-wrap:anywhere}
+#mkbp th:first-child{width:45%}
+#mkbp td,#mkbp th{white-space:normal;vertical-align:top}

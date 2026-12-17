@@ -55,7 +55,7 @@ const sources = {
   guide: ['cards','practice'], reagent: ['reagents'], rxn: ['reactions'], synth: ['reactions'],
   rank: ['rankings'], mech: ['mechanisms'], pair: ['paths'], sid: ['spectra'], own: []
 };
-export const missingDecks = kinds => [...new Set(kinds.flatMap(k => sources[k] || []))].filter(k => missing.has(k));
+export const missingDecks = kinds => missingSources(kinds).filter(k => missing.has(k));
 const review = Object.keys(sources);
 const dependencies = {
   reagents: ['reagents'], name: ['names'], draw: ['names'], play: ['fun','names','reagents','cards','practice'],
@@ -64,7 +64,7 @@ const dependencies = {
   path: ['paths','mechanisms'], mix: ['trends','paths','mechanisms','rankings','reactions'],
   mock: missingSources(['guide','reagent','mech','rank','rxn','synth'])
 };
-function missingSources(kinds) { return [...new Set(kinds.flatMap(k => sources[k]))]; }
+function missingSources(kinds) { return [...new Set(kinds.flatMap(k => sources[k] || []))]; }
 export function requiredMissing(name, args) {
   if (missing.has('guide')) return ['guide'];
   if (name === 'review') return missingDecks(args[0] === 'deck' ? [args[1]] : review);

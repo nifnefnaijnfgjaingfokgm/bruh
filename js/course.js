@@ -146,7 +146,18 @@ export function buildForms(pools, seed, bp = BLUEPRINT) {
   const rnd = seeded(seed), A = [], B = [];
   for (const sec of bp) {
     const groups = Object.values(Object.groupBy(pools[sec.id] || [], x => x.group));
-    const ordered = [...shuffle(groups.filter(g => g.some(x => x.pri)), rnd), ...shuffle(groups.filter(g => !g.some(x => x.pri)), rnd)];
+    // Keep the priority tiers, then put pairs of groups of similar format
+    // next to each other before alternating between A and B.
+    const paired = groups => {
+      const bins = Object.values(Object.groupBy(shuffle(groups, rnd), g => g[0].band || 'general'));
+      const pairs = [], singles = [];
+      for (const bin of bins) {
+        while (bin.length >= 2) pairs.push(bin.splice(-2));
+        if (bin.length) singles.push(bin[0]);
+      }
+      return [...shuffle(pairs, rnd).flat(), ...shuffle(singles, rnd)];
+    };
+    const ordered = [...paired(groups.filter(g => g.some(x => x.pri))), ...paired(groups.filter(g => !g.some(x => x.pri)))];
     for (const [half, out] of [[0, A], [1, B]]) {
       const lists = ordered.filter((_, k) => k % 2 === half).map(g => shuffle(g, rnd)), got = [];
       while (got.length < sec.n && lists.some(l => l.length)) for (const l of lists) if (l.length && got.length < sec.n) got.push(l.shift());
@@ -357,10 +368,29 @@ async function planAfter(c, [exIdx]) {
 }
 
 // Mock exam page
+// These are observable features of a question. They do not estimate a learner's success rate.
+const band = x => x.deck === 'mech' ? 'arrows-' + x.m.steps[x.i].arrows.length
+  : x.deck === 'rxn' ? (x.x.geometry ? 'geometry' : 'connectivity')
+  : x.deck === 'rank' ? x.set.cat + '-' + x.set.items.length
+  : x.deck === 'synth' ? 'steps-' + x.x.steps.length : 'topic-' + x.ch;
+export function sectionPreview(forms, byId, bp = BLUEPRINT) {
+  const summary = form => {
+    const total = form.reduce((sum, it) => sum + bp.find(s => s.id === it.sec).pts, 0);
+    return bp.map(s => {
+      const items = form.filter(it => it.sec === s.id), points = items.length * s.pts;
+      const signature = items.map(it => band(byId.get(it.id))).sort();
+      return { count: items.length, points, share: total ? Math.round(100 * points / total) : 0,
+        short: items.length < s.n, signature };
+    });
+  };
+  const a = summary(forms.A), b = summary(forms.B);
+  return bp.map((s,i) => ({ ...s, a: a[i], b: b[i], matched: !a[i].short && !b[i].short &&
+    JSON.stringify(a[i].signature) === JSON.stringify(b[i].signature) }));
+}
 function mockPools(c, r) {
   const pools = {};
   for (const sec of BLUEPRINT) pools[sec.id] = c.cards.filter(x => x.deck === sec.deck && inRange(r, x)).map(x => ({
-    id: x.id, group: x.deck === 'mech' ? x.m.id : x.id, pri: x.deck === 'rxn' ? !!x.x.geometry : x.deck === 'mech' ? x.m.steps.length >= 3 : false }));
+    id: x.id, band: band(x), group: x.deck === 'mech' ? x.m.id : x.id, pri: x.deck === 'rxn' ? !!x.x.geometry : x.deck === 'mech' ? x.m.steps.length >= 3 : false }));
   return pools;
 }
 const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters].sort((a, b) => a - b).join(',') + '|' + [...r.mechs].sort().join(',') + '|' + [...r.cats].sort().join(','));
@@ -390,9 +420,16 @@ function mockAfter(c) {
       const pts = written => BLUEPRINT.filter(s => selfSection(s.id) === written).reduce((n,s) => n + cnt(form, s.id) * s.pts, 0);
       return `Form ${form} · ${f[form].length} items · ${pts(false)} independent + ${pts(true)} self-assessed points`;
     };
-    $('#mkTotals').textContent = summary(c.app.querySelector('[name=mkform]:checked').value);
-    $('#mkbp').innerHTML = `<table class="ins-tbl"><thead><tr><th>Question type</th><th>Points each</th><th>Form A</th><th>Form B</th></tr></thead><tbody>${BLUEPRINT.map(s => `<tr><td>${c.esc(s.title)} <span class="muted ins-small">(${c.esc(s.note)})</span></td><td>${s.pts}</td><td>${cnt('A', s.id)} of ${s.n}</td><td>${cnt('B', s.id)} of ${s.n}</td></tr>`).join('')}</tbody></table>
-      <p class="muted ins-small">Range: ${c.esc(r.label)}. A full form is worth ${blueprintMax()} points; the totals below use the available questions.</p>
+    const form = c.app.querySelector('[name=mkform]:checked').value;
+    const rows = sectionPreview(f, new Map(c.cards.map(card => [card.id, card])));
+    const short = rows.filter(x => x[form.toLowerCase()].short).length;
+    $('#mkTotals').textContent = summary(form) + (short ? ` · ${short} of ${rows.length} sections short. See the blueprint below.` : '');
+    const cell = (d, s) => `<td>${d.count} of ${s.n}${d.short ? ' · short' : ''}<br>${d.points} pts · ${d.share}%</td>`;
+    $('#mkbp').innerHTML = `<table class="ins-tbl"><thead><tr><th>Section</th><th>Form A</th><th>Form B</th></tr></thead>
+      <tbody>${rows.map(s => `<tr><td>${c.esc(s.title)}<br><span class="muted ins-small">${s.pts} pts each · ${selfSection(s.id) ? 'self-assessed' : 'independent'}<br>${s.matched ? 'Matched format' : 'Compare separately'}</span></td>${cell(s.a,s)}${cell(s.b,s)}</tr>`).join('')}</tbody></table>
+      <p class="muted ins-small">${c.esc(r.label)} · Percentages are rounded shares of all available points on each form.
+      A matched format requires full sections with the same mix of arrow counts, geometry checks, ranking categories and lengths, route lengths or written topics.
+      Difficulty has not been calibrated with student data. Compare matched sections only.</p>
       <p>${summary('A')}<br>${summary('B')}</p>`;
   };
   paint();

@@ -109,7 +109,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 
 - **Course map** (`#/course`): a course map is a JSON file listing a course's lessons in order (topics, mechanisms, ranking categories and optional dates) and the lessons each exam covers. Two generic samples follow this site's own topic order (`data/course-maps.json`, built by `tools/build_course.py`). You can import your own map file, edit dates and lessons, and download it again; it stays in your browser and in the progress backup, and is never uploaded. A real course's map is kept as a private file of your own, not in this repository.
 - **Study plan** (`#/plan`): set an exam, its date and the minutes you have a day. The plan mixes the reviews the scheduler says will come due, everything in range you haven't tried, and Insights weak spots, in daily blocks with direct links; the last two days are kept for review and the two mock forms. It's worked out again from today each time, so skipped days move forward. Blocks can be moved or dropped, and the plan downloads as a calendar file (`.ics`).
-- **Mock exams** (`#/mock`): a blueprint of six question types and points (mechanism steps, products with stereochemistry first, rankings, syntheses, reagents and concepts; 100 points) drawn from the exam's range, timed or untimed. Form A and form B share no item and no mechanism. Results give the full key, a score per question type, and missed items come back in review.
+- **Mock exams** (`#/mock`): a blueprint of six question types and points (mechanism steps, products with stereochemistry first, rankings, syntheses, reagents and concepts; 100 points) drawn from the exam's range, timed or untimed. Form A and form B share no item and no mechanism. Results give the full key and a score per question type. In coached mode, ratings schedule review. Simulation has no review ratings.
 - **What can I do with this?** On the Molecules page: the formula, the functional groups found in the structure (`js/groups.js`, a small SMILES reader with its own rules, tested against hand-written answers), stated stereocenters, and links to the topics and drills for each group.
 - **Build a molecule** (`#/build`): pick a parent chain or ring, then add groups at numbered positions; the structure and IUPAC name update as you build. A curated set of 132 molecules (`data/build.json`, built by `tools/build_molbuild.py`; every name is read by OPSIN, and the tests check each molecule's groups appear in its structure).
 - **Chemistry display** (About): hide lone pairs, circle formal charges, color-blind-safe arrow and answer colors (blue and orange, wrong arrows dashed), hide the 3D model.
@@ -130,7 +130,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 
 - **Spectra** (`#/spec`, `js/specpage.js`, `js/spec.js`): ¹H NMR assignment (40 structures: tap a peak, then the letter of the H that cause it, with a close-up of each multiplet and feedback that names the rule: integration, n+1 or shift region); **How many signals?** (¹H and ¹³C by symmetry for 95 structures, or any structure you draw); **IR: find the band** (tap the telling band, then name the group); **Mass spec** (nitrogen rule, Cl and Br isotope patterns, degrees of unsaturation, common losses; generated, so there is no end to them); **Structure ID puzzles** (25: formula, IR, ¹H and ¹³C; draw the structure, checked by InChI in the browser; hints go unsaturation → IR groups → NMR pieces → answer). Tried puzzles join your reviews.
 - **Teaching spectra, not measured ones.** Every spectrum is worked out from the structure with standard tables: ¹H shifts from CH₃/CH₂/CH–X values with β, benzene-ring and alkene increments; first-order n+1 splitting; ¹³C shifts from type tables and ring increments; IR bands from a table of group positions; nominal masses and isotope ratios. They are labeled "first-order and approximate". No spectra were copied from SDBS or any other database.
-- **RDKit.js** reads structures, finds symmetry classes and functional groups, draws the molecules and gives InChI, all offline once it has loaded. It loads only on the Spectra pages (and for a puzzle card in a review), never on the home page.
+- **RDKit.js** reads structures, finds symmetry classes and functional groups, draws the molecules and gives InChI, all offline once it has loaded. It loads on demand for spectra, local structure rendering and product checking. The home page does not request it.
 - **Data:** `data/spectra.json`, built by `tools/build_spectra.py`: names only; OPSIN (EMBL-EBI) gives each structure, and the tests check with RDKit that the SMILES gives the same InChIKey. Topics 14 and 15 gained guide sections (IR regions and carbonyl types, four mass-spec checks, counting signals, shift and ¹³C tables, splitting, a structure-solving routine), 31 cards and 16 practice questions.
 - **Insights** sees each spectroscopy skill separately (for example "IR: carbonyl type" or "MS: Cl and Br patterns").
 
@@ -143,6 +143,14 @@ Review history is keyed by card id, and most ids are hashes of a card's text. Af
 ## Pages for search engines
 
 Search engines don't index the app's `#/` addresses, so `p/` holds plain copies of the content and `sitemap.xml` lists them. After changing anything in `guide/` or `data/`, run `python -I -X utf8 tools/build_static.py` and commit the result; the automated check fails if they are out of date.
+
+## Planner implementation
+
+See [the implementation checklist](tools/implementation-plan.md) for task status, acceptance checks and known limits. To verify the latest changes locally, run the Node and Chromium suites in that guide.
+
+- **Exams → Mock exams** contains coached practice and a simulation with locked submissions, saved drafts and delayed feedback. A simulation leaves review scheduling unchanged. Section weights reflect the available questions. Matching formats do not establish equal difficulty.
+- **Practice → Build a practice set** keeps detailed keys for the latest three sets on this device. Keys include written submissions and travel with the progress export. Exact-item retries leave the completed score untouched.
+- **About → Your data** previews imports and can restore the profile from before the last replacement. Imports replace the whole study profile. Finish an active exam first. Failed progress, log and notebook writes trigger a retry and export notice. Keep that tab open until recovery.
 
 ## Copyright
 

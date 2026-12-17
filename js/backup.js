@@ -37,6 +37,15 @@ export function parseBackup(input) {
   check(list(study.own || (legacy ? [] : null), c => str(c?.front) && str(c?.back)));
   check(list(study.flags, f => str(f?.where)));
   if (study.practiceHist != null) check(list(study.practiceHist, h => str(h?.label) && finite(h.n)));
+  for (const entry of study.practiceHist || []) {
+    if (entry.mock) check(Array.isArray(entry.mock.rows) && ['A','B'].includes(entry.mock.form));
+    if (entry.report) {
+      const { ids, answers, sections } = entry.report;
+      check(str(entry.attemptId) && list(ids, str) && ids.length === entry.n && new Set(ids).size === ids.length && record(answers));
+      check(Object.entries(answers).every(([id,a]) => ids.includes(id) && record(a) && str(a.result) && str(a.given)));
+      if (entry.mock) check(list(sections, s => ['mech','prod','rank','synth','reag','concept'].includes(s)) && sections.length === ids.length);
+    }
+  }
   if (study.practiceOpts != null) check(list(study.practiceOpts.kinds, str));
   for (const k of ['newLog','path','plan','course','mix','rank','display']) if (study[k] != null) check(record(study[k]));
   for (const k of ['newPerDay','maxIvl','retention']) if (study[k] != null) check(finite(study[k]));

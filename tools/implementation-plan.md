@@ -1,13 +1,18 @@
 # Isomentor implementation plan
 
-The first branch starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
+This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**25 implemented · 17 partial · 71 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**31 implemented · 13 partial · 69 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
 
+- **Study data and recovery.** Startup resources can fail separately. Reopen the plain guide when the index is unavailable. Retry a failed section without downloading the whole catalog. A failed study, log or notebook write leaves an exportable copy in the tab. Keep it open until saving succeeds or you export.
+- **Restore.** About → Import progress previews changes. Versioned files and compatible older exports replace the entire study profile, including history and notebook. Absent records are removed. The browser keeps one previous copy. A second replacement overwrites that copy. Reset clears it. Finish or discard a running exam before restoring. Display preferences stay on the device.
+- **Mock mode.** Coached remains the default. Simulation locks submitted and skipped questions, defers solutions until the end and leaves scheduling alone. Mark written responses against the key after completion. The blueprint shows both forms, actual weights, incomplete sections and format mismatches. Format matching is a proxy. No claim of equal difficulty is warranted.
+- **Answer keys.** The latest three sets retain first answers locally and in progress exports. A retry opens that specific question separately from the scored attempt. A different same-category ranking is offered when the pool contains one. Earlier scores stay in history even after their detailed keys expire.
+
 - Each topic launches a quiz with its actual item count. Timed and mock attempts save a stable ID, ordered cards, first outcomes, a draft, the rating step and an absolute deadline. A second exam needs an explicit decision about the current one. One in-progress exam per browser profile is supported. Freehand scratch-pad ink is separate from the answer draft.
-- A first independent answer earns credit. A hint, a reveal or a first miss prevents independent credit. Written answers have their own rubric and points. Difficulty still schedules review. A full form can carry 76 independent and 24 self-assessed points. A shortened form uses the available totals. Old history stays labeled as legacy.
+- A first independent answer earns credit. A hint, a reveal or a first miss prevents independent credit. Written answers have their own rubric and points. Difficulty ratings in coached mode schedule review. A full form can carry 76 independent and 24 self-assessed points. A shortened form uses the available totals. Old history stays labeled as legacy.
 - The local product checker uses the InChIKey connectivity block. Only questions with an explicit geometry field require E/Z. Do not infer stereochemical correctness from a connectivity match. Current examples cover the two 3-hexyne reductions.
 - Proton spectra are approximations. Signal rows, overlapping-peak choices and a vinyl detail make the assignments usable by keyboard and touch. Each peak logs its first outcome once.
 - The app and plain pages use the chapter Markdown. Rebuild the study pack after guide edits. Its edition records a digest of the guide files. The bundled toolkit is fetched on first use for structure rendering and checking, and can be cached with the offline site.
@@ -30,8 +35,8 @@ Use `python3 -I tools/study_pack.py --date YYYY-MM-DD` with the publication date
 
 ## Next work
 
-1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Revisit A05, A06 and A08 together.
-2. Make unavailable datasets recoverable with L01 and L02. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
+1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
+2. Address L04 and L05 with conflicting tabs and interrupted offline updates. Check snapshot recovery on a physical device. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Complete the supported-structure audit B04 and M03. Test nitro products through the actual editor. Obtain chemistry review of the content and answer keys.
 4. Pilot D04, D06 and G09 together. Compare two conformers, link the torsion angle and energy, then ask a fresh question after a delay. Use the same task in a static, keyboard-accessible form.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
@@ -61,21 +66,19 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **A04 · P1 · Contain the exam timer** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L585)
   - Dispose timers on route exit. Derive remaining time from the attempt deadline. Guard late callbacks by attempt ID.
   - Verify — Leave with seconds remaining. The destination stays usable and no later review is cleared.
-- [ ] **A05 · P1 · Distinguish assisted practice from simulation** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L128)
+- [x] **A05 · P1 · Distinguish assisted practice from simulation** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L128)
   - Offer a coached mode and an exam mode that locks submissions, defers solutions and separates self-marked concepts with a rubric.
   - Verify — The result shows independent points, self-assessed points, helped items and omissions with their denominators.
-  - **Partial.** Independent, helped and self-assessed outcomes are split. A separate simulation mode with deferred feedback is still open.
 - [ ] **A06 · P1 · Make retakes comparable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L144)
   - Preflight both blueprints, show actual points and domain weights, pair difficulty bands and flag incomplete sections.
   - Verify — A shortened form displays its real maximum before Start. Compare matched sections only.
-  - **Partial.** Forms show their actual point totals before start. Difficulty matching needs separate calibration.
+  - **Partial.** Both forms show point weights and short sections. They pair similar formats and flag differences. Difficulty calibration still requires student response data.
 - [ ] **A07 · P1 · Give spectroscopy its own exam tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L359)
   - Add topic-sensitive modules. Use one spectrum task per form for a 14–15 assessment before expanding to other drills.
   - Verify — A spectroscopy-only exam requires interpreting evidence and labels any unavailable question type.
-- [ ] **A08 · P1 · Make the answer key useful after a timeout** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L460)
+- [x] **A08 · P1 · Make the answer key useful after a timeout** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L460)
   - Link by exact question ID and saved state. Include skipped problems, the submitted answer and the first violated rule.
   - Verify — A timed-out learner can reopen exactly the omitted ranking and practice a new counterpart.
-  - **Partial.** Results include skipped items and first submissions. Add direct links to individual rankings and more diagnostic feedback.
 - [x] **A09 · P1 · Scope undo to the right attempt** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L598)
   - Store session and item IDs with history. Restrict undo to the active set and define whether an exam answer can be changed before submission.
   - Verify — Start a different set and press U. Its roster, score and timer stay unchanged.
@@ -97,10 +100,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **B05 · P1 · State which fragment earns credit** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1891)
   - Separate co-products, regioisomers and equivalent representations. Specify the fragment to track or ask for both products with partial credit.
   - Verify — A methanol-only answer no longer demonstrates ester-to-aldehyde understanding. A valid alternate form remains accepted.
-- [ ] **B06 · P1 · Declare the assessed skill before drawing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1845)
+- [x] **B06 · P1 · Declare the assessed skill before drawing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1845)
   - Label whether the item checks connectivity, relative stereochemistry or mechanism selection. Hide the family cue in independent mode.
   - Verify — A learner sees the rubric before starting. A correct skeleton earns no untested stereochemistry credit.
-  - **Partial.** The rubric precedes the drawing. A separate exam mode can still hide reaction family cues.
 - [ ] **B07 · P1 · Turn categorical shortcuts into scoped rules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L19)
   - Use favors, require a feasible beta hydrogen and geometry for E2, and distinguish allylic or benzylic activation from an arbitrary ring.
   - Verify — Compare a secondary pair and a blocked elimination. The feedback states exactly which condition changes the prediction.
@@ -375,14 +377,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 
 ### L · Resilience, data and performance
 
-- [ ] **L01 · P1 · Allow partial startup and a retry** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
+- [x] **L01 · P1 · Allow partial startup and a retry** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
   - Keep a small lesson shell available, distinguish missing optional data from empty results and add retry per section.
   - Verify — Break one dataset at a time. Unaffected topics remain readable. An unavailable drill never claims completion.
-- [ ] **L02 · P1 · Warn when progress cannot be saved** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/store.js#L12)
+- [x] **L02 · P1 · Warn when progress cannot be saved** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/store.js#L12)
   - Return a save status, show a persistent temporary-session notice and offer immediate export. Keep the notebook and log consistent.
   - Verify — A simulated storage quota failure triggers a visible warning and export. Recovery clears it only after a successful write.
-  - **Partial.** Exam storage failures display a warning. Extend this to the rest of the progress store.
-- [ ] **L03 · P1 · Make restore predictable and reversible** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L897)
+- [x] **L03 · P1 · Make restore predictable and reversible** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L897)
   - Validate a versioned backup, preview counts and conflicts, take an automatic snapshot and allow rollback. Explain merge semantics.
   - Verify — Restore a populated profile into another profile, import twice and test a malformed file. No silent loss, duplicates or partial replacement.
 - [ ] **L04 · P1 · Prevent conflicting tabs from losing progress** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L20)

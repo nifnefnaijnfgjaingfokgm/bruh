@@ -44,7 +44,7 @@ export function simulationHTML(c, scope, remaining, { molImg, rich }) {
 
 export function arrowResult(step, arrows) {
   const keys = new Set(arrows.map(arrowKey));
-  return [step.arrows, ...(step.alts || [])].some(set =>
+  return keys.size === arrows.length && [step.arrows, ...(step.alts || [])].some(set =>
     set.length === keys.size && set.every(a => keys.has(arrowKey(a))));
 }
 
