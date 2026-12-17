@@ -370,14 +370,17 @@ function mockPage(c, [exIdx]) {
   else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, topics: chosen(c, c.S.plan) });
   const hist = (c.S.practiceHist || []).filter(h => h.mock).slice(-10).reverse();
   return `<h1>Mock exams</h1>
-    <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Forms A and B have different questions.</b> Their lengths and difficulty may vary. Only correct first submissions without help earn independent points. Self-assessed answers have a separate score. You can use hints and view feedback as you go. Ratings schedule reviews. Your exam saves on this device and the timer continues while you are away. The three latest sets keep first answers in this browser and in your progress export.</p>
+    <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Forms A and B have different questions.</b> Their lengths and difficulty may vary. Only correct first submissions without help earn independent points. Self-assessed answers have a separate score. Coached mode includes hints, immediate feedback and review scheduling. Simulation locks each answer, defers solutions until the end and leaves your card schedule unchanged. Your exam saves on this device and the timer continues while you are away. The three latest sets keep first answers in this browser and in your progress export.</p>
     <form id="mkf" class="card settings">${rangeForm(c, o, 'mk')}
       <fieldset><legend>Form</legend><label><input type="radio" name="mkform" value="A"${o.form !== 'B' ? ' checked' : ''}> Form A</label> <label><input type="radio" name="mkform" value="B"${o.form === 'B' ? ' checked' : ''}> Form B</label></fieldset>
+      <label>Mode <select id="mkmode">
+        <option value="coached">Coached · feedback as you go</option>
+        <option value="simulation"${o.simulation ? ' selected' : ''}>Simulation · feedback at the end</option></select></label>
       <label>Time limit <select id="mktime">${[[0, 'None'], [50, '50 minutes'], [75, '75 minutes'], [110, '110 minutes']].map(([v, l]) => `<option value="${v}"${v === o.timed ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <p id="mkTotals" aria-live="polite"></p><div class="row"><button class="pri">Start the mock exam</button><span id="mkmsg" class="muted" aria-live="polite"></span></div></form>
     <h2>Blueprint</h2><div id="mkbp" role="region" tabindex="0" aria-label="Exam blueprint. Scroll the table horizontally if needed."></div>
     <p class="note">Aromatic classification and MO diagrams aren’t in the blueprint yet, because those drills have no review cards. Warm up with <a href="#/aromatic">Aromatic or not?</a> and the <a href="#/mo">π MO builder</a>.</p>
-    ${hist.length ? `<h2>Your mock exams</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Mock exam history"><table class="ins-tbl"><thead><tr><th>When</th><th>Exam</th><th>Form</th><th>Score</th><th>Weakest type</th></tr></thead><tbody>${hist.map(h => { const w = [...h.mock.rows].sort((a, b) => a.pts / a.max - b.pts / b.max)[0]; return `<tr><td>${c.esc(h.at)}</td><td>${c.esc(h.mock.range)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${c.esc(h.mock.form)}</td><td>${h.mock.max ? h.mock.score + ' / ' + h.mock.max + ' (' + h.mock.pct + '%)' : '—'} ${h.version ? 'independent' : 'legacy'}${h.mock.selfMax ? '<br>' + h.mock.selfScore + ' / ' + h.mock.selfMax + ' self' : ''}</td><td>${w ? c.esc(w.title) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
+    ${hist.length ? `<h2>Your mock exams</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Mock exam history"><table class="ins-tbl"><thead><tr><th>When</th><th>Exam</th><th>Form</th><th>Score</th><th>Weakest type</th></tr></thead><tbody>${hist.map(h => { const w = [...h.mock.rows].sort((a, b) => a.pts / a.max - b.pts / b.max)[0]; return `<tr><td>${c.esc(h.at)}</td><td>${c.esc(h.mock.range)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${c.esc(h.mock.form)}${h.mock.simulation ? ' · simulation' : ''}</td><td>${h.mock.max ? h.mock.score + ' / ' + h.mock.max + ' (' + h.mock.pct + '%)' : '—'} ${h.version ? 'independent' : 'legacy'}${h.mock.selfMax ? '<br>' + h.mock.selfScore + ' / ' + h.mock.selfMax + ' self' : ''}</td><td>${w ? c.esc(w.title) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
 }
 function mockAfter(c) {
   bindRange('mk');
@@ -396,25 +399,30 @@ function mockAfter(c) {
   $('#mkf').addEventListener('change', paint);
   $('#mkf').onsubmit = e => {
     e.preventDefault();
-    const o = { ...readRange('mk'), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value) };
+    const o = { ...readRange('mk'), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value), simulation: $('#mkmode').value === 'simulation' };
     if (noTopics(o)) { $('#mkmsg').textContent = 'Pick at least one topic.'; return; }
     c.S.mockOpts = o; c.save();
     const r = rangeOf(c, o), items = formsFor(c, r)[o.form], byId = new Map(c.cards.map(x => [x.id, x]));
     if (!items.length) { $('#mkmsg').textContent = 'Nothing in this range yet. Choose more topics.'; return; }
     const order = BLUEPRINT.flatMap(s => items.filter(x => x.sec === s.id));
-    c.runSet(order.map(x => byId.get(x.id)), { label: `Mock exam, form ${o.form}: ${r.label}`, mins: o.timed, exam: true, mock: { form: o.form, range: r.label, items: order } });
+    c.runSet(order.map(x => byId.get(x.id)), { label: `Mock exam, form ${o.form} · ${o.simulation ? 'simulation' : 'coached'} · ${r.label}`, mins: o.timed, exam: true, mock: { simulation: o.simulation, form: o.form, range: r.label, items: order } });
   };
 }
 /** The mock exam part of the results page (app.js calls this from its practice results). */
 export function mockResultsHTML(c, pr, first, wrong) {
   const sc = mockScore(pr.mock.items.filter(it => !selfSection(it.sec)), first, wrong);
   const written = mockScore(pr.mock.items.filter(it => selfSection(it.sec)), first, a => !a.selfRight);
+  const pending = pr.mock.items.filter(it => first.get(it.id)?.result === 'self' && first.get(it.id).selfRight == null);
+  for (const row of written.rows) {
+    row.pending = pending.filter(it => it.sec === row.id).length;
+    row.missed -= row.pending;
+  }
   Object.assign(pr.mock, { score: sc.score, max: sc.max, pct: sc.pct, selfScore: written.score, selfMax: written.max, rows: sc.rows });
   return `<h2>Points by question type · form ${c.esc(pr.mock.form)}</h2>
     ${sc.max ? `<p><strong>${sc.score} of ${sc.max} independent points (${sc.pct}%)</strong></p>` : ''}
-    ${written.max ? `<p>${written.score} of ${written.max} self-assessed points</p>` : ''}
-    <table class="ins-tbl"><thead><tr><th>Type</th><th>Correct</th><th>No credit</th><th>Not reached</th><th>Points</th></tr></thead>
-    <tbody>${[...sc.rows, ...written.rows].map(r => `<tr><td>${c.esc(r.title)}${selfSection(r.id) ? ' (self)' : ''}</td><td>${r.right}</td><td>${r.missed}</td><td>${r.skipped}</td><td>${r.pts} / ${r.max}</td></tr>`).join('')}</tbody></table>`;
+    ${written.max ? `<p>${written.score} of ${written.max} self-assessed points${pending.length ? ' · ' + pending.length + ' awaiting your mark' : ''}</p>` : ''}
+    <table class="ins-tbl"><thead><tr><th>Type</th><th>Correct</th><th>No credit</th><th>Omitted</th><th>Points</th></tr></thead>
+    <tbody>${[...sc.rows, ...written.rows].map(r => `<tr><td>${c.esc(r.title)}${selfSection(r.id) ? ' (self)' : ''}</td><td>${r.right}</td><td>${r.missed}${r.pending ? ' (' + r.pending + ' pending)' : ''}</td><td>${r.skipped}</td><td>${r.pts} / ${r.max}</td></tr>`).join('')}</tbody></table>`;
 }
 
 export function render(page, c, args) { return page === 'course' ? coursePage(c) : page === 'plan' ? planPage(c, args) : mockPage(c, args); }

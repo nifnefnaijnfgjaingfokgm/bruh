@@ -1,3 +1,4 @@
+import { simulationHTML, mountSimulation } from './simulation.js';
 import { keepReport, rankingNote, counterpart } from './answer-key.js';
 import { bindBackup, currentProfile, clearImportSnapshot } from './backup.js';
 import { onPending, retryPending, hasPending } from './persistence.js';
@@ -581,15 +582,20 @@ function practiceResults(pr = session.practice) {
     if (!hist.some(h => h.attemptId === pr.attemptId)) {
       hist.push({ attemptId: pr.attemptId, version: pr.version, at: today(), label: pr.label, n: pr.n, right,
         auto: machine.length, written: written.length, self, secs: pr.secs, timedOut: !!pr.timedOut,
-        ...(pr.mock ? { mock: { form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, selfScore: pr.mock.selfScore, selfMax: pr.mock.selfMax, rows: pr.mock.rows } } : {}) });
+        ...(pr.mock ? { mock: { simulation: !!pr.mock.simulation, form: pr.mock.form, range: pr.mock.range, score: pr.mock.score, max: pr.mock.max, pct: pr.mock.pct, selfScore: pr.mock.selfScore, selfMax: pr.mock.selfMax, rows: pr.mock.rows } } : {}) });
       keepReport(hist, pr); S.practiceHist = hist.slice(-30); save();
     }
     if (pr.exam) forgetExam();
   }
   const total = code => [...first.values()].filter(a => a.result === code).length;
   const key = c => {
-    const a = first.get(c.id), result = outcomes[a?.result || 'skipped'];
+    const a = first.get(c.id), result = a?.result === 'self' && a.selfRight == null ? 'Awaiting your mark'
+      : a?.result === 'self' ? (a.selfRight ? 'Self-assessed · correct' : 'Self-assessed · revisit')
+      : (!a && pr.mock?.simulation) ? 'Omitted' : outcomes[a?.result || 'skipped'];
     const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
+    const solution = c.kind === 'rxn' ? `<div class="row">${molImg(c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
+      : c.kind === 'synth' ? `<p>${esc(c.x.steps.map(st => st.r).join(' → '))}</p>`
+      : c.kind === 'mech' ? `<p>${esc(c.m.steps[c.i].arrows.map(arrow => describeArrow(c.m.steps[c.i], arrow)).join(' · '))}</p>` : '';
     const variant = counterpart(c, cards, pr.ids);
     const retry = id => `#/review/item/${id}/${encodeURIComponent(pr.attemptId)}`;
     const watch = c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">Watch the mechanism</a>` : '';
@@ -598,16 +604,26 @@ function practiceResults(pr = session.practice) {
     return `<li><strong>${esc(result)}</strong> · ${rich(c.front)}
       ${a?.given ? `<p>Your first answer · ${esc(a.given)}</p>` : ''}
       ${a?.note ? `<p class="correction">${esc(a.note)}</p>` : ''}
-      <p class="muted">${answer}</p>${link}</li>`;
+      <p class="muted">${answer}</p>${solution}${link}</li>`;
   };
+  const unmarked = written.filter(c => first.get(c.id)?.result === 'self' && first.get(c.id).selfRight == null);
+  const rubric = !unmarked.length ? '' : `<section id="markWritten" tabindex="-1"><h2>Check your written responses</h2>
+    <p>Give yourself the points only if the essential claim and all requested reasons or conditions match the key. Equivalent wording is fine. A partial answer gets zero. Each mark is final.</p>
+    <p>${unmarked.length} left to assess. Independent points stay fixed.</p>
+    <p><b>${rich(unmarked[0].front)}</b></p>
+    <p>Your answer · ${esc(first.get(unmarked[0].id).given)}</p>
+    <p>Key · ${rich(unmarked[0].back)}</p>
+    <div class="row" data-card="${unmarked[0].id}" data-attempt="${esc(pr.attemptId)}">
+    <button data-mark="1">Matches the key</button><button data-mark="0">Missing or incorrect</button></div></section>`;
   const other = items.filter(c => !independent(first.get(c.id)));
   return `<h1>${pr.mock ? 'Mock exam' : pr.exam ? 'Exam' : 'Practice'} results</h1>
     <div class="card exam-results">
     ${pr.timedOut ? '<p class="no">Time ran out. Your submitted answers are saved.</p>' : ''}
     ${machine.length ? `<h2>${right} of ${machine.length} correct without help</h2>` : ''}
     ${written.length ? `<p>Written answers · ${self} of ${written.length} marked correct by you, scored separately.</p>` : ''}
-    <p>${total('miss')} first misses · ${total('assisted')} helped · ${total('revealed')} revealed · ${pr.n - first.size} not reached</p>
-    <p class="note">${Math.floor(pr.secs / 60)} min ${pr.secs % 60} s · Ratings schedule future reviews.</p>
+    <p>${total('miss')} first misses · ${total('assisted')} helped · ${total('revealed')} revealed · ${pr.n - first.size} ${pr.mock?.simulation ? 'omitted' : 'not reached'} · ${pr.n} total</p>
+    <p class="note">${Math.floor(pr.secs / 60)} min ${pr.secs % 60} s · ${pr.mock?.simulation ? 'Simulation · card schedule unchanged.' : 'Ratings schedule future reviews.'}</p>
+    ${rubric}
     ${pr.mockHTML || `<table class="ins-tbl"><thead><tr><th>Type</th><th>Correct</th><th>Help or reveal</th><th>Unanswered</th></tr></thead>
     <tbody>${[...new Set(items.map(c => c.deck))].map(d => {
       const sub = items.filter(c => c.deck === d), answers = sub.map(c => first.get(c.id));
@@ -619,6 +635,29 @@ function practiceResults(pr = session.practice) {
     <details><summary>Full key · ${pr.n} items</summary><ol>${items.map(key).join('')}</ol></details>
     <div class="row"><a class="btn pri" href="${pr.mock ? '#/mock' : '#/practice/set'}">${pr.mock ? 'Mock exams' : 'Another set'}</a><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/">Home</a></div></div>`;
 }
+// Written work is marked only after the clock stops. Keep the answer-key
+// snapshot and history totals in sync without re-submitting an attempt.
+app.addEventListener('click', e => {
+  const button = e.target.closest('#markWritten [data-mark]');
+  if (!button) return;
+  const { card, attempt } = button.parentElement.dataset;
+  const h = S.practiceHist?.find(x => x.attemptId === attempt);
+  const a = h?.report?.answers[card];
+  if (a?.result !== 'self' || a.selfRight != null) return;
+  a.selfRight = button.dataset.mark === '1';
+  h.self = Object.values(h.report.answers).filter(x => x.selfRight).length;
+  if (h.mock) {
+    const items = h.report.ids.map((id, i) => ({ id, sec: h.report.sections[i] })).filter(x => ['reag','concept'].includes(x.sec));
+    h.mock.selfScore = courseMod.mockScore(items, new Map(Object.entries(h.report.answers)), answer => !answer.selfRight).score;
+  }
+  if (session?.practice?.attemptId === attempt) {
+    const pr = session.practice;
+    pr.answers[card].selfRight = a.selfRight;
+    if (pr.mock) pr.mockHTML = courseMod.mockResultsHTML({ esc }, pr, new Map(Object.entries(pr.answers)), answer => !independent(answer));
+  }
+  save();
+  show().then(() => ($('#markWritten') || app).focus());
+});
 // Same-day relearning: cards answered "Again" or still in their learning steps come back this session.
 function requeue() {
   const now = Date.now(), soon = now + 20 * 6e4;
@@ -661,6 +700,7 @@ pages.review = ([kind, arg, origin]) => {
   const pr = session.practice;
   if (pr && !pr.saved && expired(pr)) { pr.timedOut = true; session.queue = []; }
   const c = session.queue[0];
+  if (c && pr?.mock?.simulation) return simulationHTML(c, scope, session.queue.length, { molImg, rich });
   if (c && pr?.pending) return pendingCard(c, scope, pr);
   if (!c && session.practice) return practiceResults();
   if (!c && kind === 'item') return `<h1>Question reviewed</h1><p>Original score unchanged. ${back}</p>`;
@@ -798,6 +838,21 @@ pages.review.after = () => {
       if (el) el.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' left';
     };
     pTimer = setInterval(tick, 500); tick();
+  }
+  if (c && pr?.mock?.simulation) {
+    return mountSimulation(c, { draft: pr.draft, notes: NOTES, shuffle,
+      save: () => { if (current()) checkpoint(pr); },
+      submit: response => {
+        if (!active()) return;
+        if (response) {
+          if (!commitAnswer(pr, c.id, response.result, response.given)) { active(); return; }
+          if (response.note) pr.answers[c.id].note = response.note;
+        }
+        owner.queue.shift(); owner.done++; pr.index = owner.done;
+        pr.draft = {}; checkpoint(pr);
+        show().then(() => { if (session === owner) { app.focus({ preventScroll: true }); scrollTo(0, 0); } });
+      }
+    });
   }
   const doUndo = () => {
     if (pr || !current() || !logStack.length) return;

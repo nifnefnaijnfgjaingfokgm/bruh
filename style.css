@@ -520,3 +520,10 @@ mol-figure img.molimg{width:100%;height:auto;display:block}
 .exam-results ol>li{margin-block:1rem;padding-bottom:.85rem;border-bottom:1px solid var(--line)}
 .exam-results .correction{border-inline-start:3px solid var(--acc2);padding-inline-start:.7rem}
 .exam-results .row a{max-width:100%;white-space:normal}
+
+.simulation{overflow-wrap:anywhere}
+.simulation textarea{width:100%;min-height:7rem}
+.simulation fieldset{min-width:0;margin:.7rem 0;border:1px solid var(--line);border-radius:.7rem}
+.simulation fieldset label{display:block;margin:.55rem 0}
+.simulation [data-route]{display:block;width:100%;max-width:100%;min-width:0;white-space:normal}
+#markWritten{padding:1rem;border:1px solid var(--acc);border-radius:.7rem}

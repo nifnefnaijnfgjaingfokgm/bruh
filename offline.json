@@ -73,6 +73,7 @@
 "js/prefs.js",
 "js/product.js",
 "js/search.js",
+"js/simulation.js",
 "js/sketch.js",
 "js/spec.js",
 "js/specpage.js",
