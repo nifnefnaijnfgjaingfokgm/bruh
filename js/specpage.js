@@ -518,6 +518,7 @@ function sidPage(site, id) {
 
 /* ---------- entry points ---------- */
 export function render(site, [mode, arg] = []) {
+  data ??= site.spectra;
   if (!document.getElementById('sp-css')) { const s = document.createElement('style'); s.id = 'sp-css'; s.textContent = CSS; document.head.append(s); }
   if (!RD || !data) return `<h1>🔬 Spectra</h1>${loadingHTML}`;
   if (mode === 'nmr') return nmrPage(site, arg);

@@ -1,3 +1,4 @@
+import { requestFile } from './catalog.js';
 // Synthesis studio, loaded on first use by app.js. Data: data/synth.json, built by tools/build_synth.py.
 //  - Route view (#/studio/<id>): Forward (at each step pick the reagent, name the mechanism family and give the
 //    stereochemistry), Backward (from the target: which precursor, then the disconnection) and Why (each step's
@@ -12,7 +13,7 @@ import { createSketcher } from './sketch.js';
 import { smilesKey } from './mol.js';
 
 let D = null;
-export const load = async () => D ||= await fetch('data/synth.json').then(r => r.json());
+export const load = async () => D ||= await requestFile('data/synth.json');
 
 const mix = (arr, rnd) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 /** The three choices for a step's mechanism family ('f') or stereochemistry ('s'), as codes, shuffled. */

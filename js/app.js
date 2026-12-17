@@ -1,3 +1,6 @@
+import { onPending, retryPending, hasPending } from './persistence.js';
+import * as Notebook from './notebook.js';
+import { catalog, loadCatalog, missing, missingDecks, requiredMissing, requestFile } from './catalog.js';
 import { matcher, searchKey } from './search.js';
 import { geometryChoices, geometryFeedback, checkProduct } from './product.js';
 import { newAttempt, commitAnswer, independent, expired, restoreAttempt, outcomes, EXAM_KEY } from './attempt.js';
@@ -130,26 +133,39 @@ function buildCards() {
   // Topic order: new cards arrive topic by topic, foundations first.
   cards = list.sort((a, b) => (a.ch || 99) - (b.ch || 99));
 }
-const loadData = () => Promise.all([
-  fetch('guide/index.json').then(r => r.json()),
-  fetch('guide/flashcards.tsv').then(r => r.text()),
-  fetch('data/practice.json').then(r => r.json()),
-  fetch('data/reagents.json').then(r => r.json()),
-  fetch('data/names.json').then(r => r.json()),
-  fetch('data/fun.json').then(r => r.json()),
-  fetch('data/mechanisms.json').then(r => r.json()),
-  fetch('data/rankings.json').then(r => r.json()),
-  fetch('data/reactions.json').then(r => r.json()),
-  fetch('data/aliases.json').then(r => r.json()).catch(() => ({})),
-  fetch('data/notes.json').then(r => r.json()).catch(() => ({ mech: {}, predict: {} })),
-  fetch('data/spectra.json').then(r => r.json()).catch(() => []),
-  fetch('data/paths.json').then(r => r.json()).catch(() => PATHS),
-  fetch('data/trends.json').then(r => r.json()).catch(() => [])
-]).then(([g, tsv, practice, rg, nm, fn, mx, rx, rn, al, nt, sp, pt, tr]) => {
-  NOTES = nt; SPEC = sp; PATHS = pt; TRENDS = tr;
-  fun = fn; MECHS = mx; RANKS = rx; RXN = rn;
-  guide = g; guide.tsv = tsv.replace(/\r/g, '').split('\n').filter(Boolean); guide.practice = practice;
-  reagents = rg; names = nm; buildCards(); moveAliased(al);
+async function loadData(keys) {
+  const data = await loadCatalog(keys);
+  if (!data.guide) return;
+  ({ guide, reagents, names, fun, mechanisms: MECHS, rankings: RANKS, reactions: RXN,
+     notes: NOTES, spectra: SPEC, paths: PATHS, trends: TRENDS } = data);
+  trendIds = null;
+  guide.tsv = data.cards.replace(/\r/g, '').split('\n').filter(Boolean);
+  guide.practice = data.practice;
+  buildCards(); moveAliased(data.aliases); updateDue();
+}
+const fileNotice = keys => `<section class="card recovery" aria-label="Unavailable study material">
+  <p role="status">Some study material is unavailable. Counts may be incomplete.</p>
+  <div class="row">${keys.map(k => `<button data-retry="${k}">Retry · ${catalog[k][0]}</button>`).join('')}</div></section>`;
+function unavailable(keys) {
+  app.innerHTML = `<h1>${keys.includes('guide') ? 'Study guide' : 'This activity'} is unavailable</h1>
+    ${fileNotice(keys)}<p>${keys.includes('guide') ? '' : '<a href="#/learn">Read a different topic</a> · '}
+    <a href="p/index.html">Open the plain study guide</a></p>`;
+}
+function pageFailure() {
+  app.innerHTML = `<h1>This page could not open</h1><p>Try loading this page again or continue reading.</p>
+    <div class="row"><button data-retry="">Try again</button><a href="p/index.html">Plain study guide</a></div>`;
+}
+app.addEventListener('click', async e => {
+  const button = e.target.closest('[data-retry]');
+  if (!button || button.disabled) return;
+  const key = button.dataset.retry;
+  button.disabled = true; button.textContent = 'Retrying…';
+  if (key) await loadData([key]);
+  if (!button.isConnected) return;
+  await show();
+  const retry = app.querySelector(`[data-retry="${key}"]`);
+  if (retry) { retry.focus(); toast('Still unavailable. Try again when connected.'); }
+  else app.focus({ preventScroll: true });
 });
 // A reworded card gets a new id; data/aliases.json says where each old id went, so its history follows.
 function moveAliased(al) {
@@ -182,10 +198,11 @@ function todayHTML(due, left) {
   }
   const items = [];
   for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
+  const canMix = !requiredMissing('mix', []).length;
   const mix = Mix.status(mixCtx()), mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
     { new: `10 problems from topic${mix.topics.length > 1 ? 's' : ''} ${mix.topics.join(', ')}`, going: `problem ${mix.at} of ${mix.n}`, done: `today’s set: ${mix.ok} of ${mix.n} right` }[mix.state]];
   const started = Log.all().length > 0;
-  if (started && mix.state !== 'done') items.push(mixItem);
+  if (canMix && started && mix.state !== 'done') items.push(mixItem);
   if (due && S.cardsOnToday) items.push([`#/review`, `Review ${due} due card${due > 1 ? 's' : ''}`, `about ${reviewMinutes(due)} min`]);
   const lv = S.lastVisit, [lname, larg] = (lv?.h || '').replace(/^#\//, '').split('/');
   const lvOpen = lv && Date.now() - lv.at < 14 * 864e5 && !(lname === 'ch' && S.read[larg]) && !(lname === 'mech' && mechDone(larg)) && !(lname === 'path' && S.path?.[larg]?.due);
@@ -194,7 +211,7 @@ function todayHTML(due, left) {
   if (exDays > 0) items.push(['#/plan', `Today's study plan`, `${exDays} day${exDays > 1 ? 's' : ''} to the exam`]);
   const newPath = PATHS.paths.find(p => !Object.keys(S.path?.[p.ch]?.first || {}).length);
   if (newPath && lname !== 'path') items.push([`#/path/${newPath.ch}`, `Work through ${newPath.title.toLowerCase()}`, 'draw, compare, check']);
-  if (!started || mix.state === 'done') items.push(mixItem);
+  if (canMix && (!started || mix.state === 'done')) items.push(mixItem);
   const unread = guide.chapters.find(c => !S.read[c.number]);
   if (unread) items.push([`#/ch/${unread.number}`, `Read topic ${unread.number}: ${unread.title}`, unread.objective || '']);
   const untried = MECHS?.find(m => !mechTried(m));
@@ -305,9 +322,7 @@ const lessonCache = new Map();
 async function chapterNotes(c) {
   if (lessonCache.has(c.number)) return lessonCache.get(c.number);
   try {
-    const response = await fetch('guide/' + c.markdown);
-    if (!response.ok) throw new Error();
-    const md = await response.text();
+    const md = await requestFile('guide/' + c.markdown, true);
     const sections = md.replace(/\r/g, '').split(/^## /m).slice(1).filter(s => !/^(What to learn|Practice)\s*\n/.test(s));
     const html = sections.length ? `<div class="lesson-notes"><h2>Go deeper</h2>${sections.map(s => {
       const i = s.indexOf('\n');
@@ -316,7 +331,7 @@ async function chapterNotes(c) {
     lessonCache.set(c.number, html);
     return html;
   } catch {
-    return `<p class="note">Detailed notes unavailable. <a href="p/topic/${esc(c.slug)}.html">Open the plain lesson</a> or try again when online.</p>`;
+    return `<p class="note">Detailed notes unavailable. <a href="p/topic/${esc(c.slug)}.html">Open the plain lesson</a> or <button data-retry="">retry notes</button>.</p>`;
   }
 }
 pages.ch = async ([n]) => {
@@ -359,7 +374,9 @@ pages.ch.after = ([n]) => {
   app.querySelector('[data-chquiz]')?.addEventListener('click', async e => {
     const n = Number(e.currentTarget.dataset.chquiz);
     const o = { topics: [n], kinds: PKINDS.map(k => k[0]), filter: 'all', n: 10, mins: 0 };
-    const button = e.currentTarget, pool = await practicePool(o);
+    const button = e.currentTarget;
+    const pool = await practicePool(o).catch(() => null);
+    if (!pool) { toast('Could not load the topic map. Tap Quiz again to retry.'); return; }
     if (!button.isConnected) return;
     if (!pool.length) { toast('No quiz items for this topic yet. Try the chapter questions.'); return; }
     startPractice(o, pool);
@@ -417,7 +434,7 @@ function flaggedIds() {
 async function practicePool(o) {
   const all = guide.chapters.map(c => c.number), chs = topicsOf(o, all), every = chs.length === all.length;
   // A ranking belongs to the topic its category is taught in.
-  if (!every && o.kinds.includes('rank')) COURSE ||= await fetch('data/course-maps.json').then(r => r.json());
+  if (!every && o.kinds.includes('rank')) COURSE ||= await requestFile('data/course-maps.json');
   let pool = cards.filter(c => o.kinds.includes(c.deck) && (every || chs.includes(c.deck === 'rank' ? COURSE.rankCh[c.set.cat] : c.ch)));
   if (o.filter === 'unseen') pool = pool.filter(c => !S.cards[c.id]?.reps);
   if (o.filter === 'missed') { const miss = new Set(Log.all().filter(Log.wrong).map(e => e[1])); pool = pool.filter(c => miss.has(c.id) || S.cards[c.id]?.lapses); }
@@ -432,11 +449,11 @@ async function practicePool(o) {
 pages.practice = ([set]) => {
   if (set !== 'set') return `<h1>Practice</h1>
     <h2>Mixed</h2>${tiles([['#/mix', 'Mixed practice', 'Ten problems across patterns. Miss one and you get a different one like it.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
-    <h2>Mechanisms and reactions</h2>${tiles([['#/mech', 'Mechanisms', `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
+    <h2>Mechanisms and reactions</h2>${tiles([['#/mech', 'Mechanisms', missing.has('mechanisms') ? 'Temporarily unavailable' : `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
     <h2>Structures and names</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
       ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/drawsugar', 'Draw sugars', 'Chairs, furanoses and disaccharides on paper.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
-    <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.']])}
+    <h2>Trends and energy</h2>${tiles([['#/rank', 'Rankings', missing.has('rankings') ? 'Temporarily unavailable' : `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.']])}
     
     <h2>Flashcards</h2>${tiles([['#/review', 'Review cards', `For facts you want to keep, like reagents. ${dueCards().length} due.`]])}`;
   const o = S.practiceOpts || { kinds: ['mech', 'rxn', 'synth', 'rank'], filter: 'all', n: 20, mins: 0 };
@@ -463,7 +480,10 @@ pages.practice.after = ([set]) => {
     const o = { topics, kinds: [...app.querySelectorAll('[name=pk]:checked')].map(b => b.value), filter: $('#pfilter').value, n: Number($('#pn').value), mins: Number($('#pmins').value) };
     S.practiceOpts = o; save();
     if (!o.kinds.length) { $('#pmsg').textContent = 'Pick at least one kind.'; return; }
-    const pool = await practicePool(o);
+    const unavailable = missingDecks(o.kinds);
+    if (unavailable.length) { $('#pmsg').textContent = 'Retry unavailable material above or deselect the affected kinds.'; return; }
+    const pool = await practicePool(o).catch(() => null);
+    if (!pool) { $('#pmsg').textContent = 'Topic map unavailable. Press Start to retry.'; return; }
     if (!pool.length) { $('#pmsg').textContent = 'Nothing matches. Add topics, kinds or items.'; return; }
     startPractice(o, pool);
   };
@@ -481,6 +501,11 @@ function startPractice(o, pool) {
 function runSet(queue, { label, mins = 0, exam = !!mins, mock = null } = {}) {
   queue = queue.filter(Boolean); if (!queue.length) return;
   const set = new Set(queue.map(c => c.id));
+  if (exam && missingDecks(Object.keys(DECKS)).length && !savedExam()) {
+    let raw = volatileExam;
+    try { raw ||= localStorage.getItem(EXAM_KEY); } catch {}
+    if (raw) { toast('Restore unavailable study material to recover your saved exam first.'); return; }
+  }
   if (exam && savedExam()) {
     toast('Resume or discard your saved exam before starting another.');
     return;
@@ -1001,11 +1026,37 @@ pages.stats = () => {
 };
 
 // ---- reference pages from the guide's own Markdown ----
-const mdPage = file => async () => linkMols(render(await fetch('guide/' + file).then(r => r.text())));
+const mdPage = file => async () => linkMols(render(await requestFile('guide/' + file, true)));
 pages.ref = async () => (await mdPage('quick-reference.md')()) + `<p><a href="#/reagents">Full reagent table →</a></p>`;
 pages.glossary = mdPage('glossary.md');
 
 // ---- about and settings ----
+function exportProgress() {
+  Log.flush();
+  const data = { ...S, log: Log.exportAll(), notebook: Notebook.exportAll() };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+  a.download = `isomentor-progress-${today()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const storageNotice = document.createElement('aside');
+storageNotice.className = 'card recovery'; storageNotice.id = 'storageNotice';
+storageNotice.setAttribute('aria-label', 'Save status');
+storageNotice.innerHTML = `<div role="alert"></div><div class="row"><button id="saveRetry">Retry saving</button>
+  <button id="backupNow">Export progress</button></div><small>Active exam drafts are separate.</small>`;
+storageNotice.hidden = true;
+app.before(storageNotice);
+$('#backupNow').onclick = exportProgress;
+$('#saveRetry').onclick = () => {
+  if (!retryPending()) { toast('Still unable to save. Export before closing this tab.'); return; }
+  if ($('#nbsaved')) $('#nbsaved').textContent = 'Saved.';
+  toast('Saved in this browser.');
+};
+onPending(names => {
+  storageNotice.hidden = !names.length;
+  $('div', storageNotice).textContent = names.length
+    ? `Temporary session. Unsaved ${names.join(', ')}. Keep this tab open and export a copy before leaving.` : '';
+});
 pages.about = () => `<h1>About Isomentor</h1>
   <p>The name: <b>isomer</b> + <b>mentor</b>. Isomers have the same atoms put together differently, and most of organic chemistry is learning which arrangement you get and why. The aim is a free site that gets you from “I recognize this” to “I can draw it without notes.” (The site used to be called Hydride &amp; Seek.) Izzy, the mascot, is a carbon atom: four bonds, and a different isomer for every way you can arrange what’s on them.</p>
   <h2>Theme</h2>
@@ -1080,14 +1131,10 @@ pages.about.after = ([part]) => {
   const copy = $('#copyflags');
   if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(flagText).join('\n')).then(() => copy.textContent = 'Copied');
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
-  $('#export').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, log: Log.exportAll(), notebook: (() => { try { return JSON.parse(localStorage.getItem(NBKEY)) || undefined; } catch { return undefined; } })() }, null, 1)], { type: 'application/json' }));
-    a.download = `isomentor-progress-${new Date().toLocaleDateString('en-CA')}.json`; a.click();
-  };
+  $('#export').onclick = exportProgress;
   $('#import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); forgetExam(); if (log) Log.importAll(log); if (notebook) (await import('./notebook.js')).importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, notebook, ...rest } = o; replaceAll(rest); forgetExam(); if (log) Log.importAll(log); if (notebook) Notebook.importAll(notebook); buildCards(); updateDue(); $('#datamsg').textContent = hasPending() ? 'Only imported into this tab. Retry saving.' : 'Progress imported.'; }
     catch { $('#datamsg').textContent = "That file isn't an Isomentor (or Hydride & Seek) progress file."; }
   };
   $('#offline').onclick = async () => {
@@ -1098,7 +1145,7 @@ pages.about.after = ([part]) => {
     catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); try { localStorage.removeItem(NBKEY); } catch {} buildCards(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); Notebook.clear(); buildCards(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
@@ -2172,7 +2219,7 @@ function mountSynth(x, done, work) {
   const host = $('#synsteps');
   return synthMod().then(m => host?.isConnected && m.mountSynth(x, done, synthCtx(), work));
 }
-const NBKEY = 'hydride-seek-notebook';
+
 async function toNotebook(entry) { const nb = await import('./notebook.js'); location.hash = '#/notebook/' + nb.add(entry); }
 function addOwnCard(front, back, ch = 0) { front = front.trim(); back = back.trim(); if (!front || !back || S.own.some(o => o.front === front)) return false; S.own.push({ front, back, ch }); save(); buildCards(); updateDue(); return true; }
 const synthCtx = () => ({ esc, hySays, flagButton, app, show, molImg, RXN, chapter, rxnCardId, scheduleFirst, shuffle, reagents, toNotebook, addOwnCard,
@@ -2181,9 +2228,8 @@ pages.studio = async args => (await (await synthMod()).render(args, synthCtx()))
 pages.studio.after = async args => (await synthMod()).after(args, synthCtx());
 pages.retro = async args => (await (await synthMod()).renderRetro(args, synthCtx())) ?? notFound();
 pages.retro.after = async args => (await synthMod()).afterRetro(args, synthCtx());
-let nbMod = null;
-pages.notebook = async args => { nbMod ||= await import('./notebook.js'); return (await nbMod.render(args, synthCtx())) ?? notFound(); };
-pages.notebook.after = args => nbMod?.after(args, synthCtx());
+pages.notebook = async args => (await Notebook.render(args, synthCtx())) ?? notFound();
+pages.notebook.after = args => Notebook.after(args, synthCtx());
 let rxq = null; // { mode, list, i, score }
 pages.rxn = ([mode, id]) => {
   if (!RXN) return `<h1>⚗ Reactions</h1><p class="muted">Loading…</p>`;
@@ -2348,21 +2394,21 @@ const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, hre
 let bioMod = null, BIO = null;
 const bioCtx = () => ({ esc, hySays, flagButton, app, show, Log });
 for (const w of ['sugars', 'amino']) {
-  pages[w] = async () => { [bioMod, BIO] = await Promise.all([bioMod || import('./bio.js'), BIO || fetch('data/bio.json').then(r => r.json())]); return bioMod.render(w, BIO, bioCtx()); };
+  pages[w] = async () => { [bioMod, BIO] = await Promise.all([bioMod || import('./bio.js'), BIO || requestFile('data/bio.json')]); return bioMod.render(w, BIO, bioCtx()); };
   pages[w].after = () => bioMod?.after(w, BIO, bioCtx());
 }
-pages.drawsugar = async () => { [bioMod, BIO] = await Promise.all([bioMod || import('./bio.js'), BIO || fetch('data/bio.json').then(r => r.json())]); return bioMod.renderDraw(BIO, bioCtx()); };
+pages.drawsugar = async () => { [bioMod, BIO] = await Promise.all([bioMod || import('./bio.js'), BIO || requestFile('data/bio.json')]); return bioMod.renderDraw(BIO, bioCtx()); };
 pages.drawsugar.after = () => bioMod?.afterDraw(BIO, bioCtx());
 // Spectra: ¹H NMR, signal counts, IR, mass spec and structure-ID puzzles (js/specpage.js and js/spec.js; RDKit.js loads
 // from vendor/ only on these pages).
 let specMod = null, SPEC = null;
 const sidCardId = id => cardId('sid:' + id);
-const specSite = () => ({ app, show, S, save, Log, hySays, flagButton, createSketcher, scheduleFirst: (id, g) => scheduleFirst(sidCardId(id), g) });
+const specSite = () => ({ spectra: SPEC, app, show, S, save, Log, hySays, flagButton, createSketcher, scheduleFirst: (id, g) => scheduleFirst(sidCardId(id), g) });
 pages.spec = async args => { specMod ||= await import('./specpage.js'); return specMod.render(specSite(), args); };
 pages.spec.after = args => specMod?.after(specSite(), args);
 // Build a molecule (js/build.js, data/build.json).
 let buildMod = null, BUILD = null;
-pages.build = async () => { [buildMod, BUILD] = await Promise.all([buildMod || import('./build.js'), BUILD || fetch('data/build.json').then(r => r.json())]); return buildMod.render(BUILD, { esc, app }); };
+pages.build = async () => { [buildMod, BUILD] = await Promise.all([buildMod || import('./build.js'), BUILD || requestFile('data/build.json')]); return buildMod.render(BUILD, { esc, app }); };
 pages.build.after = () => buildMod?.after(BUILD, { esc, app });
 // Course map, study plan and mock exams (js/course.js, loaded on these pages only).
 let courseMod = null, COURSE = null;
@@ -2372,7 +2418,7 @@ const courseCtx = () => ({ app, esc, rich, hySays, S, save, show, guide, cards, 
     return I.readiness(answers).ready ? [...new Set(I.patterns(answers, describeItem).filter(t => t.sig && t.z > 0).flatMap(t => t.missed))].filter(id => S.cards[id]?.reps) : [];
   } });
 for (const w of ['course', 'plan', 'mock']) {
-  pages[w] = async args => { [courseMod, COURSE] = await Promise.all([courseMod || import('./course.js'), COURSE || fetch('data/course-maps.json').then(r => r.json())]); return courseMod.render(w, courseCtx(), args); };
+  pages[w] = async args => { [courseMod, COURSE] = await Promise.all([courseMod || import('./course.js'), COURSE || requestFile('data/course-maps.json')]); return courseMod.render(w, courseCtx(), args); };
   pages[w].after = args => courseMod?.after(w, courseCtx(), args);
 }
 pages.insights = async ([p]) => { insMod ||= await import('./inspage.js'); return insMod.render(insSite(), p); };
@@ -2478,13 +2524,29 @@ document.addEventListener('keydown', e => {
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !inField && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); openFinder(); }
 }, true);
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
-let showTurn = 0;
+let showTurn = 0, starting = true;
 async function show() {
+  if (starting) return;
   clearInterval(pTimer);
   const turn = ++showTurn;
   const [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   keyHandler = null;
   if (viewer) { try { viewer.clear(); } catch {} viewer = null; }
+  // A fixed set whose entire roster is here can run even if another deck is offline.
+  const runnable = name === 'review' && args[0] === 'practice' && guide && (session?.practice || savedExam());
+  const blocked = runnable ? [] : requiredMissing(name, args);
+  if (blocked.length) { unavailable(blocked); return; }
+  try {
+    await renderPage(name, args, turn);
+  } catch (error) {
+    if (turn === showTurn) {
+      clearInterval(pTimer); keyHandler = null;
+      console.warn('Unable to render study page', error);
+      pageFailure();
+    }
+  }
+}
+async function renderPage(name, args, turn) {
   if (name === 'review' && args[0] === 'practice' && !courseMod && savedExam()?.practice.mock) {
     courseMod = await import('./course.js');
     if (turn !== showTurn) return;
@@ -2493,7 +2555,8 @@ async function show() {
   const html = await page(args);
   if (turn !== showTurn) return; // a newer page opened while this one was loading
   const offer = ['', 'practice', 'exams', 'mock'].includes(name) ? savedExam() : null;
-  app.innerHTML = (offer ? resumeBanner(offer.practice) : '') + html;
+  const warn = missing.size && ['', 'learn', 'ch', 'practice', 'exams', 'search', 'stats', 'insights', 'plan', 'course'].includes(name);
+  app.innerHTML = (warn ? fileNotice([...missing]) : '') + (offer ? resumeBanner(offer.practice) : '') + html;
   app.querySelectorAll('.exam-results table').forEach(table => {
     const titles = [...table.querySelectorAll('th')].map(th => th.textContent);
     table.querySelectorAll('tbody tr').forEach(row => [...row.cells].forEach((cell, i) => cell.dataset.label = titles[i]));
@@ -2518,5 +2581,5 @@ async function show() {
   if (page.after) await page.after(args);
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; if (!location.hash.startsWith('#/play/isomers')) iso = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
-loadData().then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p class="err">Couldn't load the study guide (${esc(e.message)}).</p>`; });
+loadData().then(() => { starting = false; return show(); }).catch(() => { starting = false; pageFailure(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

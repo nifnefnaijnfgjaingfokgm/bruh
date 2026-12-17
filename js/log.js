@@ -1,3 +1,4 @@
+import { persist } from './persistence.js';
 // The answer log: every answer you give, kept in this browser only, for the Insights page.
 // Reviews, drills, games, placement and reader questions all add to it. The same file is used by Xiaoli and
 // Hydride & Seek; init() names the storage key.
@@ -26,16 +27,15 @@ const trim = () => { if (entries.length > MAX) entries.splice(0, entries.length 
  * page added or removed something, and merged with what is saved: another tab may have added answers meanwhile.
  */
 export function flush() {
-  clearTimeout(timer); timer = null; if (!entries || !dirty) return;
+  clearTimeout(timer); timer = null; if (!entries || !dirty) return true;
   if (!wiped) {
     const have = new Set(entries.map(keyOf)), more = stored().filter(e => !have.has(keyOf(e)) && !dropped.has(keyOf(e)));
     if (more.length) { entries.push(...more); entries.sort((a, b) => a[0] - b[0]); trim(); }
   }
-  dirty = wiped = false; dropped.clear();
-  for (let i = 0; i < 3; i++) {
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, e: entries })); return; }
-    catch { entries.splice(0, entries.length >> 1); } // storage full: keep the newer half
-  }
+  return persist('answer history', () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, e: entries }));
+    dirty = wiped = false; dropped.clear();
+  }, flush);
 }
 const saveSoon = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 1500); };
 if (typeof addEventListener === 'function') {
@@ -65,7 +65,7 @@ export const wrong = e => e[7]?.result && e[7].result !== 'self'
   ? e[7].result !== 'right' : e[2].length === 1 ? e[3] === 1 : !e[3];
 
 /** For the progress file. */
-export const exportAll = () => ({ v: 1, e: load() });
+export const exportAll = () => ({ v: 1, e: all() });
 /** From a progress file: entries not already here are added, in time order. Returns how many were added. */
 export function importAll(x) {
   const list = Array.isArray(x?.e) ? x.e.filter(valid) : [], l = load();

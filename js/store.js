@@ -1,7 +1,8 @@
+import { persist } from './persistence.js';
 // Everything a learner does is kept in this browser only.
 // Scheduling is FSRS (Free Spaced Repetition Scheduler, version 5 formulas with its published
 // default weights): each card has a stability (days until recall drops to 90%) and a difficulty.
-const KEY = 'hydride-seek-1';
+export const KEY = 'hydride-seek-1';
 const EXTRA = {};
 const blank = () => ({ cards: {}, read: {}, flags: [], newPerDay: 10, newLog: {}, retention: 0.9, maxIvl: 365, hist: [], own: [], ...structuredClone(EXTRA) });
 
@@ -9,7 +10,7 @@ export const S = Object.assign(blank(), (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })());
 
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+export const save = () => persist('study progress', () => localStorage.setItem(KEY, JSON.stringify(S)), save);
 export function reset() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, blank()); save(); }
 export function replaceAll(obj) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, blank(), obj); migrate(); save(); }
 

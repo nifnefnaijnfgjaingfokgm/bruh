@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { recoveryChecks } from './recovery.mjs';
 import { SITE_CHECKS } from './site.mjs';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url)), PORT = 8398, BASE = `http://127.0.0.1:${PORT}/`;
@@ -27,6 +28,7 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   const browser = await chromium.launch();
+  await recoveryChecks(browser, BASE);
   // 1. The test page.
   {
     const page = await browser.newPage();

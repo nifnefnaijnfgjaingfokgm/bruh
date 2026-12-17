@@ -509,3 +509,10 @@ mol-figure img.molimg{width:100%;height:auto;display:block}
   .prefs .row>label,.lesson .row>label{flex-basis:100%}
   #mkbp table{font-size:.87rem}
 }
+
+/* Recovery controls remain outside the changing lesson and exam screens. */
+.recovery{border-inline-start:4px solid var(--acc2);overflow-wrap:anywhere}
+.recovery p{margin-top:0}
+#storageNotice{margin:1rem auto;max-width:min(820px,calc(100% - 2rem))}
+#storageNotice[hidden]{display:none}
+#storageNotice .row{margin:.5rem 0}

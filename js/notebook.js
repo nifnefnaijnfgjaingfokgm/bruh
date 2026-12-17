@@ -1,11 +1,17 @@
+import { persist } from './persistence.js';
 // Synthesis notebook, loaded on first use by app.js. Entries stay in this browser (localStorage key
 // hydride-seek-notebook) and travel in the progress file. Each entry: a target, its disconnections, the route
 // (reagent, product, mechanism family and mechanism for each step), and a strategy note. It links to the matching
 // mechanisms and reagents, exports as Markdown or a printable page, and can become a review card.
 export const KEY = 'hydride-seek-notebook';
-const read = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(x?.entries) ? x.entries.filter(ok) : []; } catch { return []; } };
+let draft = null;
+const read = () => { if (draft) return [...draft]; try { const x = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(x?.entries) ? x.entries.filter(ok) : []; } catch { return []; } };
 const ok = e => e && typeof e.id === 'string' && typeof e.target === 'string';
-const write = list => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, entries: list })); return true; } catch { return false; } };
+const write = list => persist('notebook', () => {
+  draft = list;
+  localStorage.setItem(KEY, JSON.stringify({ v: 1, entries: list }));
+  draft = null;
+}, () => write(draft));
 const clip = (s, n) => String(s ?? '').slice(0, n);
 const step = s => ({ r: clip(s?.r, 200), p: clip(s?.p, 200), fam: clip(s?.fam, 12), mech: clip(s?.mech, 40), note: clip(s?.note, 300) });
 /** Clean an entry (from a form, another page or a progress file). */
@@ -20,7 +26,9 @@ export const get = id => read().find(e => e.id === id);
 export function add(e) { const x = tidy({ ...e, id: '', t: 0, u: 0 }); const l = read(); l.push(x); write(l); return x.id; }
 export function update(id, patch) { const l = read(), i = l.findIndex(e => e.id === id); if (i < 0) return false; l[i] = tidy({ ...l[i], ...patch, id, u: Date.now() }); return write(l); }
 export function remove(id) { write(read().filter(e => e.id !== id)); }
-export const clear = () => { try { localStorage.removeItem(KEY); } catch {} };
+export const clear = () => persist('notebook', () => {
+  draft = []; localStorage.removeItem(KEY); draft = null;
+}, clear);
 /** For the progress file. */
 export const exportAll = () => ({ v: 1, entries: read() });
 /** From a progress file: entries are added, and an entry with the same id is replaced if the file's copy is newer. Returns how many changed. */
@@ -107,7 +115,7 @@ export async function render([id, mode], ctx) {
         <button class="link" data-del="${k}" aria-label="Remove step ${k + 1}">Remove</button></div></li>`).join('')}</ol>
       <button id="nbadd">Add a step</button>
       <label>Strategy <textarea id="nbstrat" rows="4" placeholder="Why this order? What would go wrong otherwise?">${esc(e.strategy)}</textarea></label>
-      <p class="muted" id="nbsaved" aria-live="polite">Saved in this browser as you type.</p>
+      <p class="muted" id="nbsaved" aria-live="polite">${draft ? 'Only in this tab. Export or retry saving.' : 'Saved in this browser as you type.'}</p>
     </div>
     ${links.length || mlinks.length ? `<div class="card"><h3 style="margin-top:0">Linked</h3><p>${[...mlinks.map(m => `<a href="#/mech/${m}">⚙ ${esc(names.mech[m])}</a>`), ...links.map(r => `<a href="#/search/${encodeURIComponent(r.r.split(' (')[0])}">🧪 ${esc(r.r)}</a>`)].join(' · ')}</p></div>` : ''}
     <div class="row"><button id="nbmd1">Download Markdown</button><a class="btn" href="#/notebook/${e.id}/print">Printable page</a><button id="nbcard">Make a review card</button><button id="nbdel" class="ghost">Delete entry</button></div>
@@ -123,7 +131,7 @@ export function after([id, mode], ctx) {
   }
   if (mode === 'print') { const b = $('#nbprintgo'); if (b) b.onclick = () => print(); return; }
   const e = get(id); if (!e) return;
-  const saved = () => { $('#nbsaved').textContent = 'Saved.'; };
+  const saved = () => { $('#nbsaved').textContent = draft ? 'Only in this tab. Export or retry saving.' : 'Saved.'; };
   const field = (sel, f) => { const el = $(sel); el.oninput = () => { update(id, { [f]: el.value }); saved(); }; };
   field('#nbtarget', 'target'); field('#nbdisc', 'disc'); field('#nbstrat', 'strategy');
   $('#nbsmiles').onchange = ev => { update(id, { smiles: ev.target.value.trim() }); ctx.show(); };
