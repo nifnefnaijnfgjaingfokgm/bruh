@@ -193,7 +193,7 @@ function nmrPage(site, id) {
   const notes = {}, colors = {};
   sig.forEach((s, k) => s.atoms.forEach(a => { notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; if (done.has(k)) colors[a] = k; }));
   const letters = sig.map(s => s.label).sort(), finished = done.size === sig.length;
-  return `<p class="crumbs"><a href="#/spec">Spectra</a> · ¹H NMR assignment</p><h1>${esc(m.name)}</h1>
+  return `<p class="crumbs" data-nmr-id="${esc(m.id)}"><a href="#/spec">Spectra</a> · ¹H NMR assignment</p><h1>${esc(m.name)}</h1>
     <p class="muted">${sub(gr.formula.text)}. Tap a peak, then the letter of the H that cause it. Letters sit on the atom that carries those H.</p>
     <div class="sp-two"><div>${structureSVG(m.smiles, { notes, colors, alt: `Structure of ${m.name} with letters a to ${letters.at(-1)} on the H-bearing atoms` })}${m.id === 'styrene' ? vinylDetail(sig) : ''}</div>
     <div>${sel != null ? '<div tabindex="0" role="group" aria-label="Signal close-up">' + zoomSVG(sig[sel]) + '</div>' : '<p class="muted ins-small">Select a peak or use the signal list to see it close up.</p>'}</div></div>

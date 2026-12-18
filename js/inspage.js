@@ -54,7 +54,7 @@ export function render(site, arg = '') {
   const chip = (id, extra, title = '') => { const h = site.href(id); return `<${h ? `a href="${h}"` : 'span'} class="ins-chip"${lang}${title ? ` title="${esc(title)}"` : ''}>${esc(site.label(id))}${extra ? ` <span class="muted ins-small" lang="en">${extra}</span>` : ''}</${h ? 'a' : 'span'}>`; };
   const pracBtn = (items, what) => items.length ? `<button class="ins-prac" data-prac="${esc(JSON.stringify(items.slice(0, 200)))}" data-what="${esc(what)}">Review these</button>` : '';
   const periods = `<nav class="ins-period" aria-label="Period">${PERIODS.map(([k, l]) => `<a class="btn" href="#/insights${k ? '/' + k : ''}"${k === period[0] ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
-  const head = `<h1>Insights</h1><p class="muted">${site.intro} Worked out in this browser; the answer log never leaves it except in a progress file you export.</p>${readyAll.ready ? periods : ''}`;
+  const head = `<h1>Insights</h1><p class="muted">${site.intro} Worked out in this browser; the answer log never leaves it except in a progress file you export.</p>${readyAll.ready ? periods : ''}${site.recent?.(answers) || ''}`;
   if (!ready.ready) {
     return `${head}<div class="card"><h2>Not enough answers ${period[2] ? 'in this period' : 'yet'}</h2>
       <p>Insights needs ${I.MIN_ANSWERS} answers on at least ${I.MIN_DAYS} different days, so a pattern reflects you rather than one bad session. ${period[2] ? `In the ${period[1].toLowerCase()}` : 'So far'}: <b>${num(ready.n)}</b> answers on <b>${ready.days}</b> day${ready.days === 1 ? '' : 's'}${first ? `, since ${first}` : ''}.${period[2] && readyAll.ready ? ' <a href="#/insights">See all time</a>.' : ''}</p>

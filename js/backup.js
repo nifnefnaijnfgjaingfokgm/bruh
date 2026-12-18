@@ -48,6 +48,17 @@ export function parseBackup(input) {
   }
   if (study.practiceOpts != null) check(list(study.practiceOpts.kinds, str));
   for (const k of ['newLog','path','plan','course','mix','rank','display']) if (study[k] != null) check(record(study[k]));
+  for (const o of [study.plan,study.mockOpts]) if (o != null) {
+    check(record(o) && (o.exam == null || str(o.exam)));
+    if (o.topics != null) check(list(o.topics,Number.isInteger));
+    if (o.scope != null) check(record(o.scope) && str(o.scope.label) && list(o.scope.chapters,Number.isInteger)
+      && list(o.scope.mechs,str) && list(o.scope.cats,str));
+    for (const key of ['minutes','weekend','buffer','timed','revision']) {
+      if (o[key] != null) check(Number.isSafeInteger(o[key]) && o[key] >= 0);
+    }
+    for (const key of ['moved','dropped','mockDates']) if (o[key] != null) check(record(o[key]));
+    if (o.blocked != null) check(list(o.blocked,str));
+  }
   for (const k of ['newPerDay','maxIvl','retention']) if (study[k] != null) check(finite(study[k]));
   if (study.retention != null) check(study.retention > 0 && study.retention < 1);
   if (study.course?.maps) check(record(study.course.maps) && Object.values(study.course.maps).every(

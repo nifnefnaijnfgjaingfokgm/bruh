@@ -81,10 +81,24 @@ const inMix = c => { const chs = topicsIn(c.TRENDS, c.S.mix?.chs, c.S.read); ret
 const fresh = (c, trends, size) => ({ day: c.today(), items: buildSet(trends, trendStats(c.TRENDS, c.answers()), { size }), got: [], extra: [] });
 const usable = (c, set) => set?.items?.length && set.items.every(x => c.itemCard(x));
 /** For Today: { state: 'new' | 'going' | 'done', ok, n, at, topics }. */
+export function scores(set) {
+  const group = () => ({ n: 0, done: 0, ok: 0 });
+  const initial = group(), repairs = group(), extra = new Set(set.extra);
+  set.items.forEach((id,i) => {
+    const g = extra.has(id) ? repairs : initial;
+    g.n++;
+    if (i < set.got.length) {
+      g.done++;
+      if (set.got[i] >= 3) g.ok++;
+    }
+  });
+  return { initial, repairs, repair: extra.has(set.items[set.got.length]) };
+}
 export function status(c) {
   const set = c.S.mix?.set, topics = topicsIn(c.TRENDS, c.S.mix?.chs, c.S.read);
   if (!usable(c, set) || (isOver(set) && set.day !== c.today())) return { state: 'new', topics };
-  return { state: isOver(set) ? 'done' : 'going', ok: set.got.filter(g => g >= 3).length, n: set.items.length, at: set.got.length + 1, topics };
+  const { initial, repairs, repair } = scores(set);
+  return { state: isOver(set) ? 'done' : 'going', ...initial, at: Math.min(initial.n, initial.done+1), repairs, repair, topics };
 }
 // #/mix is the mixed set. #/mix/<pattern> is a short set on one pattern, kept apart so it can't replace a set in progress.
 function current(c, id) {
@@ -98,12 +112,21 @@ export function render(c, [id]) {
   const { set, one } = cur, title = one ? one.q : 'Mixed practice';
   if (isOver(set)) return `<h1>${esc(title)}</h1>${doneHTML(c, set, one)}${one ? '' : topicsHTML(c)}`;
   const card = c.itemCard(set.items[set.got.length]);
-  return `<h1>${esc(title)}</h1><div class="card mixcard${card.kind === 'mech' ? ' mechcard' : ''}"><p class="tag ppos">${set.got.length + 1} of ${set.items.length}</p>${c.cardBody(card)}<div id="pnext" aria-live="polite"></div></div>
+  const { initial, repairs, repair } = scores(set);
+  const position = repair ? `Follow-up ${repairs.done+1} · ${initial.done} of ${initial.n} initial questions complete` :
+    `Question ${initial.done+1} of ${initial.n}${repairs.n ? ' · ' + repairs.done + ' follow-ups complete' : ''}`;
+  return `<h1>${esc(title)}</h1><div class="card mixcard${card.kind === 'mech' ? ' mechcard' : ''}"><p class="tag ppos">${position}</p>
+    ${repair ? '<p>This is a different question on a pattern you missed. It counts toward your follow-up score.</p>' : ''}${c.cardBody(card)}<div id="pnext" aria-live="polite"></div></div>
     <div class="row">${c.flag(card)}</div>${one ? '' : topicsHTML(c)}`;
 }
 function doneHTML(c, set, one) {
-  const rows = results(set, c.TRENDS), ok = set.got.filter(g => g >= 3).length, weak = rows.filter(r => r.ok < r.n);
-  return `<div class="card"><h2>${ok} of ${set.got.length} right</h2>
+  const { initial, repairs } = scores(set);
+  const initialOnly = i => !set.extra.includes(set.items[i]);
+  const rows = results({ items: set.items.filter((_,i)=>initialOnly(i)), got: set.got.filter((_,i)=>initialOnly(i)) }, c.TRENDS);
+  const weak = rows.filter(r => r.ok < r.n);
+  return `<div class="card"><h2>Initial score · ${initial.ok}/${initial.n}</h2>
+    ${repairs.n ? `<p><b>Follow-ups · ${repairs.ok}/${repairs.n}</b> on different questions from the same patterns.</p>` : ''}
+    <h3>Initial questions</h3>
     ${one ? `<p>${esc(one.rule)}</p>` : `${rows.map(r => `<div class="prow"><span>${esc(r.trend.q)}</span><b>${r.ok} of ${r.n}</b></div>`).join('')}
     ${weak.length ? `<h3>Look at ${weak.length > 1 ? 'these' : 'this'} again</h3><ul class="mixrules">${weak.slice(0, 3).map(r => `<li><b>${esc(r.trend.q)}</b> ${esc(r.trend.rule)} <a href="#/mix/${r.trend.id}">Practice this pattern</a></li>`).join('')}</ul>` : '<p>No misses this time.</p>'}`}
     <div class="row"><button class="pri" id="mixagain">${one ? 'More on this pattern' : 'Start another set'}</button><a class="btn" href="${one ? '#/mix' : '#/stats'}">${one ? 'Mixed practice' : 'See your progress'}</a></div></div>`;
@@ -133,7 +156,7 @@ export function after(c, [id]) {
     c.record(item, grade, got);
     const added = answerSet(set, c.TRENDS, stats, grade); c.save();
     const box = c.$('#pnext');
-    box.innerHTML = `${t ? `<div class="mixrule"><p><b>${esc(t.q)}</b> ${esc(t.rule)}</p>${added ? '<p class="muted">You’ll get a different problem on this pattern soon.</p>' : ''}</div>` : ''}<button class="pri" id="pgo">${isOver(set) ? 'See how you did' : 'Next'}</button>`;
+    box.innerHTML = `${t ? `<div class="mixrule"><p><b>${esc(t.q)}</b> ${esc(t.rule)}</p>${added ? '<p class="muted">A different question on this pattern is coming up. Follow-ups are scored separately.</p>' : ''}</div>` : ''}<button class="pri" id="pgo">${isOver(set) ? 'See how you did' : 'Next'}</button>`;
     c.$('#pgo').onclick = () => { scrollTo(0, 0); c.show(); };
     c.$('#pgo').focus({ preventScroll: true }); c.$('#pgo').scrollIntoView({ block: 'nearest' });
   });

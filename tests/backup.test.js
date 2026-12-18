@@ -30,3 +30,12 @@ test('backup: a failed write at any stage restores every original value, includi
     eq([...mem.entries()], before);
   }
 });
+test('backup: retain a planned scope but reject a damaged selection or budget',()=>{
+  const scope = {chapters:[7,15],mechs:['sn2'],cats:[],label:'My midterm'};
+  const plan = {scope,minutes:30,weekend:0,blocked:['2027-01-02'],mockDates:{B:'2027-01-04'}};
+  const file = {...sample,plan,mockOpts:{scope,form:'B',timed:30}};
+  eq(parseBackup(JSON.stringify(file)).plan,plan);
+  for (const patch of [{weekend:-1},{scope:{...scope,mechs:{}}},{blocked:42},{revision:'bad'}]) {
+    ok(rejected(()=>parseBackup(JSON.stringify({...file,plan:{...plan,...patch}}))));
+  }
+});

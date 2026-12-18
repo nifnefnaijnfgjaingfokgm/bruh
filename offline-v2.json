@@ -1,0 +1,506 @@
+{
+ "format": 2,
+ "version": "e7cdb597e11205d19833ec6ebfe06c28434438bf1de1775396274492f8e5de70",
+ "assets": [
+  {
+   "path": "./",
+   "bytes": 3530,
+   "sha256": "99032906b6bc1e52daef25081c50b92ef968238badfd0b5b457a49618f10e808"
+  },
+  {
+   "path": "data/aliases.json",
+   "bytes": 3,
+   "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  {
+   "path": "data/bio.json",
+   "bytes": 6169,
+   "sha256": "ba95b09f2b889e3998610833bb58aee98dcc8fc7e5939c07dfd7a3c323dce9fa"
+  },
+  {
+   "path": "data/build.json",
+   "bytes": 21179,
+   "sha256": "95ac887c8afcf5a310021f51f8758e55167082bed28ee7fa9b712f2ffc58f798"
+  },
+  {
+   "path": "data/course-maps.json",
+   "bytes": 7406,
+   "sha256": "da93943a6c2aa607501240880cc90afe880ea0f6e8c1a5166ea50b852294e51e"
+  },
+  {
+   "path": "data/fun.json",
+   "bytes": 7178,
+   "sha256": "d7dd2bf0c0982783d895d4143045e24ede1572b1e7cd189726c0d001ccf0ad4c"
+  },
+  {
+   "path": "data/mechanisms.json",
+   "bytes": 123865,
+   "sha256": "6b87a2317b3e3c4bec4703dd39a24004e6876c9b0e704887f7c2da6a7b8c6e4f"
+  },
+  {
+   "path": "data/names.json",
+   "bytes": 6554,
+   "sha256": "8eeccccaa4ec2ec56067fe3405aa3e81fe4783252c7f7e6b214d8b98ffabdea2"
+  },
+  {
+   "path": "data/notes.json",
+   "bytes": 50848,
+   "sha256": "e0b03f7d601c1e8ae470b68e9f73baefdad3de147c31d8ca3c03d7330531ad57"
+  },
+  {
+   "path": "data/paths.json",
+   "bytes": 25943,
+   "sha256": "08cfe6d3cb09853bab7c64c10520498465bbfc1ff280fbed55c82ba109eeca68"
+  },
+  {
+   "path": "data/practice.json",
+   "bytes": 15291,
+   "sha256": "078263cc9a0c5d078d39e23c33c0257e57bcde7b19199f9c8c50899d2e7382c5"
+  },
+  {
+   "path": "data/rankings.json",
+   "bytes": 31813,
+   "sha256": "290858a4c21900aa315f51cb3d922afada6c3c84331e224b0dce91fa4f0e6270"
+  },
+  {
+   "path": "data/reactions.json",
+   "bytes": 114632,
+   "sha256": "d24b874de18a3547cf394ce7e9d65b8c1820292532b3f7cf0bb144822bbc900e"
+  },
+  {
+   "path": "data/reagents.json",
+   "bytes": 26393,
+   "sha256": "aa447159965600f763d673305e1bf48bc345cfd6e5a5408b073bd273e3910526"
+  },
+  {
+   "path": "data/spectra.json",
+   "bytes": 15071,
+   "sha256": "37c956dd5e8902f5755e759c557d0362b6537ff7804abdbfafa84b1886d0d03a"
+  },
+  {
+   "path": "data/synth.json",
+   "bytes": 46442,
+   "sha256": "6d717dcef87dc44f217b6165273ff0be439aba4b7bd96caba529d5067c9c7316"
+  },
+  {
+   "path": "data/trends.json",
+   "bytes": 14630,
+   "sha256": "2f9cc5e779a9a556ed4e65bb3e7dd8b56e02fed5ee2eb2272e17ba4fb9cff17e"
+  },
+  {
+   "path": "guide/README.md",
+   "bytes": 5852,
+   "sha256": "6d0c09998a6dbe9f3860ed716d34bb0ad4430a0641bd9cbc35010853297866db"
+  },
+  {
+   "path": "guide/chapters/01-electrons-and-bonds.md",
+   "bytes": 1630,
+   "sha256": "ad68bac75322e725465a007e5c7f6bf876b0e28a2aa63a0b6af68d1d58a902ef"
+  },
+  {
+   "path": "guide/chapters/02-molecular-representations.md",
+   "bytes": 1757,
+   "sha256": "ae20774a54c1734e5012f7c713df656247ca29031c9a98a1878345ec0992480d"
+  },
+  {
+   "path": "guide/chapters/03-acids-and-bases.md",
+   "bytes": 1474,
+   "sha256": "169633f376f0160ffd481bf6b66f538fe72069a76cb65b21042ba8fc56fd6c7b"
+  },
+  {
+   "path": "guide/chapters/04-alkanes-and-cycloalkanes.md",
+   "bytes": 1454,
+   "sha256": "7abf11dfa02a375cda88c75fe0e196231a49d79a816cbd31891b1b04cc30ac2f"
+  },
+  {
+   "path": "guide/chapters/05-stereoisomerism.md",
+   "bytes": 1511,
+   "sha256": "c42af92f285dce22c43a3f07454a39368710241094f79faeb9320b7efb0224c9"
+  },
+  {
+   "path": "guide/chapters/06-reactions-and-arrows.md",
+   "bytes": 1549,
+   "sha256": "659269216e9da0e592e56f1f97b25d1a87fd1645d5fba524af5b456569fcd9f5"
+  },
+  {
+   "path": "guide/chapters/07-substitution-and-elimination.md",
+   "bytes": 1755,
+   "sha256": "b63e418863a24bd650f0d30a2d8ee63a422b6af226d9bd6f35e1de9dc3398ab5"
+  },
+  {
+   "path": "guide/chapters/08-alkene-reactions.md",
+   "bytes": 1648,
+   "sha256": "ff9226faced739d3a9da01598317d1861eacc7b921faf72bace59cf8941ff416"
+  },
+  {
+   "path": "guide/chapters/09-alkynes.md",
+   "bytes": 1509,
+   "sha256": "e00c37ee457fddff7ccef4950aadfcbebe231de7e71b67f148c31f6338e088a9"
+  },
+  {
+   "path": "guide/chapters/10-radical-reactions.md",
+   "bytes": 1351,
+   "sha256": "7d9ab7870522fe30dcc9ce545fc7fa3b175eef059509b88d1ea5e39e20d92941"
+  },
+  {
+   "path": "guide/chapters/11-synthesis.md",
+   "bytes": 1676,
+   "sha256": "5132b45243006ccc75b0f5065d9971d93f7182a154e335d379c799f92d462bb3"
+  },
+  {
+   "path": "guide/chapters/12-alcohols-and-phenols.md",
+   "bytes": 1556,
+   "sha256": "e108dc96dab9a6a23fe55ad0833243fd1fbf35b9d396ad1815017857cbba9ff7"
+  },
+  {
+   "path": "guide/chapters/13-ethers-epoxides-and-sulfur.md",
+   "bytes": 1716,
+   "sha256": "fd414dfac0997aeee6cf9a682f1ba6922a1a125a8534ed8766b49baaa9c321fa"
+  },
+  {
+   "path": "guide/chapters/14-ir-and-mass-spectrometry.md",
+   "bytes": 6614,
+   "sha256": "8571e68bf70ec3428d30f77c4abb10c7763db7ee253316e05162e2e60015e489"
+  },
+  {
+   "path": "guide/chapters/15-nmr.md",
+   "bytes": 6351,
+   "sha256": "75258934618611f6cffe8e5156f65218a428cb92d1f7d9e6bebfc922a0bb4984"
+  },
+  {
+   "path": "guide/chapters/16-conjugation-and-pericyclic-reactions.md",
+   "bytes": 4321,
+   "sha256": "a63c7f0deee0f2fb42b8e8f0902fe97a76e23f3fe2c711bcc285cdbf9e3c76c5"
+  },
+  {
+   "path": "guide/chapters/17-aromaticity.md",
+   "bytes": 3175,
+   "sha256": "125c5906e5c714ad7f261448d4e3f45debde961b19a1fa68ede886750d57427b"
+  },
+  {
+   "path": "guide/chapters/18-aromatic-substitution.md",
+   "bytes": 3595,
+   "sha256": "87460b69a8d146740734178bb3a497b7922b26425b4198af42f32f5558303271"
+  },
+  {
+   "path": "guide/chapters/19-aldehydes-and-ketones.md",
+   "bytes": 3518,
+   "sha256": "16965c29cad5b76464f4577328c1227c36eb6486ada251fb0db41b40140fe765"
+  },
+  {
+   "path": "guide/chapters/20-carboxylic-acid-derivatives.md",
+   "bytes": 3411,
+   "sha256": "6396d2f0ffd79d98a7f974624326de80d6638e215a8d0452bbf5cb218d69d90a"
+  },
+  {
+   "path": "guide/chapters/21-enols-and-enolates.md",
+   "bytes": 3991,
+   "sha256": "c7f79799f9ac4802f91d0413026d13e10a8c4c8cf6913f615beaafd99316bd90"
+  },
+  {
+   "path": "guide/chapters/22-amines.md",
+   "bytes": 4071,
+   "sha256": "8abc74ac0d587581b44092ed9ad6ae2febccf7a9b831fc24f238305b5d53e40f"
+  },
+  {
+   "path": "guide/chapters/23-organometallic-compounds.md",
+   "bytes": 1588,
+   "sha256": "f55b66bb4990db58b8be4b14cc6b2d0ea62584f4ddc3dac04da81c7232046e53"
+  },
+  {
+   "path": "guide/chapters/24-carbohydrates.md",
+   "bytes": 4630,
+   "sha256": "f3463ad223e5f0974691feb5093fc2cf427a2bbf0e617a5c085681418c278a9d"
+  },
+  {
+   "path": "guide/chapters/25-amino-acids-and-proteins.md",
+   "bytes": 4506,
+   "sha256": "89ea160ec0098710b49dee55d7bed790a2e6099292e8057752b703e1eeff4a60"
+  },
+  {
+   "path": "guide/chapters/26-lipids.md",
+   "bytes": 1486,
+   "sha256": "e731874e38ed4cc66f1beb67b64510444116f4b137aa6e2292c4772ac39d07c1"
+  },
+  {
+   "path": "guide/chapters/27-synthetic-polymers.md",
+   "bytes": 1790,
+   "sha256": "2dfe949deeed8ed922ab37accdbac5a23888d3a29fd9e10512434c8c5271f47d"
+  },
+  {
+   "path": "guide/flashcards.tsv",
+   "bytes": 24829,
+   "sha256": "71edea6af0d1bf186008350e8f530c1a9b181328430fd847cba58fb0c6952cd1"
+  },
+  {
+   "path": "guide/glossary.md",
+   "bytes": 5592,
+   "sha256": "e56966886f8e87a0c332653687f18aa2cf1b5bcf7182de0eb2c13d97e04ae315"
+  },
+  {
+   "path": "guide/index.json",
+   "bytes": 40167,
+   "sha256": "e0e6b3f342f902c1ac410ab3fb6895d7abdda641f57d20cdf5a6cf859c6924bf"
+  },
+  {
+   "path": "guide/quick-reference.md",
+   "bytes": 6440,
+   "sha256": "61e83d43a7b09155923234050baef1c1539be903f0c4fc88a92a61918eb744d7"
+  },
+  {
+   "path": "icon.svg",
+   "bytes": 722,
+   "sha256": "ae3fbb4aa55c8a053029492f4d5d11ace5a3c50b0d2edc24c54f75dfed2aa851"
+  },
+  {
+   "path": "index.html",
+   "bytes": 3530,
+   "sha256": "99032906b6bc1e52daef25081c50b92ef968238badfd0b5b457a49618f10e808"
+  },
+  {
+   "path": "js/answer-key.js",
+   "bytes": 1190,
+   "sha256": "f96a889e001e18fa4ac49c45f6f0c5f5ea1e6508a90fdedfd0ec47ab9f90d45a"
+  },
+  {
+   "path": "js/app.js",
+   "bytes": 232546,
+   "sha256": "34d3891a57e99d4e79f323ffdf36348df70d950f9dba780e75cea22a6c3d9c08"
+  },
+  {
+   "path": "js/arrow-input.js",
+   "bytes": 7395,
+   "sha256": "636044c2fb3eb14371e0e13f79748abe622cc7401bef46d2e49020411b351f80"
+  },
+  {
+   "path": "js/attempt.js",
+   "bytes": 2623,
+   "sha256": "b2933ad7ecb37aea5afe51e77e8187ffea686303165c3c4647bbc8ef576309e1"
+  },
+  {
+   "path": "js/backup.js",
+   "bytes": 9725,
+   "sha256": "8b25ed955397360a9fbc8b33be35e7df5743c0ee0928760da265c66f12ce06b5"
+  },
+  {
+   "path": "js/bio.js",
+   "bytes": 26677,
+   "sha256": "d00eda0ca6fe26b323b5647f3d6d7bfdcf32ffec99fce7e0c2ef21dc13d50b8e"
+  },
+  {
+   "path": "js/build.js",
+   "bytes": 4679,
+   "sha256": "c523a5ee78cdbcb65d7161339cde8241d716aedc9340da8a3a72e493dc4a87de"
+  },
+  {
+   "path": "js/butane.js",
+   "bytes": 9269,
+   "sha256": "18f16136f3aaf835c2bd75366b8e576f641ab2bc0bcc0523937bac1548afb323"
+  },
+  {
+   "path": "js/catalog.js",
+   "bytes": 4137,
+   "sha256": "016958aa63ab6da86412484affeedaaa72306f52c2f25b59a168ff470ec2e1d7"
+  },
+  {
+   "path": "js/chairs.js",
+   "bytes": 6511,
+   "sha256": "91d202e61316159ff7f9589b77a0bd1382bcf90a6198ce58f3a3588a7a83cacd"
+  },
+  {
+   "path": "js/course-editor.js",
+   "bytes": 7255,
+   "sha256": "f4e1ad8341027891c64100bf42826f75e55c909a3a42107f24a80d0c1974e35d"
+  },
+  {
+   "path": "js/course.js",
+   "bytes": 46433,
+   "sha256": "f4795401bf4d0cdb0a8eab59f786b1bbf09bb8caa2cd7b80075222ddf7dd9086"
+  },
+  {
+   "path": "js/discovery.js",
+   "bytes": 10849,
+   "sha256": "91122b538257f46a9560c20e5af67311f4d2d2fd936f20f9cbe8bad6c2ee9065"
+  },
+  {
+   "path": "js/drawing-check.js",
+   "bytes": 3807,
+   "sha256": "807b45f25b121b5c149218921f39c91e41f364aa0268a0f3836fc2e7150cd86b"
+  },
+  {
+   "path": "js/groups.js",
+   "bytes": 12828,
+   "sha256": "c72835fcbf1d63140d1c4f1fce9fb5b2bb4c489cde0d9cf0444077ca2a9a4bdc"
+  },
+  {
+   "path": "js/insights.js",
+   "bytes": 17893,
+   "sha256": "26334769d84543fc00110d07e87b1cd269cf1669b9ea916fccaac97b3da4e634"
+  },
+  {
+   "path": "js/inspage.js",
+   "bytes": 13984,
+   "sha256": "98a0122533e789f04359aec5766f0079a82a52f5f626382f49e4df0f0be67f93"
+  },
+  {
+   "path": "js/learning.js",
+   "bytes": 3588,
+   "sha256": "7e75a44749d608eefc032a0a5b0e9322bf4509da3cae517f7e904f6bed00786b"
+  },
+  {
+   "path": "js/log.js",
+   "bytes": 4616,
+   "sha256": "6d847dd476bc66a3ae0ef6f47bb5401106d4dd417302cdcbf5472b3a4d57ee7e"
+  },
+  {
+   "path": "js/md.js",
+   "bytes": 2931,
+   "sha256": "56328bc12a98b54d7e83d06ae4e9f621543f3b7a23edd3d0901492d709c48175"
+  },
+  {
+   "path": "js/mech-view.js",
+   "bytes": 2608,
+   "sha256": "99dfbab438719131a5e883fd0fb337c0998523b91aeb40da5af70233fdf9cb28"
+  },
+  {
+   "path": "js/mech.js",
+   "bytes": 15327,
+   "sha256": "3b90a9c879b62683b16a256fe31d6353816e87ccb74f0b11185611cff96585ce"
+  },
+  {
+   "path": "js/mix.js",
+   "bytes": 12453,
+   "sha256": "a19f23b8e94d671d8ddd5549bc62c1aa594f6a507d1f44ce629c554faba729cb"
+  },
+  {
+   "path": "js/mol.js",
+   "bytes": 6171,
+   "sha256": "37a6e97fb6b4f6fcb109a9c68d6dbb9d0c07ece7aa54afabc70ed44085a865ef"
+  },
+  {
+   "path": "js/notebook.js",
+   "bytes": 12912,
+   "sha256": "b90b0394beecf8eaca0bf85d054327bba504173cdab77f5d497ea7eb21ca8ca2"
+  },
+  {
+   "path": "js/offline.js",
+   "bytes": 8585,
+   "sha256": "64c720eba79b8ad6e791bec7b98d32e43d2277259301330461e7e1d6de4e080b"
+  },
+  {
+   "path": "js/pad.js",
+   "bytes": 2185,
+   "sha256": "ab40f942991166618262bdec194c5a4c59bbb78acd724b9ce392dbc75ed8b085"
+  },
+  {
+   "path": "js/path.js",
+   "bytes": 18431,
+   "sha256": "ee287479da4fd7f24bb40899c0ee962c98b14dc9b91172d559df6b2ac917ff50"
+  },
+  {
+   "path": "js/persistence.js",
+   "bytes": 717,
+   "sha256": "0740caf034da7117c58207bef27d402b2c58857ba4bb85ed90c29b44c18ce99e"
+  },
+  {
+   "path": "js/prefs.js",
+   "bytes": 15548,
+   "sha256": "8428601e6f7e7a17426d037d04e63a70ebe3a7b4b4bd5ab2d228abbf7b351bdf"
+  },
+  {
+   "path": "js/product.js",
+   "bytes": 1395,
+   "sha256": "088dfaa34caeffad3d69b36a2d118a046f85026c6e17d1a1e901e4e899722f82"
+  },
+  {
+   "path": "js/schedule.js",
+   "bytes": 9160,
+   "sha256": "d5dd68ae2779177fca3e76ffaeb67a7f5f13c8809fe8b8d3ab3593b53e8c9e0a"
+  },
+  {
+   "path": "js/search.js",
+   "bytes": 1283,
+   "sha256": "565cc8f4f6d2f77455d50bf4194cfb33879849c43798009f1b91e166666d9370"
+  },
+  {
+   "path": "js/simulation.js",
+   "bytes": 9200,
+   "sha256": "f848a2a9d9a92b3c3f1c302e771a424211734b948d236a9af1e40521adc1fd18"
+  },
+  {
+   "path": "js/sketch-controls.js",
+   "bytes": 8263,
+   "sha256": "71146e9a4845ee801da20280dff19f6318d6b55cf535ccc534dbce05cc6de3ea"
+  },
+  {
+   "path": "js/sketch.js",
+   "bytes": 16266,
+   "sha256": "9471d379479b3ac0a9dc1b5cc6b921e8bf69546f22fc361ab52fbcf115a9309d"
+  },
+  {
+   "path": "js/spec.js",
+   "bytes": 38214,
+   "sha256": "9e45a05ce3277192eb91dc760d8ff6592dd4ccdfe3d26d0d54b8439be47ab1a3"
+  },
+  {
+   "path": "js/specpage.js",
+   "bytes": 45661,
+   "sha256": "01ffb9d479c3dbad5da027ea89651e1300bff2eff3fb8c4249df1baedc8b52ac"
+  },
+  {
+   "path": "js/store.js",
+   "bytes": 6773,
+   "sha256": "9b47983572169d6b9d3c4f7330751acee7499b751dc677e848a9d3afe52b21cc"
+  },
+  {
+   "path": "js/structure.js",
+   "bytes": 6609,
+   "sha256": "553478f0f46d696cdefbbdc6dfcbb556cb36981a56cc9bffca4ac5c9ae03a82f"
+  },
+  {
+   "path": "js/synth.js",
+   "bytes": 26762,
+   "sha256": "59e42b750633bb3eb0a18ea5c2e6235a2d7f42918aa7757daa5c4ec5845963e1"
+  },
+  {
+   "path": "js/topics.js",
+   "bytes": 2508,
+   "sha256": "cbe3762664ecd0d2f9319971a2038b663200741748ad277cda16cd5529a637bf"
+  },
+  {
+   "path": "js/why.js",
+   "bytes": 3800,
+   "sha256": "94664e303fafbb29dd5b46747136f209f1ee1e0591c4e9ee4419752d267d3509"
+  },
+  {
+   "path": "manifest.webmanifest",
+   "bytes": 380,
+   "sha256": "6c7e874c3ab50a95995f5a0239ecb94b96bd9fb6d36b7caf6dcabcfedd853285"
+  },
+  {
+   "path": "style.css",
+   "bytes": 56000,
+   "sha256": "e2ea2b7d6196bc95d38b8bdb84290c9ba07244e4fd36035512cc078fbb3d1a98"
+  },
+  {
+   "path": "sw.js",
+   "bytes": 3033,
+   "sha256": "f64c0f8005531eabc4fb4c7e2c77246e6a490dc5d517e2ac6aa8f31556e98113"
+  },
+  {
+   "path": "vendor/3Dmol-min.js",
+   "bytes": 580276,
+   "sha256": "a886e24944310cea8111915209efb2c1246e327858a898ad56ac90fccc314053"
+  },
+  {
+   "path": "vendor/RDKit_minimal.js",
+   "bytes": 106303,
+   "sha256": "e6ba26be4e7c14935fade921d7576cb9a4f81741ad7575cc3e69435bf9330ed8"
+  },
+  {
+   "path": "vendor/RDKit_minimal.wasm",
+   "bytes": 7493201,
+   "sha256": "64836395649f16aa1247341f0ec6b2fabb023fd86f2e6a70744559c472e38dfb"
+  }
+ ]
+}

@@ -676,3 +676,72 @@ svg.mech .ksel{stroke:var(--acc);stroke-width:4;fill:color-mix(in srgb,var(--acc
 #wquestion{border-left:3px solid var(--acc);margin-top:.8rem;padding:.5rem .8rem;background:var(--bg)}
 .mechcard :is(.mplay,.row) button{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:500px){#app .mechcard{padding:.65rem} .mechcard details{padding-inline:.6rem}}
+/* Syllabus editor and study plan */
+.course-editor{width:min(44rem,95vw);max-width:96vw;max-height:92dvh;padding:0;border:1px solid var(--line);border-radius:1rem;color:var(--ink);background:var(--card);overflow:hidden}
+.course-editor[open]{display:flex;flex-direction:column}
+.course-editor::backdrop{background:rgb(15 27 36/.56)}
+.ce-head,.ce-end,.ce-body{padding:.8rem 1.1rem}
+.ce-head,.pl-top,.planday li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem 1rem}
+.ce-head h2,.pl-summary h2,.planday.card h3{margin:0}
+.ce-body{overflow-y:auto;overscroll-behavior:contain;border-block:1px solid var(--line)}
+.course-editor label,.course-editor .row,.pl-inputs label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.course-editor .row>label{flex:1 1 14rem}
+.course-editor input[type=text],.course-editor select{flex:1 1 11rem;min-width:0;max-width:100%;font:inherit;border:1px solid var(--line);padding:.4rem;color:var(--ink);background:var(--card);border-radius:.4rem}
+.ce-body fieldset{margin:.8rem 0 0;padding:.5rem}
+.ce-chips{display:grid;gap:.35rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.course-editor label.ce-chip{margin:0;display:grid;grid-template-columns:auto 1fr;line-height:1.35;align-content:center;min-height:44px;border:1px solid var(--line);padding:.45rem;border-radius:.55rem;cursor:pointer}
+.ce-chip:has(:checked){background:color-mix(in srgb,var(--acc) 9%,var(--card));border-color:var(--acc);box-shadow:inset 3px 0 var(--acc)}
+.ce-end .row{justify-content:flex-end}
+.ce-end #ce-error{overflow-wrap:anywhere}
+.pl-inputs,.pl-summary dl{display:grid;gap:.3rem 1.4rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pl-inputs label{justify-content:space-between}
+.pl-summary dl{grid-template-columns:repeat(4,minmax(0,1fr));padding-block:.65rem;border-block:1px solid var(--line)}
+.pl-summary dt{font-size:.9em;color:var(--muted)}
+.pl-summary dd{margin:0;font-size:1.15rem;font-weight:650}
+.pl-summary summary{padding:.55rem 0;cursor:pointer}
+.pl-summary .row,#plf>.row{margin-top:.7rem}
+.pl-summary,.planday,#plf{overflow-wrap:anywhere}
+.planday.card{margin:0;scroll-margin-top:8rem}
+.planday.linked{outline:3px solid var(--acc);outline-offset:2px}
+.planday.over{border-color:var(--bad)}
+.planday.over .bar i{background:var(--bad)}
+.planday ul{padding:0;list-style:none}
+.planday li+li{border-top:1px solid var(--line);padding-top:.3rem}
+.planday li span{flex:1 1 14rem}
+.planday li .row{gap:.6rem}
+.planday li .link{min-height:44px}
+#plf input[type=number]{width:4.5em}
+@media(max-width:660px){
+ .pl-inputs{grid-template-columns:minmax(0,1fr)}
+ .pl-summary dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ce-head,.ce-body,.ce-end{padding:.65rem}
+ .ce-head>div{flex:1}
+ .planday li .row:empty{display:none}
+}
+
+
+/* Practice, review and search */
+.practice-start{margin:1rem 0}
+.practice-start a,.search-results,.recent-errors,.review-unlock,.decide,dialog.finder{overflow-wrap:anywhere}
+.tool-query{display:block;margin:1rem 0 .25rem}
+.tool-query input,#search-input,dialog.finder #fq{color:var(--ink);background:var(--card);font:inherit;width:100%;border-radius:.5rem;border:1px solid var(--muted);padding:.5rem .7rem;min-width:0;flex:1 1 9rem}
+.tool-query input{margin-top:.25rem}
+.decide,.review-unlock{margin:.8rem 0}
+.decide summary,.review-unlock summary,.today+details summary{padding:.55rem 0;min-height:44px;cursor:pointer}
+.decide>details{padding:.2rem .8rem .6rem;border-left:3px solid var(--acc);background:var(--card)}
+.search-results,.recent-errors{padding-left:1.1rem}
+.search-results li,.recent-errors li{margin:.75rem 0}
+.search-results p{margin:.3rem 0}
+dialog.finder{max-height:86dvh;margin-top:7dvh}
+dialog.finder li a{min-height:44px}
+dialog.finder ul{max-height:42dvh}
+dialog.finder .row{gap:.4rem}
+dialog.finder #find-msg{font-size:.92rem}
+@media(max-width:480px){dialog.finder{padding:.7rem}}
+dialog.finder li a:is(.sel,:hover) small{color:var(--ink)}
+#plsummary{scroll-margin-top:7rem}
+
+.offline-study h2{margin-top:0}
+.offline-study progress{width:100%;accent-color:var(--acc);margin-top:.7rem}
+.offline-study #offline-message{overflow-wrap:anywhere}
+.offline-study #offline-message:empty{display:none}

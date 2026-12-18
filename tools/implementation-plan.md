@@ -2,9 +2,19 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**44 implemented · 14 partial · 55 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**59 implemented · 12 partial · 42 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+- **Build a syllabus.** Start a course or customize a copy of either sample. Select topics, reorder the lessons and assign any combination to an exam. Preview the course and download the JSON for reuse. Draft changes stay separate until saved. The editor retains existing mechanism and ranking links.
+- **Budget study time.** Set weekday and weekend minutes separately, keep a daily buffer and block individual dates. The forecast uses known due cards and adjusts its estimates by exercise type. Eight usable review timings are required before using the 75th percentile with four seconds for grading. The app ignores hidden tabs and long gaps. Reading, new activities and follow-up work use estimates. There is a two-year planning horizon.
+- **Resolve overload.** Compare minutes by category with the available time. Unschedulable work stays visible. Spread excess reviews into later study days without changing card due dates. Remaining work updates each day. A postponed review can still appear in the regular review queue.
+- **Scheduled mocks.** The exam scope, form and time travel together. Below 75 minutes, a proportional subset of the same questions is selected. A 30-minute block allows up to nine questions. The blueprint and scores reflect the actual subset. The two forms may differ in difficulty.
+- **Calendar.** Each scheduled day has a stable identifier and a link back to that plan in the original browser profile. The file is a snapshot. Repeated and edited imports into a local khal calendar kept ten unique events in the ten-event test. Other calendar applications may require replacing a previous import.
+- **Practice and search.** Save a study goal. Resume a reaction by compound, return to a proton spectrum, or filter tools by task. Finder and Search share their results and offer spelling suggestions for unmatched words. Help me choose connects a question with a topic, example and drill. Unknown structure puzzles keep the answer out of the page title.
+- **Feedback.** Initial scores stay separate from follow-ups. Topic review counts use the same queue rules as the review screen. Recent mistakes show the last 20 eligible answers and up to five distinct items to revisit. Pattern estimates still require 150 answers on at least three days.
+- **Offline releases.** The offline download checks every file against the manifest before switching. A cancelled or damaged update keeps the previous download. Open tabs retain their edition until reload. Use About to check for updates or remove the saved assets. Removal keeps study progress. Offline updates require a secure context, service workers, Cache Storage, Web Locks and enough room to stage a second copy. The original offline.json list remains available for older tabs.
+
 
 - **Topic 4.** Rotate butane links a numbered Newman projection to a relative energy curve. Compare the two staggered forms on still diagrams, make a prediction and try a different viewing axis. The curve interpolates between six textbook positions. Flip a chair follows numbered carbons and methyl groups across a ring flip, then tests cis and trans substitution.
 - **Arrow pushing.** Tap a source and a destination, drag, or choose both by name. Check the ordered arrow list, cancel a selection or remove an individual arrow. Fit, zoom or pan a crowded diagram. The bromination exercise requires both carbon–bromine bonds in the bridged ion. Both complete three-arrow representations are accepted. Watch mode supports transcript jumps, single-step replay and predicting the electron source. It pauses when hidden and defaults to pausing between steps.
@@ -32,7 +42,7 @@ python3 -I tools/study_pack.py --check
 python3 -I tools/build_static.py
 python3 -I tools/build_trends.py
 python3 -I tools/offline.py
-git diff --exit-code -- p sitemap.xml data/trends.json offline.json
+git diff --exit-code -- p sitemap.xml data/trends.json offline.json offline-v2.json
 node tests/browser.mjs
 ```
 
@@ -41,7 +51,7 @@ Use `python3 -I tools/study_pack.py --date YYYY-MM-DD` with the publication date
 ## Next work
 
 1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
-2. Address L04 and L05 with conflicting tabs and interrupted offline updates. Check snapshot recovery on a physical device. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
+2. Complete L04 by reconciling simultaneous progress and notebook changes across tabs. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
 4. Pilot D04 with the new spatial tasks. Add delayed examples and compare independent performance. Add an introductory proton-transfer walkthrough for D08.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
@@ -200,7 +210,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Set prose around 60–72 characters per line. Let diagrams and side-by-side reasoning use a wider desk on large screens.
   - Verify — Compare 1366 and 768 px. Explanations remain readable while the diagram gains space without line lengths expanding.
   - **Partial.** Reading width is capped. Wider interactive workspaces still need a layout pass.
-- [ ] **E03 · P1 · Reduce the initial 20-way choice** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L384)
+- [x] **E03 · P1 · Reduce the initial 20-way choice** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L384)
   - Put Resume, Fix a mistake and Choose a topic first. Keep a searchable all-tools view grouped by the question a student needs to solve.
   - Verify — A new learner can find product prediction or exam practice in two intentional choices from Practice.
 - [x] **E04 · P1 · Group long practice menus** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
@@ -221,27 +231,25 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 
 ### F · Discovery and navigation
 
-- [ ] **F01 · P1 · Match the first action to student intent** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L173)
+- [x] **F01 · P1 · Match the first action to student intent** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L173)
   - Offer Foundations, Pick my current topic and Prepare for an exam. Keep Topic 7 as a named demo. Remember the choice locally.
   - Verify — A first-week student starts with bonds. A returning Organic II student resumes the chosen unit without a forced onboarding form.
-  - **Partial.** First visit offers three choices and a named demo. Continue uses existing visit history. Explicit goal preferences remain open.
 - [x] **F02 · P1 · Move reference tools within reach** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L240)
   - Place a compact lookup row over the module list and expose a searchable reference command from each exercise.
   - Verify — Molecules, Reagents and Quick Reference are reachable without scrolling through the course.
 - [x] **F03 · P1 · Normalize chemistry queries** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L253)
   - Use a shared Unicode-normalized search key, map dash variants and common Greek names, and retain chemical charges and locants. Highlight original text.
   - Verify — Test NaBH4/NaBH₄, pKa/pKₐ, SN2/SN₂, beta/β and Diels-Alder/Diels–Alder. Preserve Fe²⁺ versus Fe³⁺.
-- [ ] **F04 · P1 · Unify the finder and full search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2179)
+- [x] **F04 · P1 · Unify the finder and full search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2179)
   - Use a single index for chapters, definitions, routes, examples and drills. Include a visible Search all results option and a touch Close button.
   - Verify — Finder and full search agree on relevant destinations. A typo offers a correction and a valid empty search never traps the user.
-  - **Partial.** Finder and full search share matching and additional destinations. Add typo handling, a touch close action and a unified index.
 - [ ] **F05 · P1 · Preserve the trail back to an exercise** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
   - Record origin, scroll position, focused control and a resumable draft for internal jumps. Keep the standard browser Back path.
   - Verify — Open a reagent mid-problem and return to the exact drawing and position. A shared URL opens a clean exercise.
-- [ ] **F06 · P2 · Give deep links human-readable titles** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
+- [x] **F06 · P2 · Give deep links human-readable titles** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
   - Resolve item metadata in one route registry. Include compound and exercise type in titles, bookmarks, Continue and breadcrumbs.
   - Verify — The HBr example resumes with the molecule name. Two spectrum tabs have distinguishable titles.
-- [ ] **F07 · P2 · Offer a task-based study index** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L240)
+- [x] **F07 · P2 · Offer a task-based study index** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L240)
   - Index decision questions and common alternate course names. Let Help me choose return a concept, a worked example and a drill.
   - Verify — A student searching for inversion, chair flip or signal count reaches a matching interactive task directly.
 
@@ -344,16 +352,16 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 
 ### J · Practice, feedback and retention
 
-- [ ] **J01 · P1 · Separate retries from the core score** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L61)
+- [x] **J01 · P1 · Separate retries from the core score** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L61)
   - Keep the initial ten and follow-ups visibly distinct. Score independent attempts separately and explain why a new item appeared.
   - Verify — After two misses and two successful repairs show 8/10 initial and 2/2 repairs. Progress never appears to move backward.
 - [ ] **J02 · P1 · Make the meaning of Hard consistent** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L64)
   - Define independent, assisted, revealed and skipped as outcome fields. Keep FSRS ratings as scheduling inputs and label both reports.
   - Verify — The same assisted solve is classified the same way across practice surfaces even when review intervals differ.
-- [ ] **J03 · P1 · Explain why a topic review may be empty** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L343)
+- [x] **J03 · P1 · Explain why a topic review may be empty** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L343)
   - Show due, new eligible and unlocked-by-practice counts. Link to an untried interactive example from the empty state.
   - Verify — For a new Topic 7 profile the advertised review size matches the queue. Any excluded activities are named.
-- [ ] **J04 · P1 · Offer useful feedback before statistical thresholds** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/insights.js#L20)
+- [x] **J04 · P1 · Offer useful feedback before statistical thresholds** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/insights.js#L20)
   - Give a descriptive recent-mistakes view with sample sizes and immediate repairs. Retain the higher threshold for pattern claims.
   - Verify — After five eligible answers the student can revisit a miss without seeing an unsupported diagnosis.
 - [ ] **J05 · P1 · Define progress by demonstrated skill** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L787)
@@ -371,19 +379,19 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 
 ### K · Planning and course fit
 
-- [ ] **K01 · P1 · Open the exact mock the plan schedules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L73)
+- [x] **K01 · P1 · Open the exact mock the plan schedules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L73)
   - Pass exam scope, planned form and time as a single saved selection. Offer a labeled short form when the budget is smaller.
   - Verify — A 30-minute Form B block opens B for the same topics and explains any changed length. Returning does not reset the selected form.
-- [ ] **K02 · P1 · Show realistic plan capacity** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L70)
+- [x] **K02 · P1 · Show realistic plan capacity** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L70)
   - Compute total minutes including existing reviews and mocks. Surface overfull days, offer a reschedule and keep a visible buffer.
   - Verify — Create a short plan with a large due queue. No over-budget day is silently labeled as fitting.
-- [ ] **K03 · P1 · Make a syllabus editable without JSON** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L208)
+- [x] **K03 · P1 · Make a syllabus editable without JSON** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L208)
   - Add a course wizard with topic chips, add/remove lesson, reorder, exam boundaries, dates and a preview. Retain file export.
   - Verify — A student can build two non-contiguous exam scopes from a blank start and export the result without a text editor.
-- [ ] **K04 · P2 · Make calendar entries actionable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L113)
+- [x] **K04 · P2 · Make calendar entries actionable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L113)
   - Include a direct link, estimated time and a stable plan-specific event ID. Explain that exports are snapshots.
   - Verify — An imported entry opens the intended day. Re-exporting the same plan does not duplicate events in a tested calendar.
-- [ ] **K05 · P2 · Respect unavailable days and real pacing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L62)
+- [x] **K05 · P2 · Respect unavailable days and real pacing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L62)
   - Permit blocked days, weekday/weekend budgets and a conservative pace estimate by task type. Exclude idle gaps.
   - Verify — A student with no weekend availability receives no weekend blocks and sees any resulting shortfall.
 
@@ -402,7 +410,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Detect stale revisions, merge disjoint updates and prompt when the same item or notebook entry changed in two tabs.
   - Verify — Record different answers in two tabs, refresh both and verify the same history, due dates and notebook state.
   - **Partial.** An active exam stops on a conflicting save from another tab. General progress merging is still open.
-- [ ] **L05 · P1 · Keep offline content consistent across releases** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/sw.js#L4)
+- [x] **L05 · P1 · Keep offline content consistent across releases** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/sw.js#L4)
   - Use revisioned asset manifests and activate a complete compatible set. Await cache writes. Keep the previous working set until verification.
   - Verify — Interrupt an update halfway, go offline and reopen. Either release works as a unit, with a visible version and retry option.
 - [ ] **L06 · P1 · Make core drawing tasks independent of third parties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mol.js#L1)
@@ -412,7 +420,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **L07 · P2 · Defer nonessential startup work** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
   - Create a lightweight manifest for counts, topic links and due items. Load heavy question content when needed. Preserve fast resume.
   - Verify — Compare cold and warm route timings under the same throttle. No RDKit or 3Dmol download on Today. Saved due counts still agree.
-- [ ] **L08 · P2 · Explain optional downloads and recovery** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L9)
+- [x] **L08 · P2 · Explain optional downloads and recovery** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L9)
   - Show what will be stored, progress, retry and remove-download actions. Separate essentials from optional molecular tools if useful.
   - Verify — A failed or cancelled download can be retried. Removing assets does not erase study history. Display sizes are labeled estimates.
 - [ ] **L09 · P2 · Make error reports safe to share** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2161)

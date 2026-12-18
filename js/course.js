@@ -1,16 +1,11 @@
 // Course maps, a study plan from an exam date, and mock exams from a blueprint (#/course, #/plan, #/mock).
-// Loaded only on those pages. The logic at the top has no page code in it, so tests/course.test.js can check it.
-// A course map is a JSON file the learner imports; it stays in this browser (and in the progress backup).
-
 import { selfSection } from './attempt.js';
 import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
+import { openCourseEditor } from './course-editor.js';
+import { addDays, daysBetween, isDate, plural, makePlan, paceByDeck, toICS, blockText } from './schedule.js';
+export { addDays, daysBetween, makePlan, toICS, blockText, daySummary } from './schedule.js';
 
 export const FORMAT = 'isomentor-course-map';
-const DAY = 864e5;
-export const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
-export const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY);
-const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + 'T12:00:00')) && addDays(v, 0) === v;
-const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 // ---- course maps ----
 /** Reads a course map from parsed JSON. Unknown topics, mechanisms and ranking categories are left out and listed
@@ -24,7 +19,12 @@ export function parseMap(o, known) {
   const lessons = o.lessons.slice(0, 300).map((l, i) => {
     const where = `Lesson ${i + 1}`;
     let id = str(l?.id, 40) || `L${i + 1}`;
-    if (ids.has(id)) { problems.push(`${where}: the id “${id}” was used twice, so this one became “L${i + 1}”.`); id = `L${i + 1}`; }
+    if (ids.has(id)) {
+      const original = id;
+      let k = i;
+      do { id = 'L' + (++k); } while (ids.has(id));
+      problems.push(`${where}: the id “${original}” was used twice, so this one became “${id}”.`);
+    }
     ids.add(id);
     if (l?.date != null && l.date !== '' && !isDate(l.date)) problems.push(`${where}: the date “${String(l.date).slice(0, 20)}” isn’t YYYY-MM-DD, so it was left out.`);
     return {
@@ -37,8 +37,13 @@ export function parseMap(o, known) {
   const exams = (Array.isArray(o.exams) ? o.exams : []).slice(0, 30).map((e, i) => {
     const where = `Exam ${i + 1}`;
     if (e?.date != null && e.date !== '' && !isDate(e.date)) problems.push(`${where}: the date “${String(e.date).slice(0, 20)}” isn’t YYYY-MM-DD, so it was left out.`);
-    return { title: str(e?.title) || where, date: isDate(e?.date) ? e.date : '', lessons: list(e?.lessons, x => ids.has(String(x)), 'lesson', where).map(String) };
-  });
+    const scope = [...new Set(list(e?.lessons, x => ids.has(String(x)), 'lesson', where).map(String))];
+    if (e?.lessons != null && (!Array.isArray(e.lessons) || (e.lessons.length && !scope.length))) {
+      problems.push(where + ' was omitted because its lesson list could not be matched.');
+      return null;
+    }
+    return { title: str(e?.title) || where, date: isDate(e?.date) ? e.date : '', lessons: scope };
+  }).filter(Boolean);
   return { map: { format: FORMAT, version: 1, title: str(o.title) || 'My course', lessons, exams }, problems };
 }
 
@@ -54,75 +59,6 @@ export function topicRange(topics, rankCh) {
 }
 /** Is a card (from app.js's card list) in the range? */
 export const inRange = (r, c) => c.deck === 'rank' ? r.cats.has(c.set.cat) : c.deck === 'mech' ? (r.chapters.has(c.ch) || r.mechs.has(c.m.id)) : r.chapters.has(c.ch);
-
-// ---- the study plan ----
-// fresh items: { key, kind: read|mech|rxn|synth|rank|guide|reagent|own, label, mins, ch, ids?, href? }, in the order to learn them.
-// reviews: { id, due: 'YYYY-MM-DD' } for every card in range already started (overdue ones count as today).
-// The plan is worked out again from today each time, so a skipped day's work simply moves forward.
-const GROUPED = { rxn: ['predict-the-product problem'], synth: ['synthesis', 'syntheses'], rank: ['ranking'], guide: ['new topic card'], reagent: ['new reagent card'], own: ['card of your own', 'cards of your own'] };
-export function makePlan({ today, exam, minutes, reviews = [], fresh = [], weak = [], secsPerReview = 12, dropped = {}, moved = {}, mocks = true }) {
-  const span = daysBetween(today, exam);
-  if (span < 1) return { days: [], span, unplaced: [], newMins: 0 };
-  const dates = [...Array(span)].map((_, i) => addDays(today, i));
-  const days = dates.map(date => ({ date, blocks: [], mins: 0, newMins: 0 }));
-  const put = (i, b) => { days[i].blocks.push(b); days[i].mins += b.mins; };
-  // 1. Reviews as the scheduler forecasts them.
-  const due = dates.map(() => []);
-  for (const r of reviews) { const i = Math.max(0, daysBetween(today, r.due)); if (i < span) due[i].push(r.id); }
-  due.forEach((ids, i) => { if (ids.length) put(i, { key: 'rev:' + dates[i], kind: 'review', ids, keys: [], mins: Math.max(1, Math.round(ids.length * secsPerReview / 60)), label: plural(ids.length, 'review') }); });
-  // 2. Mock exams near the end, if there's time for them.
-  if (mocks && minutes >= 30 && span >= 3) {
-    const mm = Math.min(50, minutes);
-    if (span >= 5 && !dropped['mock:A']) put(span - 3, { key: 'mock:A', kind: 'mock', form: 'A', keys: ['mock:A'], mins: mm, label: 'Mock exam, form A' });
-    if (!dropped['mock:B']) put(span - 1, { key: 'mock:B', kind: 'mock', form: 'B', keys: ['mock:B'], mins: mm, label: 'Mock exam, form B' });
-  }
-  // 3. Insights weak spots first.
-  if (weak.length && !dropped.weak) put(0, { key: 'weak', kind: 'weak', ids: weak, keys: ['weak'], mins: Math.max(2, Math.round(weak.length * 1.5)), label: `Redo ${plural(weak.length, 'weak-spot item')}` });
-  // 4. New material, spread evenly over the days before the last two (kept for review and mocks).
-  const place = (i, f) => {
-    const d = days[i], g = GROUPED[f.kind], same = g && d.blocks.find(b => b.kind === f.kind && b.ch === f.ch);
-    if (same) { same.ids.push(...f.ids); same.keys.push(f.key); same.mins += f.mins; same.n++; }
-    else d.blocks.push({ key: f.key, kind: f.kind, ch: f.ch, ids: [...(f.ids || [])], keys: [f.key], href: f.href, mins: f.mins, n: 1, label: f.label });
-    d.mins += f.mins; d.newMins += f.mins;
-  };
-  let items = fresh.filter(f => !dropped[f.key]);
-  const done = new Set();
-  for (const f of items) { const i = moved[f.key] ? daysBetween(today, moved[f.key]) : -1; if (i >= 0 && i < span) { place(i, f); done.add(f); } }
-  items = items.filter(f => !done.has(f));
-  // Each learning day gets a share of the new material in proportion to the room it has left after reviews and
-  // mocks; a day with nothing new yet always takes at least one item if it has a fair amount of room.
-  const learnDays = span >= 5 ? span - 2 : span, total = items.reduce((s, f) => s + f.mins, 0), unplaced = [];
-  const free = days.slice(0, learnDays).map(d => Math.max(0, minutes - d.mins)), totalFree = free.reduce((s, x) => s + x, 0);
-  const scale = totalFree ? Math.min(1, total / totalFree) : 0;
-  let i = 0, used = 0;
-  for (const f of items) {
-    while (i < learnDays && !(used + f.mins <= free[i] * scale + 0.5 || (used === 0 && free[i] >= Math.min(f.mins, minutes / 2)))) { i++; used = 0; }
-    if (i >= learnDays) { unplaced.push(f); continue; }
-    place(i, f); used += f.mins;
-  }
-  // Whatever the even spread left over goes on any learning day that still has room.
-  for (const f of unplaced.splice(0)) { const k = days.slice(0, learnDays).findIndex(d => d.mins + f.mins <= minutes); if (k >= 0) place(k, f); else unplaced.push(f); }
-  for (const d of days) for (const b of d.blocks) if (GROUPED[b.kind]) { const [one, many] = GROUPED[b.kind]; b.label = `${plural(b.n, one, many)}${b.ch ? `, topic ${b.ch}` : ''}`; }
-  for (const d of days) d.mins = d.blocks.reduce((s, b) => s + b.mins, 0);
-  return { days, span, unplaced, newMins: total };
-}
-export const blockText = b => `${b.label} (${b.mins} min)`;
-export const daySummary = d => d.blocks.map(blockText).join(' + ');
-
-/** The plan as a calendar file: one all-day event a day. stamp: 'YYYYMMDDTHHMMSSZ'. */
-export function toICS(days, stamp) {
-  const esc = s => s.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
-  const fold = line => { const out = []; let s = line; while (s.length > 74) { out.push(s.slice(0, 74)); s = ' ' + s.slice(74); } out.push(s); return out.join('\r\n'); };
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Isomentor//Study plan//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Isomentor study plan'];
-  for (const d of days) {
-    if (!d.blocks.length) continue;
-    const ymd = d.date.replace(/-/g, '');
-    L.push('BEGIN:VEVENT', `UID:isomentor-plan-${ymd}@isomentor`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${addDays(d.date, 1).replace(/-/g, '')}`,
-      `SUMMARY:${esc(`Isomentor: ${d.mins} min of study`)}`, `DESCRIPTION:${esc(d.blocks.map(blockText).join('\n'))}`, 'END:VEVENT');
-  }
-  L.push('END:VCALENDAR');
-  return L.map(fold).join('\r\n') + '\r\n';
-}
 
 // ---- mock exams ----
 // Question types and points, modeled on how organic chemistry exams are usually built. The items are this site's own.
@@ -200,19 +136,30 @@ function examChoices(c) {
   const m = activeMap(c);
   return [...m.exams.map((e, i) => [`map:${m.id}:${i}`, e.title, e]), ['topics', 'Choose topics instead', null]];
 }
+const snapshot = r => ({ chapters: [...r.chapters], mechs: [...r.mechs], cats: [...r.cats], label: r.label });
 function rangeOf(c, o) {
+  if (o.scope) {
+    const { chapters, mechs, cats, label } = o.scope;
+    return { chapters: new Set(chapters), mechs: new Set(mechs), cats: new Set(cats), label };
+  }
   const m = activeMap(c), ex = o.exam?.startsWith('map:') ? m.exams[Number(o.exam.split(':').pop())] : null;
   if (ex && o.exam.startsWith(`map:${m.id}:`)) return examRange(m, ex);
   return topicRange(chosen(c, o), c.DATA.rankCh);
 }
 const chosen = (c, o) => topicsOf(o, c.guide.chapters.map(x => x.number), 16, 25);
 const rangeForm = (c, o, pre) => {
-  const choices = examChoices(c), cur = choices.some(x => x[0] === o.exam) ? o.exam : choices[0][0];
-  return `<label>Exam <select id="${pre}ex">${choices.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${c.esc(l)}</option>`).join('')}</select></label>
+  const choices = examChoices(c);
+  const changed = o.exam !== 'topics' && o.scope && JSON.stringify(snapshot(rangeOf(c,{ ...o, scope: null }))) !== JSON.stringify(o.scope);
+  if (changed) choices.unshift(['saved', 'Saved scope · ' + o.scope.label]);
+  const cur = changed ? 'saved' : choices.some(x => x[0] === o.exam) ? o.exam : choices[0][0];
+  return `<label>Exam <select id="${pre}ex">${choices.map(([v, l]) => `<option value="${c.esc(v)}"${v === cur ? ' selected' : ''}>${c.esc(l)}</option>`).join('')}</select></label>
     <div id="${pre}topics"${cur === 'topics' ? '' : ' hidden'}>${topicPicker(pre + 'pick', c.guide.chapters, chosen(c, o))}</div>
     <p class="muted ins-small">Exams come from your course map: <a href="#/course">${c.esc(activeMap(c).title)}</a>.</p>`;
 };
-const readRange = pre => ({ exam: $('#' + pre + 'ex').value, topics: pickedTopics(pre + 'pick') });
+function readRange(pre, previous) {
+  const exam = $('#' + pre + 'ex').value, topics = pickedTopics(pre + 'pick');
+  return exam === 'saved' ? { exam: previous.exam, scope: previous.scope, topics } : { exam, topics };
+}
 const noTopics = o => o.exam === 'topics' && !o.topics.length;
 const bindRange = pre => { bindTopics(pre + 'pick'); $('#' + pre + 'ex').onchange = e => { $('#' + pre + 'topics').hidden = e.target.value !== 'topics'; }; };
 
@@ -223,16 +170,17 @@ function coursePage(c) {
     const cs = lessonCards(c, l), k = cs.filter(x => tried(c, x)).length;
     const links = [...l.chapters.map(n => `<a href="#/ch/${n}">Topic ${n}</a>`), ...l.mechanisms.map(id => `<a href="#/mech/${id}">${e(c.MECHS.find(x => x.id === id)?.title || id)}</a>`), ...l.rankings.map(cat => `<a href="#/rank/${encodeURIComponent(cat)}">Rank: ${e(cat)}</a>`)];
     return `<li class="card lesson" data-i="${i}">
-      <div class="row"><input class="ltitle" value="${e(l.title)}" aria-label="Lesson ${i + 1} title"><label class="muted ins-small">Date <input type="date" class="ldate" value="${l.date}" aria-label="Lesson ${i + 1} date"></label></div>
+      <div class="row"><input class="ltitle" value="${e(l.title)}" aria-label="Lesson ${i + 1} title"><label class="muted ins-small">Date <input type="date" class="ldate" value="${e(l.date || '')}" aria-label="Lesson ${i + 1} date"></label></div>
       ${links.length ? `<div class="chips">${links.join('')}</div>` : '<p class="muted ins-small">No topics, mechanisms or rankings listed.</p>'}
       <div class="row"><div class="bar" style="flex:1;min-width:6rem" role="img" aria-label="${k} of ${cs.length} items tried"><i style="width:${cs.length ? Math.round(100 * k / cs.length) : 0}%"></i></div><span class="muted ins-small">${k} of ${cs.length} items tried</span>
         <button data-act="prac"${cs.length ? '' : ' disabled'}>Practice this lesson</button><button data-act="up" aria-label="Move lesson ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button data-act="down" aria-label="Move lesson ${i + 1} down"${i < m.lessons.length - 1 ? '' : ' disabled'}>↓</button><button data-act="del" aria-label="Remove lesson ${i + 1}">✕</button></div></li>`;
   }).join('');
   const exams = m.exams.map((x, i) => `<li><b>${e(x.title)}</b>${x.date ? ` · ${e(x.date)}` : ''} <span class="muted ins-small">· ${plural(x.lessons.length || m.lessons.length, 'lesson')}</span>
-    <label class="muted ins-small">Date <input type="date" class="edate" data-i="${i}" value="${x.date}" aria-label="${e(x.title)} date"></label>
+    <label class="muted ins-small">Date <input type="date" class="edate" data-i="${i}" value="${e(x.date || '')}" aria-label="${e(x.title)} date"></label>
     <a class="btn" href="#/plan/${i}">Plan for it</a> <a class="btn" href="#/mock/${i}">Mock exam</a></li>`).join('');
   return `<h1>Course map</h1>
-    <p>A course map lists your course’s lessons in order, with the topics, mechanisms and rankings each one covers, and the lessons each exam covers. The study plan and mock exams use it to know what’s on your exam.</p>
+    <p>Organize topics into lessons and choose which lessons each exam covers. Use the same selection for planning, practice and mock exams.</p>
+    <div class="row"><button class="pri" id="cnew">Create a course</button><button id="cedit">${m.sample ? 'Customize this sample' : 'Edit course'}</button></div>
     <div class="card settings">
       <label>Map <select id="cmap">${maps.map(x => `<option value="${e(x.id)}"${x.id === m.id ? ' selected' : ''}>${e(x.title)}</option>`).join('')}</select></label>
       <div class="row"><label class="btn" for="cimp">Import a map file…</label><input type="file" id="cimp" accept=".json,application/json" class="sr-only"><button id="cexp">Download this map</button>${m.sample ? '' : '<button id="cdel">Remove this map</button>'}</div>
@@ -247,6 +195,20 @@ function coursePage(c) {
     <h2>Exams</h2>${exams ? `<ul class="exams">${exams}</ul>` : '<p class="muted">This map lists no exams. The study plan and mock exams can still use topics you pick.</p>'}`;
 }
 function courseAfter(c) {
+  function edit(source) {
+    openCourseEditor(c, source, draft => {
+      const { map, problems } = parseMap(draft,known(c));
+      if (problems.length) return false;
+      map.id = source && !source.sample ? source.id : 'map-' + randomId();
+      (c.S.course ||= {}).maps ||= {};
+      c.S.course.maps[map.id] = map;
+      c.S.course.active = map.id;
+      c.save(); c.show();
+      return true;
+    });
+  }
+  $('#cnew').onclick = () => edit(null);
+  $('#cedit').onclick = () => edit(activeMap(c));
   const msg = t => { $('#cmsg').innerHTML = t; };
   $('#cmap').onchange = e => { (c.S.course ||= { maps: {} }).active = e.target.value; c.save(); c.show(); };
   $('#cexp').onclick = () => {
@@ -274,6 +236,12 @@ function courseAfter(c) {
     li.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
       const act = b.dataset.act;
       if (act === 'prac') { const m = activeMap(c), l = m.lessons[i]; return c.runSet(shuffle(lessonCards(c, l), Math.random).slice(0, 20), { label: `Lesson: ${l.title}` }); }
+      if (act === 'del') {
+        const map = activeMap(c);
+        if (map.lessons.length === 1 || map.exams.some(x => x.lessons.length === 1 && x.lessons[0] === map.lessons[i].id)) {
+          c.toast('Edit the course to reassign the last lesson first.'); return;
+        }
+      }
       const m = editable(c), j = act === 'up' ? i - 1 : i + 1;
       if (act === 'del') { const [gone] = m.lessons.splice(i, 1); for (const x of m.exams) x.lessons = x.lessons.filter(id => id !== gone.id); }
       else [m.lessons[i], m.lessons[j]] = [m.lessons[j], m.lessons[i]];
@@ -299,72 +267,184 @@ function freshItems(c, r) {
   // Mechanisms the map lists under another topic, and rankings, come after the topics.
   for (const m of c.MECHS.filter(m => r.mechs.has(m.id) && !r.chapters.has(m.ch))) if (!c.mechTried(m)) out.push({ key: 'mech:' + m.id, kind: 'mech', ch: m.ch, mins: Math.max(3, m.steps.length * 1.5), href: `#/mech/${m.id}`, label: `${m.title} mechanism` });
   for (const x of c.cards.filter(x => x.deck === 'rank' && r.cats.has(x.set.cat) && !c.S.cards[x.id]?.reps)) out.push({ key: x.id, kind: 'rank', ch: 0, mins: MINS.rank, ids: [x.id], label: x.front });
-  for (const f of out) f.mins = Math.round(f.mins * 10) / 10;
   return out;
 }
-async function planFor(c, o) {
-  const r = rangeOf(c, o), inR = c.cards.filter(x => inRange(r, x));
-  const reviews = inR.filter(x => c.S.cards[x.id]?.reps && c.S.cards[x.id].due).map(x => ({ id: x.id, due: new Date(c.S.cards[x.id].due).toLocaleDateString('en-CA') }));
-  const inIds = new Set(inR.map(x => x.id)), weak = (await c.weakIds()).filter(id => inIds.has(id));
-  const plan = makePlan({ today: c.today(), exam: o.date, minutes: o.minutes, reviews, fresh: freshItems(c, r), weak, secsPerReview: c.secsPerReview(), dropped: o.dropped || {}, moved: o.moved || {} });
-  for (const d of plan.days) for (const b of d.blocks) b.mins = Math.round(b.mins);
-  for (const d of plan.days) d.mins = d.blocks.reduce((s, b) => s + b.mins, 0);
-  return { plan, range: r };
-}
+let focusPlan = false;
+const randomId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
+const datesOff = o => Array.isArray(o.blocked) ? o.blocked.filter(isDate) : [];
+const budget = (n, alt) => Number.isInteger(n) && n >= 0 && n <= 300 ? n : alt;
 function planPage(c, [exIdx]) {
   const o = { minutes: 45, ...(c.S.plan || {}) };
   const ex = activeMap(c).exams[Number(exIdx)];
-  if (ex) { o.exam = `map:${activeMap(c).id}:${exIdx}`; if (ex.date) o.date = ex.date; }
-  if (!o.date || daysBetween(c.today(), o.date) < 1) o.date = addDays(c.today(), 14);
+  if (ex) { o.exam = `map:${activeMap(c).id}:${exIdx}`; delete o.scope; if (ex.date) o.date = ex.date; }
+  if (!isDate(o.date) || daysBetween(c.today(), o.date) < 1) o.date = addDays(c.today(), 14);
+  const min = budget(o.minutes,45);
   return `<h1>Study plan</h1>
-    <p>Set the exam, its date and the minutes you have each day. The plan mixes the reviews your schedule says will come due, everything in range you haven’t tried yet, and your Insights weak spots, in short daily blocks. It’s worked out again from today each time you open it, so a skipped day’s work moves forward.</p>
-    <form id="plf" class="card settings">${rangeForm(c, o, 'pl')}
-      <label>Exam date <input type="date" id="pldate" value="${o.date}" min="${addDays(c.today(), 1)}" required></label>
-      <label>Minutes a day <input type="number" id="plmin" min="10" max="300" step="5" value="${o.minutes}"></label>
-      <div class="row"><button class="pri">Make the plan</button><span id="plmsg" class="muted" aria-live="polite"></span></div></form>
-    <div id="plout" aria-live="polite">${c.S.plan?.date ? '<p class="muted">Working it out…</p>' : ''}</div>`;
+    <p>Choose an exam or pick your topics. Set either daily budget to zero for days off.</p>
+    <form id="plf" class="card settings">${rangeForm(c,o,'pl')}
+      <div class="pl-inputs">
+        <label>Exam date <input type="date" id="pldate" value="${o.date}" min="${addDays(c.today(),1)}" max="${addDays(c.today(),730)}" required></label>
+        <label>Weekday minutes <input type="number" id="plmin" min="0" max="300" value="${min}" required></label>
+        <label>Weekend minutes <input type="number" id="plweekend" min="0" max="300" value="${budget(o.weekend,min)}" required></label>
+        <label>Keep free each day (min) <input type="number" id="plbuffer" min="0" max="300" value="${budget(o.buffer,0)}" required></label>
+      </div>
+      <div class="row"><label>Unavailable date <input type="date" id="plblock" min="${c.today()}"></label>
+      <button type="button" id="pladd">Add day off</button></div>
+      <div id="plblocked" class="row"></div>
+      <label><input type="checkbox" id="plspread"${o.spread ? ' checked' : ''}> Spread excess reviews over later study days</label>
+      <label><input type="checkbox" id="plmocks"${o.mocks === false ? '' : ' checked'}> Reserve mock exams when there’s time</label>
+      <div class="row"><button class="pri">${exIdx == null && c.S.plan?.date ? 'Update plan' : 'Make the plan'}</button>
+      <span id="plmsg" role="status"></span></div></form>
+    <div id="plout">${c.S.plan?.date && (exIdx == null || exIdx === 'day') ? '<p class="muted">Working it out…</p>' : ''}</div>`;
 }
-async function planAfter(c, [exIdx]) {
+
+async function planFor(c,o) {
+  const range = rangeOf(c,o), cards = c.cards.filter(x => inRange(range, x)), ids = new Set(cards.map(x => x.id));
+  const pace = paceByDeck(c.log()), reviews = cards.filter(x => c.S.cards[x.id]?.reps && c.S.cards[x.id].due)
+    .map(x => ({ id: x.id, due: new Date(c.S.cards[x.id].due).toLocaleDateString('en-CA'), seconds: pace[x.deck]?.seconds || 20 }));
+  const weak = (await c.weakIds()).filter(id => ids.has(id));
+  const forms = formsFor(c,range), availableForms = { A: forms.A.length, B: forms.B.length };
+  const plan = makePlan({ today: c.today(), exam: o.date, minutes: budget(o.minutes,45), weekend: budget(o.weekend,undefined),
+    blocked: datesOff(o), buffer: budget(o.buffer,0), spread: o.spread, mocks: o.mocks, mockDates: o.mockDates,
+    dropped: o.dropped, moved: o.moved, fresh: freshItems(c,range), weak, reviews, availableForms });
+  return { plan, range, pace, forms };
+}
+function planSummary(c, plan, range, pace, o, forms) {
+  const totals = { Reviews: 0, 'Weak spots': 0, Mocks: 0, 'New material': 0 };
+  for (const d of plan.days) for (const b of d.blocks) totals[({review:'Reviews',weak:'Weak spots',mock:'Mocks'})[b.kind] || 'New material'] += b.mins;
+  const nDrop = Object.keys(o.dropped || {}).length, over = plan.days.some(d => d.over), n = plan.days.filter(d => d.limit > 0).length;
+  const missing = plan.unplaced;
+  const names = { guide:'Topic cards', reagent:'Reagents', mech:'Arrows', rxn:'Product prediction', synth:'Synthesis', rank:'Ranking', own:'Your cards', pair:'Comparisons' };
+  const mocks = plan.days.flatMap(d => d.blocks).filter(b => b.kind === 'mock');
+  const why = plan.span < 3 ? 'Allow at least three calendar days.' : !forms.A.length && !forms.B.length ? 'No eligible questions in this range.' :
+    'A mock needs a study day with at least 30 minutes available before reviews. Form A needs five calendar days and a second study day.';
+  return `<section class="card pl-summary">
+    <h2 tabindex="-1" id="plsummary">${plural(n,'study day')} · ${plan.scheduled} min scheduled</h2>
+    <p>${c.esc(range.label)} · ${o.date}</p>
+    <dl>${Object.entries(totals).map(([name,num]) => `<div><dt>${name}</dt><dd>${num} min</dd></div>`).join('')}</dl>
+    ${plan.shortage ? `<p class="no"><b>About ${plan.shortage} min over available time.</b> ${over ? 'Some days have more reviews than you have time for.' : ''}
+      ${missing.length ? 'Some work is still unscheduled.' : ''} Adjust availability or narrow your topics.</p>
+      ${over ? '<button id="plmove">Spread excess reviews</button>' : ''}
+      ${missing.length ? `<details><summary>Unscheduled work (${missing.length})</summary><ul>${missing.map(b => `<li>${c.esc(blockText({...b, mins: Math.ceil(b.mins)}))}</li>`).join('')}</ul></details>` : ''}` :
+      `<p class="ok">${!n ? 'No study days available.' : plan.scheduled ? 'All included work fits your time budget.' : 'No remaining blocks for these topics.'}</p>`}
+    ${o.mocks !== false && !mocks.length ? `<p class="note">No mock scheduled. ${nDrop && (o.dropped['mock:A'] || o.dropped['mock:B']) ? 'Restore dropped blocks to include them.' : why}</p>` : ''}
+    ${o.mocks !== false && forms.A.length && !forms.B.length ? '<p class="note">Only Form A has questions for this scope.</p>' : ''}
+    <details><summary>How these times work</summary>
+      <p>The plan updates from today. Each block rounds up to a full minute. Reviews include known due dates through the day before your exam. New answers may add reviews. You can defer reviews here without changing the card due dates.</p>
+      <p>Review estimates use the slower end of your last 60 timings per type (75th percentile plus four seconds) after eight samples. Shorter histories use defaults. Hidden tabs and long gaps are filtered out.</p>
+      <ul>${Object.entries(pace).map(([deck,v]) => `<li>${names[deck]} · ${v.seconds} s each · ${v.n < 8 ? 'default' : plural(v.n,'sample')}</li>`).join('')}</ul>
+      <p>Mocks use up to 75 minutes. Short forms reduce the question count. Time for new work and weak spots is an estimate.</p></details>
+    <div class="row"><button id="plics"${plan.scheduled ? '' : ' disabled'}>Download calendar (.ics)</button>
+      ${nDrop ? `<button id="plrest">Restore ${plural(nDrop, 'dropped item')}</button>` : ''}<button id="plclear">Clear plan</button></div>
+    <p class="note">The calendar is a snapshot. Open its links in this browser with this plan saved. After edits, replace the old import if your calendar keeps copies. No automatic updates or reminders.</p></section>`;
+}
+async function planAfter(c, [exIdx, planId, dateLink]) {
   bindRange('pl');
+  const output = $('#plout'), prev = c.S.plan || {}, off = new Set(datesOff(prev).filter(d => d >= c.today()));
+  const msg = t => $('#plmsg').textContent = t;
+  const paint = () => {
+    $('#plblocked').innerHTML = [...off].sort().map(d => `<button type="button" data-free="${d}" aria-label="Remove day off ${d}">${d} ×</button>`).join('');
+  };
+  paint();
+  $('#plblocked').onclick = e => { if (off.delete(e.target.dataset.free)) { paint(); $('#plblock').focus(); } };
+  $('#pladd').onclick = () => {
+    const d = $('#plblock').value;
+    if (!isDate(d) || d < c.today() || d >= $('#pldate').value) return msg('Pick a day from today up to the day before your exam.');
+    off.add(d); paint(); $('#plblock').value = ''; msg('Day off added. Save the plan to apply it.');
+  };
+  $('#plex').addEventListener('change', () => {
+    const ex = examChoices(c).find(([v]) => v === $('#plex').value)?.[2];
+    if (isDate(ex?.date) && ex.date > c.today()) $('#pldate').value = ex.date;
+  });
   $('#plf').onsubmit = e => {
     e.preventDefault();
     const date = $('#pldate').value;
-    if (!isDate(date) || daysBetween(c.today(), date) < 1) { $('#plmsg').textContent = 'Pick an exam date after today.'; return; }
-    const prev = c.S.plan || {}, o = { ...readRange('pl'), date, minutes: Math.max(10, Math.min(300, Number($('#plmin').value) || 45)) };
-    if (noTopics(o)) { $('#plmsg').textContent = 'Pick at least one topic.'; return; }
-    const same = prev.exam === o.exam && chosen(c, prev).join() === o.topics.join() && prev.date === o.date;
-    c.S.plan = { ...o, dropped: same ? prev.dropped || {} : {}, moved: same ? prev.moved || {} : {} }; c.save();
+    if ($('#plblock').value) return msg('Add the day off or clear the unavailable date first.');
+    if (!isDate(date) || daysBetween(c.today(), date) < 1) return msg('Pick an exam date after today.');
+    const o = { ...readRange('pl',prev), date, minutes: +$('#plmin').value, weekend: +$('#plweekend').value,
+      blocked: [...off].filter(d => d < date).sort(), buffer: +$('#plbuffer').value, spread: $('#plspread').checked, mocks: $('#plmocks').checked };
+    if (noTopics(o)) return msg('Pick at least one topic.');
+    o.scope = snapshot(rangeOf(c,o));
+    const same = prev.date === date && JSON.stringify(prev.scope || snapshot(rangeOf(c,prev))) === JSON.stringify(o.scope);
+    c.S.plan = { ...o, id: same && validId(prev.id) ? prev.id : randomId(), revision: same ? (prev.revision || 0)+1 : 0,
+      dropped: same ? prev.dropped || {} : {}, moved: same ? prev.moved || {} : {} };
+    focusPlan = true; c.save();
     if (location.hash !== '#/plan') location.hash = '#/plan'; else c.show();
   };
-  if (exIdx != null || !c.S.plan?.date) return;
-  const o = c.S.plan;
-  if (daysBetween(c.today(), o.date) < 1) { $('#plout').innerHTML = `<div class="card"><p>${daysBetween(c.today(), o.date) === 0 ? 'The exam is today. Good luck: a short review of what’s due is the best use of the time left.' : 'That exam date has passed. Set the next one above.'}</p><a class="btn" href="#/review">Review</a></div>`; return; }
-  const { plan, range } = await planFor(c, o);
-  if (!location.hash.startsWith('#/plan')) return;
-  const td = c.today(), nDrop = Object.keys(o.dropped || {}).length, over = plan.unplaced.reduce((s, f) => s + f.mins, 0);
-  const days = plan.days.map((d, di) => `<li class="card planday${di === 0 ? ' today' : ''}"><h3>${fmtDay(d.date, td)} <small class="muted">${d.date} · ${d.mins ? `${d.mins} min` : 'free'}</small></h3>
-    ${d.blocks.length ? `<ul>${d.blocks.map((b, bi) => `<li><span>${c.esc(blockText(b))}</span> ${di === 0 && b.kind !== 'mock' ? `<button class="link" data-go="${di}:${bi}">Start</button>` : b.kind === 'mock' ? `<a href="#/mock">Open mock exams</a>` : ''}
-      ${!['review', 'mock', 'weak'].includes(b.kind) && di < plan.days.length - 1 ? `<button class="link" data-later="${di}:${bi}" aria-label="Move ${c.esc(b.label)} to the next day">Later</button>` : ''}${b.kind !== 'review' ? ` <button class="link" data-drop="${di}:${bi}" aria-label="Drop ${c.esc(b.label)} from the plan">Drop</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted ins-small">Nothing planned: a free day.</p>'}</li>`).join('');
-  $('#plout').innerHTML = `<div class="card"><p><b>${plural(plan.span, 'day')}</b> until ${c.esc(range.label)} on ${o.date}. New material: about ${Math.round(plan.newMins)} min; reviews and mocks fill the rest.
-      ${over ? `<span class="no">About ${Math.round(over)} min of new material (${plural(plan.unplaced.length, 'item')}) doesn’t fit. Raise the minutes a day or narrow the exam.</span>` : '<span class="ok">Everything fits.</span>'}</p>
-    <div class="row"><button id="plics">Download a calendar file (.ics)</button>${nDrop ? `<button id="plrest">Bring back ${plural(nDrop, 'dropped item')}</button>` : ''}<button id="plclear">Clear the plan</button></div>
-    <p class="note">The calendar file has one all-day event a day; import it into any calendar app. No reminders are sent: nothing here talks to a server.</p></div>
-    <ol class="plandays">${days}</ol>`;
-  const blockAt = s => { const [di, bi] = s.split(':').map(Number); return plan.days[di].blocks[bi]; };
-  const byId = new Map(c.cards.map(x => [x.id, x]));
-  c.app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+  if (exIdx === 'day' && (!prev.date || !validId(planId) || planId !== prev.id || !isDate(dateLink))) {
+    output.innerHTML = '<p role="status" class="card">This calendar link belongs to another plan or browser. Check the event description for the saved blocks. <a href="#/plan">Open current plan</a></p>'; return;
+  }
+  if ((exIdx != null && exIdx !== 'day') || !prev.date) return;
+  const o = prev, span = daysBetween(c.today(),o.date);
+  if (!isDate(o.date) || span > 730 || span < 1) {
+    output.innerHTML = `<div class="card"><p>${span === 0 ? 'Your exam is today. Good luck!' : span < 0 ? 'That exam date has passed.' : 'Choose a date in the next two years.'}</p><a class="btn" href="#/review">Review</a></div>`; return;
+  }
+  const { plan, range, pace, forms } = await planFor(c,o);
+  if (!output.isConnected || o !== c.S.plan) return;
+  if (!validId(o.id) || !o.scope || !o.mockDates) {
+    if (!validId(o.id)) o.id = randomId();
+    o.scope ||= snapshot(range); o.mockDates ||= plan.mockDates; c.save();
+  }
+  const td = c.today();
+  const days = plan.days.map((d,di) => {
+    const next = plan.days.slice(di+1).find(x => x.limit > 0);
+    const rows = d.blocks.map((b,bi) => {
+      const index = di + ':' + bi, canMove = next && !['review','mock','weak'].includes(b.kind);
+      const mock = b.kind === 'mock', label = mock ? `${b.mins < 75 ? 'Short mock' : 'Mock exam'} · Form ${b.form} · ${shortForm(forms[b.form],b.mins).length} questions` : b.label;
+      return `<li><span>${c.esc(label)} <small class="muted">· ${b.mins} min</small></span>
+        <div class="row">${mock ? `<button data-mock="${index}">Open Form ${b.form}</button>` :
+          !di ? `<button data-go="${index}" aria-label="Start ${c.esc(label)}">Start</button>` : ''}
+        ${canMove ? `<button class="link" data-later="${index}" aria-label="Move ${c.esc(label)} to ${next.date} or later">Later</button>` : ''}
+        ${b.kind !== 'review' ? `<button class="link" data-drop="${index}" aria-label="Drop ${c.esc(label)} from the plan">Drop</button>` : ''}</div></li>`;
+    }).join('');
+    return `<li tabindex="-1" data-date="${d.date}" class="card planday${!di ? ' today' : ''}${d.over ? ' over' : ''}">
+      <div class="pl-top"><h3>${fmtDay(d.date,td)} <small class="muted">${d.date}</small></h3>
+      <span>${!d.budget ? 'Day off' : `${d.mins} / ${d.budget} min · ${d.over ? `<b class="no">${d.over} min over plan</b>` : d.spare + ' min free'}`}</span></div>
+      ${d.budget ? `<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,d.mins*100/d.budget)}%"></i></div>` : ''}
+      ${rows ? `<ul>${rows}</ul>` : ''}</li>`;
+  }).join('');
+  output.innerHTML = planSummary(c,plan,range,pace,o,forms) + `<ol class="plandays">${days}</ol>`;
+  if (focusPlan && exIdx == null) {
+    focusPlan = false;
+    $('#plsummary').focus({ preventScroll: true });
+    $('#plsummary').scrollIntoView({ block:'start' });
+  }
+  if (exIdx === 'day') {
+    const target = $(`[data-date="${dateLink}"]`,output);
+    if (target) { target.classList.add('linked'); target.focus(); target.scrollIntoView({block:'center'}); }
+    else output.insertAdjacentHTML('afterbegin','<p class="card">That day is outside the remaining plan. See the original calendar entry for the snapshot.</p>');
+  }
+  const blockAt = s => { const [di,bi] = s.split(':').map(Number); return plan.days[di].blocks[bi]; };
+  const byId = new Map(c.cards.map(x => [x.id,x]));
+  const refresh = () => { o.revision = (o.revision || 0)+1; c.save(); c.show(); };
+  output.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     const bl = blockAt(b.dataset.go);
     if (bl.href) { location.hash = bl.href; return; }
-    c.runSet(bl.ids.map(id => byId.get(id)).filter(Boolean), { label: `Plan: ${bl.label}` });
+    c.runSet(bl.ids.map(id => byId.get(id)).filter(Boolean), { label: 'Plan · ' + bl.label });
   });
-  c.app.querySelectorAll('[data-later]').forEach(b => b.onclick = () => {
-    const [di] = b.dataset.later.split(':').map(Number), bl = blockAt(b.dataset.later), to = plan.days[di + 1].date;
-    for (const k of bl.keys) o.moved[k] = to; c.save(); c.show();
+  output.querySelectorAll('[data-mock]').forEach(b => b.onclick = () => {
+    const bl = blockAt(b.dataset.mock);
+    c.S.mockOpts = { exam: o.exam, scope: o.scope, topics: chosen(c,o), form: bl.form, timed: bl.mins,
+      simulation: !!c.S.mockOpts?.simulation, planId: o.id };
+    c.save(); location.hash = '#/mock';
   });
-  c.app.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => { for (const k of blockAt(b.dataset.drop).keys) o.dropped[k] = 1; c.save(); c.show(); });
-  $('#plics').onclick = () => download(toICS(plan.days, new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')), 'isomentor-study-plan.ics', 'text/calendar');
-  const rest = $('#plrest'); if (rest) rest.onclick = () => { o.dropped = {}; c.save(); c.show(); };
-  $('#plclear').onclick = () => { delete c.S.plan; c.save(); c.show(); };
+  output.querySelectorAll('[data-later]').forEach(b => b.onclick = () => {
+    const di = +b.dataset.later.split(':')[0], bl = blockAt(b.dataset.later);
+    const to = plan.days.slice(di+1).find(x => x.limit > 0).date;
+    for (const k of bl.keys) (o.moved ||= {})[k] = to;
+    refresh();
+  });
+  output.querySelectorAll('[data-drop]').forEach(b => b.onclick = () => {
+    for (const k of blockAt(b.dataset.drop).keys) (o.dropped ||= {})[k] = 1;
+    refresh();
+  });
+  $('#plics').onclick = () => download(toICS(plan.days,new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''), {
+    base: location.origin + location.pathname, id: o.id, revision: o.revision
+  }), 'isomentor-study-plan.ics','text/calendar');
+  if ($('#plmove')) $('#plmove').onclick = () => { o.spread = true; refresh(); };
+  if ($('#plrest')) $('#plrest').onclick = () => { o.dropped = {}; refresh(); };
+  $('#plclear').onclick = () => { delete c.S.plan; c.save(); if (exIdx) location.hash = '#/plan'; else c.show(); };
 }
 
 // Mock exam page
@@ -394,28 +474,50 @@ function mockPools(c, r) {
   return pools;
 }
 const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters].sort((a, b) => a - b).join(',') + '|' + [...r.mechs].sort().join(',') + '|' + [...r.cats].sort().join(','));
-function mockPage(c, [exIdx]) {
+// Select across the full form in proportion to its available sections.
+// Never redraw the pair. A timed subset therefore cannot leak onto the other form.
+export function shortForm(items, minutes) {
+  if (!minutes || minutes >= 75 || !items.length) return items;
+  const count = Math.max(1, Math.floor(23 * minutes / 75));
+  if (items.length <= count) return items;
+  const groups = Object.values(Object.groupBy(items, it => it.sec));
+  const picks = groups.flatMap(g => g.map((item, i) => ({ item, pos: (i + .5) / g.length })));
+  const selected = new Set(picks.sort((a,b) => a.pos - b.pos).slice(0,count).map(x => x.item));
+  return items.filter(x => selected.has(x));
+}
+function optionsFor(c,exIdx) {
   const o = { timed: 75, ...(c.S.mockOpts || {}) };
-  if (activeMap(c).exams[Number(exIdx)]) o.exam = `map:${activeMap(c).id}:${exIdx}`;
-  else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, topics: chosen(c, c.S.plan) });
+  if (o.timed && o.timed < 10) o.timed = 75;
+  if (activeMap(c).exams[Number(exIdx)]) {
+    o.exam = `map:${activeMap(c).id}:${exIdx}`; delete o.scope; delete o.planId;
+  } else if (!o.exam && c.S.plan?.exam) Object.assign(o, { exam: c.S.plan.exam, topics: chosen(c, c.S.plan), scope: c.S.plan.scope });
+  return o;
+}
+function mockPage(c, [exIdx]) {
+  const o = optionsFor(c,exIdx);
+  const times = [...new Set([0,30,50,75,110, budget(o.timed,75)])].sort((a,b) => a-b);
   const hist = (c.S.practiceHist || []).filter(h => h.mock).slice(-10).reverse();
   return `<h1>Mock exams</h1>
-    <p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Forms A and B have different questions.</b> Their lengths and difficulty may vary. Only correct first submissions without help earn independent points. Self-assessed answers have a separate score. Coached mode includes hints, immediate feedback and review scheduling. Simulation locks each answer, defers solutions until the end and leaves your card schedule unchanged. Your exam saves on this device and the timer continues while you are away. The three latest sets keep first answers in this browser and in your progress export.</p>
+    ${o.planId && o.planId === c.S.plan?.id ? '<p><a href="#/plan">← Study plan</a> · Check your scheduled form and time below.</p>' : ''}
+    <details><summary>Scoring, simulation and saving</summary><p>Each mock follows one blueprint of question types and points, drawn from the exam’s range. <b>Forms A and B have different questions.</b> Their lengths and difficulty may vary. Only correct first submissions without help earn independent points. Self-assessed answers have a separate score. Coached mode includes hints, immediate feedback and review scheduling. Simulation locks each answer, defers solutions until the end and leaves your card schedule unchanged. Your exam saves on this device and the timer continues while you are away. The three latest sets keep first answers in this browser and in your progress export.</p></details>
     <form id="mkf" class="card settings">${rangeForm(c, o, 'mk')}
       <fieldset><legend>Form</legend><label><input type="radio" name="mkform" value="A"${o.form !== 'B' ? ' checked' : ''}> Form A</label> <label><input type="radio" name="mkform" value="B"${o.form === 'B' ? ' checked' : ''}> Form B</label></fieldset>
       <label>Mode <select id="mkmode">
         <option value="coached">Coached · feedback as you go</option>
         <option value="simulation"${o.simulation ? ' selected' : ''}>Simulation · feedback at the end</option></select></label>
-      <label>Time limit <select id="mktime">${[[0, 'None'], [50, '50 minutes'], [75, '75 minutes'], [110, '110 minutes']].map(([v, l]) => `<option value="${v}"${v === o.timed ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Time limit <select id="mktime">${times.map(v => `<option value="${v}"${v === o.timed ? ' selected' : ''}>${v ? v + ' minutes' : 'None'}</option>`).join('')}</select></label>
       <p id="mkTotals" aria-live="polite"></p><div class="row"><button class="pri">Start the mock exam</button><span id="mkmsg" class="muted" aria-live="polite"></span></div></form>
     <h2>Blueprint</h2><div id="mkbp" role="region" tabindex="0" aria-label="Exam blueprint. Scroll the table horizontally if needed."></div>
     <p class="note">Aromatic classification and MO diagrams aren’t in the blueprint yet, because those drills have no review cards. Warm up with <a href="#/aromatic">Aromatic or not?</a> and the <a href="#/mo">π MO builder</a>.</p>
     ${hist.length ? `<h2>Your mock exams</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Mock exam history"><table class="ins-tbl"><thead><tr><th>When</th><th>Exam</th><th>Form</th><th>Score</th><th>Weakest type</th></tr></thead><tbody>${hist.map(h => { const w = [...h.mock.rows].sort((a, b) => a.pts / a.max - b.pts / b.max)[0]; return `<tr><td>${c.esc(h.at)}</td><td>${c.esc(h.mock.range)}${h.report ? `<br><a href="#/results/${encodeURIComponent(h.attemptId)}">View answer key</a>` : ''}</td><td>${c.esc(h.mock.form)}${h.mock.simulation ? ' · simulation' : ''}</td><td>${h.mock.max ? h.mock.score + ' / ' + h.mock.max + ' (' + h.mock.pct + '%)' : '—'} ${h.version ? 'independent' : 'legacy'}${h.mock.selfMax ? '<br>' + h.mock.selfScore + ' / ' + h.mock.selfMax + ' self' : ''}</td><td>${w ? c.esc(w.title) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}`;
 }
-function mockAfter(c) {
+function mockAfter(c, [exIdx]) {
+  const previous = optionsFor(c,exIdx);
   bindRange('mk');
   const paint = () => {
-    const r = rangeOf(c, readRange('mk')), f = formsFor(c, r), cnt = (form, id) => f[form].filter(x => x.sec === id).length;
+    const r = rangeOf(c, readRange('mk', previous)), all = formsFor(c,r), minutes = +$('#mktime').value;
+    const f = { A: shortForm(all.A,minutes), B: shortForm(all.B,minutes) };
+    const cnt = (form, id) => f[form].filter(x => x.sec === id).length;
     const summary = form => {
       const pts = written => BLUEPRINT.filter(s => selfSection(s.id) === written).reduce((n,s) => n + cnt(form, s.id) * s.pts, 0);
       return `Form ${form} · ${f[form].length} items · ${pts(false)} independent + ${pts(true)} self-assessed points`;
@@ -423,7 +525,8 @@ function mockAfter(c) {
     const form = c.app.querySelector('[name=mkform]:checked').value;
     const rows = sectionPreview(f, new Map(c.cards.map(card => [card.id, card])));
     const short = rows.filter(x => x[form.toLowerCase()].short).length;
-    $('#mkTotals').textContent = summary(form) + (short ? ` · ${short} of ${rows.length} sections short. See the blueprint below.` : '');
+    const note = minutes > 0 && minutes < 75 ? `Short form · ${minutes} minutes. Up to ${Math.floor(23 * minutes / 75)} of 23 questions, scaled to your time. ${all[form].length} available in the full form. ` : '';
+    $('#mkTotals').textContent = note + summary(form) + (short ? ` · ${short} of ${rows.length} sections short. See the blueprint below.` : '');
     const cell = (d, s) => `<td>${d.count} of ${s.n}${d.short ? ' · short' : ''}<br>${d.points} pts · ${d.share}%</td>`;
     $('#mkbp').innerHTML = `<table class="ins-tbl"><thead><tr><th>Section</th><th>Form A</th><th>Form B</th></tr></thead>
       <tbody>${rows.map(s => `<tr><td>${c.esc(s.title)}<br><span class="muted ins-small">${s.pts} pts each · ${selfSection(s.id) ? 'self-assessed' : 'independent'}<br>${s.matched ? 'Matched format' : 'Compare separately'}</span></td>${cell(s.a,s)}${cell(s.b,s)}</tr>`).join('')}</tbody></table>
@@ -436,11 +539,11 @@ function mockAfter(c) {
   $('#mkf').addEventListener('change', paint);
   $('#mkf').onsubmit = e => {
     e.preventDefault();
-    const o = { ...readRange('mk'), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value), simulation: $('#mkmode').value === 'simulation' };
+    const o = { ...readRange('mk',previous), form: c.app.querySelector('[name=mkform]:checked').value, timed: Number($('#mktime').value), simulation: $('#mkmode').value === 'simulation' };
     if (noTopics(o)) { $('#mkmsg').textContent = 'Pick at least one topic.'; return; }
-    c.S.mockOpts = o; c.save();
-    const r = rangeOf(c, o), items = formsFor(c, r)[o.form], byId = new Map(c.cards.map(x => [x.id, x]));
+    const r = rangeOf(c, o), items = shortForm(formsFor(c, r)[o.form],o.timed), byId = new Map(c.cards.map(x => [x.id, x]));
     if (!items.length) { $('#mkmsg').textContent = 'Nothing in this range yet. Choose more topics.'; return; }
+    c.S.mockOpts = { ...o, scope: snapshot(r) }; c.save();
     const order = BLUEPRINT.flatMap(s => items.filter(x => x.sec === s.id));
     c.runSet(order.map(x => byId.get(x.id)), { label: `Mock exam, form ${o.form} · ${o.simulation ? 'simulation' : 'coached'} · ${r.label}`, mins: o.timed, exam: true, mock: { simulation: o.simulation, form: o.form, range: r.label, items: order } });
   };
@@ -463,4 +566,4 @@ export function mockResultsHTML(c, pr, first, wrong) {
 }
 
 export function render(page, c, args) { return page === 'course' ? coursePage(c) : page === 'plan' ? planPage(c, args) : mockPage(c, args); }
-export function after(page, c, args) { return page === 'course' ? courseAfter(c) : page === 'plan' ? planAfter(c, args) : mockAfter(c); }
+export function after(page, c, args) { return page === 'course' ? courseAfter(c) : page === 'plan' ? planAfter(c, args) : mockAfter(c, args); }
