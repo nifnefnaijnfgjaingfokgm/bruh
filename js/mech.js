@@ -117,8 +117,7 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
     }
     h += hA + hB + hL;
     // Wrong arrows are numbered, so each one's explanation (js/why.js) can point at it.
-    let wrongNo = 0;
-    drawn.forEach((ar, i) => { const bad = marks && !marks[i]; h += curve(ar[0], ar[1], marks ? (bad ? 'bad' : 'good') : 'user', bad ? ++wrongNo : 0); });
+    drawn.forEach((ar, i) => { const bad = marks && !marks[i]; h += curve(ar[0], ar[1], marks ? (bad ? 'bad' : 'good') : 'user', bad ? i+1 : 0); });
     if (step.show) step.arrows.forEach(ar => { h += curve(ar[0], ar[1], 'shown'); });
     if (shown != null) step.arrows.slice(0, shown).forEach((ar, i) => { h += curve(ar[0], ar[1], 'shown' + ((animate === 'all' || (animate && i === shown - 1)) ? ' anim' : '')); });
     if (preview) h += curve(preview.f, preview.p, 'preview');
@@ -151,7 +150,7 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
       kSel = null;
       const got = drawn.map(arrowKey);
       // Grade against whichever accepted answer set matches best.
-      let best = answers[0], bs = -1;
+      let best = answers[0], bs = -Infinity;
       for (const a of answers) {
         // A shorter accepted alternative may be a subset of the worked solution.
         // Prefer an exact set before breaking partial-score ties by author order.
@@ -167,7 +166,7 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
       if (finished) onSolved();
       // items: each drawn arrow and whether it is right; missAt: the first answer arrow not drawn yet (-1 if none).
       const missAt = answerSets[answers.indexOf(best)].findIndex(a => !got.includes(arrowKey(a)));
-      return { right, wrong, missing, total: best.size, items: drawn.map((arrow, i) => ({ arrow: [...arrow], ok: marks[i] })), missAt };
+      return { right, wrong, missing, total: best.size, items: drawn.map((arrow, i) => ({ arrow: [...arrow], ok: marks[i] })), missAt, answerIndex:answers.indexOf(best) };
     },
     hint() {
       const got = new Set(drawn.map(arrowKey));

@@ -2,9 +2,23 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**59 implemented · 12 partial · 42 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**74 implemented · 6 partial · 33 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 18 December 2026 · Branch 05
+
+- **First arrows.** In Arrow pushing, open Show me one. Follow a hydroxide proton transfer, then complete the ammonia example and account for both charges. The guided exercise gives no review credit. Follow the link to the independent SN2 problem. The feedback uses the same arrow number on the diagram and in the list.
+- **Competing reactions.** Compare iodide with a bulky base at the same secondary carbon. Keep the base and change the substrate to neopentyl bromide to see why elimination is blocked. In Watch, four mechanisms have explicit inventories of new bonds, broken bonds and charges. These are SN1, SN2, E2 and HBr addition. The other mechanisms retain their existing captions.
+- **Energy diagrams.** All 13 profiles ask for each local forward barrier. One walks through 0, 50, 40 and 65 kJ/mol. Compare the 50 and 25 kJ/mol rises, then distinguish them from absolute levels. The numbers illustrate a model. They are not measured rate data. SN1, SN2 and HBr addition link a structure at each minimum and an explanation at each transition state.
+- **Study surfaces.** Use the dotted terms inside lessons and arrow work for eight definitions with an example and a counterexample. Close a definition to return to the same input or drawing. The energy lesson uses two columns on wide screens. Large text, compact spacing, custom accents, forced colors and reduced motion are exercised together. Replace the fragment of a hidden page with #/reset-appearance to remove broken custom CSS after confirmation.
+- **Progress.** Pattern results show the dates of their contributing answers. Expand daily numbers for 30 local dates of ratings and 14 local dates of scheduled cards. A card due later today belongs to today. Repeated ratings of Hard or higher are reported separately from initial work.
+- **More than one tab.** Different card schedules and notebook entries merge. When the same schedule or open notebook entry differs, choose which version to keep. Answers remain in history. Undo removes the local rating without truncating another tab's work. These checks exercise two tabs of one browser profile. Storage events do not provide transactions across devices or guarantee recovery after a browser crash.
+- **Privacy.** New flags no longer capture recent answers. Older flags can include the saved answer by an explicit action. Inspect and edit the report, copy it or open GitHub. Opening the link sends its fields to GitHub. About separates personal progress, notebook, lookups, appearance and downloaded site files. Test full removal with the site offline and after reconnecting.
+- **Editions.** One build verifies all 27 topics, 42 detailed sections, 116 flashcards and 212 practice and flashcard answers on the printable pages. Printing opens solutions temporarily. The chapter links to orbital and energy activities now open the app. The checker removes a heading in memory to test that the diagnostic names the lesson and missing heading.
+
+### Earlier changes
+
 
 - **Build a syllabus.** Start a course or customize a copy of either sample. Select topics, reorder the lessons and assign any combination to an exam. Preview the course and download the JSON for reuse. Draft changes stay separate until saved. The editor retains existing mechanism and ranking links.
 - **Budget study time.** Set weekday and weekend minutes separately, keep a daily buffer and block individual dates. The forecast uses known due cards and adjusts its estimates by exercise type. Eight usable review timings are required before using the 75th percentile with four seconds for grading. The app ignores hidden tabs and long gaps. Reading, new activities and follow-up work use estimates. There is a two-year planning horizon.
@@ -38,7 +52,7 @@ Run from the repository root with a current Node runtime, Python 3 and Playwrigh
 
 ```sh
 node tests/run.mjs
-python3 -I tools/study_pack.py --check
+python3 -I tools/editions.py --check
 python3 -I tools/build_static.py
 python3 -I tools/build_trends.py
 python3 -I tools/offline.py
@@ -46,17 +60,24 @@ git diff --exit-code -- p sitemap.xml data/trends.json offline.json offline-v2.j
 node tests/browser.mjs
 ```
 
-Use `python3 -I tools/study_pack.py --date YYYY-MM-DD` with the publication date when updating the guide. The reaction generator normally fetches keys over the network. This change reuses existing keys for unchanged structures and verifies each accepted connectivity with RDKit.
+Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date when updating the guide. The reaction generator normally fetches keys over the network. This change reuses existing keys for unchanged structures and verifies each accepted connectivity with RDKit.
 
 ## Next work
 
 1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
-2. Complete L04 by reconciling simultaneous progress and notebook changes across tabs. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
+2. Test simultaneous offline edits under memory pressure on physical devices. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
-4. Pilot D04 with the new spatial tasks. Add delayed examples and compare independent performance. Add an introductory proton-transfer walkthrough for D08.
+4. Pilot D04 with the new spatial tasks. Add delayed examples and compare independent performance. Observe first-time students using the arrow lesson, then test unaided transfer to the first SN2 card. Add the staged stereochemistry questions for D07.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
 
 ## Reference material
+
+- [IUPAC definition of a rate-controlling step](https://goldbook.iupac.org/terms/view/R05139)
+- [OpenStax on energy profiles and intermediates](https://openstax.org/books/organic-chemistry/pages/6-10-describing-a-reaction-intermediates)
+- [OpenStax on curved arrows](https://openstax.org/books/organic-chemistry/pages/6-5-using-curved-arrows-in-polar-reaction-mechanisms)
+- [OpenStax on E2 geometry](https://openstax.org/books/organic-chemistry/pages/11-8-the-e2-reaction-and-the-deuterium-isotope-effect)
+- [OpenStax on meso compounds](https://openstax.org/books/organic-chemistry/pages/5-7-meso-compounds)
+- [OpenStax on enolate formation](https://openstax.org/books/organic-chemistry/pages/22-5-acidity-of-alpha-hydrogen-atoms-enolate-ion-formation)
 
 - [OpenStax on formal charges](https://openstax.org/books/organic-chemistry/pages/2-3-formal-charges)
 - [OpenStax on butane conformations](https://openstax.org/books/organic-chemistry/pages/3-7-conformations-of-other-alkanes)
@@ -123,10 +144,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **B06 · P1 · Declare the assessed skill before drawing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1845)
   - Label whether the item checks connectivity, relative stereochemistry or mechanism selection. Hide the family cue in independent mode.
   - Verify — A learner sees the rubric before starting. A correct skeleton earns no untested stereochemistry credit.
-- [ ] **B07 · P1 · Turn categorical shortcuts into scoped rules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L19)
+- [x] **B07 · P1 · Turn categorical shortcuts into scoped rules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L19)
   - Use favors, require a feasible beta hydrogen and geometry for E2, and distinguish allylic or benzylic activation from an arbitrary ring.
   - Verify — Compare a secondary pair and a blocked elimination. The feedback states exactly which condition changes the prediction.
-  - **Partial.** Secondary substitution, elimination and activation rules are scoped. Add a blocked-elimination comparison.
 - [x] **B08 · P1 · Qualify aromatic substitution rules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L100)
   - Limit the claim to the illustrated substrates. Explain stabilization by suitable electron-withdrawing groups and the separate requirements for benzyne.
   - Verify — Reviewers can classify an activated non-nitro example without being forced into the benzyne explanation.
@@ -191,13 +211,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **D07 · P1 · Make stereochemical reasoning observable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Ask for priorities, viewing direction and handedness separately. Include identical rotations and a meso counterexample.
   - Verify — A correct final letter with an incorrect priority order triggers targeted feedback. Rotating a structure preserves the answer.
-- [ ] **D08 · P1 · Introduce the arrow tool before full mechanisms** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
+- [x] **D08 · P1 · Introduce the arrow tool before full mechanisms** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
   - Provide a guided source and destination tutorial with proton transfer, bond cleavage, charge accounting and one invalid move.
   - Verify — A novice can explain why each arrow begins at electrons and complete the first Topic 7 card unaided.
 - [ ] **D09 · P2 · Add first-principles worked solutions** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Use one fully annotated example, one partially completed example and one independent prompt. Fade help when learners succeed.
   - Verify — On the formal-charge exercise the learner can count lone pairs and bonds and locate the source of a wrong total.
-- [ ] **D10 · P2 · Make prerequisites useful at the moment of need** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/md.js#L1)
+- [x] **D10 · P2 · Make prerequisites useful at the moment of need** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/md.js#L1)
   - Create an inline definition with one example, one counterexample and a short return link for terms like nucleophile, meso and enolate.
   - Verify — Looking up a term does not lose a draft. Closing the explanation restores focus to the original term.
 
@@ -206,10 +226,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **E01 · P1 · Give explanations a quiet surface** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L12)
   - Keep the grid in the margins and drawing surfaces. Put lesson prose on a warm solid sheet with a single accent per hierarchy level.
   - Verify — A screenshot at phone size shows no grid intersections through letters, charges or superscripts in lesson prose.
-- [ ] **E02 · P1 · Use separate reading and working widths** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L23)
+- [x] **E02 · P1 · Use separate reading and working widths** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L23)
   - Set prose around 60–72 characters per line. Let diagrams and side-by-side reasoning use a wider desk on large screens.
   - Verify — Compare 1366 and 768 px. Explanations remain readable while the diagram gains space without line lengths expanding.
-  - **Partial.** Reading width is capped. Wider interactive workspaces still need a layout pass.
 - [x] **E03 · P1 · Reduce the initial 20-way choice** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L384)
   - Put Resume, Fix a mistake and Choose a topic first. Keep a searchable all-tools view grouped by the question a student needs to solve.
   - Verify — A new learner can find product prediction or exam practice in two intentional choices from Practice.
@@ -258,24 +277,22 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **G01 · P1 · Separate drawing order from reaction timing** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1313)
   - Label the group as one elementary step. Keep sequential narration, then replay grouped arrows together with one before/after state change.
   - Verify — SN2 shows one step, two arrows and no intermediate. SN1 shows separate steps and an intermediate state.
-- [ ] **G02 · P1 · Make bond and charge changes inspectable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L11)
+- [x] **G02 · P1 · Make bond and charge changes inspectable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L11)
   - Preserve atom positions where meaningful. Show a change list with formed, broken and charge changes. Allow before/after toggling without motion.
   - Verify — The SN2 card identifies O–C formed, C–Br broken, oxygen neutral and bromide negative. Net charge remains −1.
-  - **Partial.** The SN2 example has a charge and bond summary with before and after views. Generalize to further mechanisms.
 - [x] **G03 · P1 · Improve long mechanism playback** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1338)
   - Add named steps, replay current step and jump from a transcript line. Give Predict next before the next arrow group.
   - Verify — The learner can revisit the relevant proton transfer without replaying the mechanism or losing the paused step.
-- [ ] **G04 · P1 · Offer a worked example to beginners** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1321)
+- [x] **G04 · P1 · Offer a worked example to beginners** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1321)
   - Offer Show me one and Let me try, with a partially completed task after watching. Keep independent attempts for returning learners.
   - Verify — A first-time learner can watch without a warning and then completes a different item without auto-reveal.
-  - **Partial.** The worked example is available up front. A partially completed follow-up still needs an author.
-- [ ] **G05 · P1 · Explain the misconception, then require a repair** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/why.js#L18)
+- [x] **G05 · P1 · Explain the misconception, then require a repair** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/why.js#L18)
   - Identify the precise source or destination problem. Show what the proposed arrow would imply, then ask for the smallest correction.
   - Verify — Test wrong source, wrong destination, an omitted arrow and an accepted alternate. No feedback invents an intermediate.
-- [ ] **G06 · P1 · Distinguish local barriers from peak heights** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1784)
+- [x] **G06 · P1 · Distinguish local barriers from peak heights** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1784)
   - Ask for each local barrier explicitly, label the plotted quantity and assumptions, and reserve a rate-control claim for a specified kinetic model.
   - Verify — Use 0 → 50 → 40 → 65. Students identify 50 and 25 as local rises and 65 as the higher peak without converting that into a universal rate law.
-- [ ] **G07 · P2 · Link mechanism and energy views** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1797)
+- [x] **G07 · P2 · Link mechanism and energy views** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1797)
   - For the matching examples select an intermediate to show its structure and select a transition state to describe bond changes. Distinguish reaction coordinate from elapsed time.
   - Verify — The bromomethane example has one barrier. A stepwise example lets the learner match an intermediate to its valley.
 - [ ] **G08 · P2 · Distinguish resonance, rotation and reaction visually** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
@@ -316,10 +333,10 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Fit the actual molecule bounds. Put zoom, fit and pan controls outside the drag surface and use a larger lower bound for label size.
   - Verify — A dense diagram and long charges are readable at an enlarged text setting with no loss of reachable targets.
   - **Partial.** Zoom, fit and pan are available on structures and mechanisms. Some dense diagrams still require manual zoom. Check label sizing on physical devices.
-- [ ] **H09 · P2 · Expose progress visually and in words** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L789)
+- [x] **H09 · P2 · Expose progress visually and in words** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L789)
   - Label each skill with a numerator, denominator and date range. Add expandable text tables and readable names for charts.
   - Verify — Touch and keyboard users retrieve the same numbers as a mouse user without long-pressing or guessing bar lengths.
-- [ ] **H10 · P2 · Test settings in combination** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/prefs.js#L131)
+- [x] **H10 · P2 · Test settings in combination** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/prefs.js#L131)
   - Use a small pairwise matrix including forced colors, large text, reduced motion, compact density and custom accents. Offer Reset appearance.
   - Verify — A bad custom setting always has a reachable recovery path. Key actions retain visible focus in every test state.
 
@@ -406,10 +423,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **L03 · P1 · Make restore predictable and reversible** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L897)
   - Validate a versioned backup, preview counts and conflicts, take an automatic snapshot and allow rollback. Explain merge semantics.
   - Verify — Restore a populated profile into another profile, import twice and test a malformed file. No silent loss, duplicates or partial replacement.
-- [ ] **L04 · P1 · Prevent conflicting tabs from losing progress** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L20)
+- [x] **L04 · P1 · Prevent conflicting tabs from losing progress** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L20)
   - Detect stale revisions, merge disjoint updates and prompt when the same item or notebook entry changed in two tabs.
   - Verify — Record different answers in two tabs, refresh both and verify the same history, due dates and notebook state.
-  - **Partial.** An active exam stops on a conflicting save from another tab. General progress merging is still open.
 - [x] **L05 · P1 · Keep offline content consistent across releases** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/sw.js#L4)
   - Use revisioned asset manifests and activate a complete compatible set. Await cache writes. Keep the previous working set until verification.
   - Verify — Interrupt an update halfway, go offline and reopen. Either release works as a unit, with a visible version and retry option.
@@ -423,19 +439,18 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **L08 · P2 · Explain optional downloads and recovery** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L9)
   - Show what will be stored, progress, retry and remove-download actions. Separate essentials from optional molecular tools if useful.
   - Verify — A failed or cancelled download can be retried. Removing assets does not erase study history. Display sizes are labeled estimates.
-- [ ] **L09 · P2 · Make error reports safe to share** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2161)
+- [x] **L09 · P2 · Make error reports safe to share** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2161)
   - Show the exact draft, allow answer redaction, explain that a submitted issue can be public and keep a copy-only option.
   - Verify — Nothing is sent automatically. A learner can submit only an item identifier and a correction without sharing an answer.
-- [ ] **L10 · P2 · Explain what “erase” covers** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L908)
+- [x] **L10 · P2 · Explain what “erase” covers** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L908)
   - List categories and allow selective removal. Keep an easy backup option and separate downloaded content from personal work.
   - Verify — After a full reset, reopen offline and online. No old lookup or progress reappears. A preferences-only reset preserves answers.
 
 ### M · Publishing, trust and measurement
 
-- [ ] **M01 · P1 · Make the publication pipeline check every edition** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_static.py#L104)
+- [x] **M01 · P1 · Make the publication pipeline check every edition** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_static.py#L104)
   - Generate app, static, print, offline and ZIP editions from the same manifest. Check headings, card counts, IDs and deep links.
   - Verify — Intentionally remove one lesson section from an output. The build fails with its source path and missing heading.
-  - **Partial.** Static and interactive lessons now share Markdown. The pack and heading checks run in CI. Finish edition-wide automated parity checks.
 - [x] **M02 · P1 · Test outcomes as well as page loads** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tests/site.mjs#L59)
   - Complete representative flows through scoring, reload, recovery, review and delayed return. Include generated keyboard and pointer tests.
   - Verify — Continuous integration catches a broken launch, an invalid perfect score, a duplicate log, missing diagram labels and a lost exam.

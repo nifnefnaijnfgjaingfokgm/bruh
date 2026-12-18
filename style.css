@@ -201,7 +201,7 @@ svg.mech .arrow.good path:first-child{stroke:var(--good)}svg.mech .arrow.good pa
 svg.mech .arrow.bad path:first-child{stroke:var(--bad)}svg.mech .arrow.bad path:last-child{fill:var(--bad)}
 svg.mech .anum{fill:var(--bg);stroke:var(--bad);stroke-width:1.6}svg.mech .anumt{font:700 12px/1 sans-serif;fill:var(--bad)}
 .whyarrows{margin:.3rem 0;padding:0;list-style:none;counter-reset:w}.whyarrows li{counter-increment:w;position:relative;padding:.15rem 0 .35rem 2rem;max-width:68ch}
-.whyarrows li::before{content:counter(w);position:absolute;left:0;top:.2rem;width:1.35rem;height:1.35rem;border-radius:50%;border:1.6px solid var(--bad);color:var(--bad);font:700 .8rem/1.25rem sans-serif;text-align:center}
+.whyarrows li::before{content:attr(data-number);position:absolute;left:0;top:.2rem;width:1.35rem;height:1.35rem;border-radius:50%;border:1.6px solid var(--bad);color:var(--bad);font:700 .8rem/1.25rem sans-serif;text-align:center}
 svg.mech .arrow.preview{pointer-events:none;opacity:.7}
 svg.mech .arrow.preview path:first-child{stroke:var(--acc2);stroke-dasharray:5 4}svg.mech .arrow.preview path:last-child{fill:var(--acc2)}
 svg.mech .hintring{fill:none;stroke:var(--acc2);stroke-width:3;animation:pulse 1s ease-in-out 3}
@@ -745,3 +745,61 @@ dialog.finder li a:is(.sel,:hover) small{color:var(--ink)}
 .offline-study progress{width:100%;accent-color:var(--acc);margin-top:.7rem}
 .offline-study #offline-message{overflow-wrap:anywhere}
 .offline-study #offline-message:empty{display:none}
+
+/* Give diagrams more horizontal room without stretching reading lines. */
+main:has(#energy,.mechcard,#compare-case,.lesson-sheet){max-width:1150px}
+main:has(.lesson-sheet,.mechcard) :where(p,li),.mechcard :is(.mcap,.mnote),#energy .note{max-width:70ch}
+.energy-grid,.electron-lesson{display:grid;gap:1rem;margin-block:1rem;align-items:start;grid-template-columns:minmax(0,1fr)}
+.energy-grid>.card,.electron-lesson>.card{min-width:0;margin:0;overflow-wrap:anywhere}
+@media(min-width:980px){
+  .energy-grid,.electron-lesson{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+}
+#energy :is(label,select,.row,form),.mechcard :is(label,select){min-width:0;max-width:100%}
+#energy .settings select{display:block;width:100%}
+#energy #rise{width:6em;max-width:100%}
+#energy form button{margin-block:.6rem}
+.energy-grid h2,.electron-lesson h2{margin:.4rem 0 .8rem}
+.ensvg{max-width:none}
+.ensvg [data-chart-point]{cursor:pointer}
+.ensvg .molab{font-size:16px;font-weight:600;fill:var(--ink)}
+.level-points{justify-content:center;gap:.4rem}
+.level-points button{font-variant-numeric:tabular-nums;min-height:44px}
+.level-points button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--ink)}
+.level-info{border-block-end:1px solid var(--line);padding-block-end:.7rem;margin-block-end:1rem}
+.energy-grid .level-info p{margin-block:.55rem}
+.energy-grid .level-info svg.mech{max-height:210px}
+.energy-grid :is(.energy-quiz,.energy-plot){background-image:none}
+.lp-off #transfer .lp{display:block}
+@media(max-width:500px){#energy .card,.electron-lesson .card{padding:.75rem}}
+
+#report-draft label,.erase-panel label{display:block;margin-block:.7rem}
+#report-draft :is(input,textarea){display:block;width:100%;max-width:100%;font:inherit}
+#report-draft,.erase-panel,.erase-panel fieldset,#flags{min-width:0;overflow-wrap:anywhere}
+.daily-counts table{max-width:36rem}
+.daily-counts :is(td,th){font-variant-numeric:tabular-nums;text-align:start}
+#energy #rise{min-height:44px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--muted);border-radius:.4rem}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(forced-colors:active){
+  :focus-visible{outline:3px solid Highlight!important}
+  .ensvg :is(.encurve,.enaxis,.enpt circle),svg.mech .bond{stroke:CanvasText}
+  .ensvg .enpt.pick circle,.ensvg .enring{stroke:Highlight!important}
+  .ensvg .molab,svg.mech :is(.atom,.lp,.chg),svg.mech .arrow path:last-child{fill:CanvasText}
+  svg.mech .arrow path:first-child{stroke:CanvasText}
+  .bars i,.bar i{background:Highlight}
+}
+
+button.define{display:inline;border:0;border-radius:0;min-height:0;padding:0;background:none;box-shadow:none;font:inherit;color:inherit;text-align:inherit;line-height:inherit;text-decoration:underline dotted;text-decoration-thickness:.09em;text-underline-offset:.18em}
+button.define:hover,button.define:focus-visible{background:var(--mark);text-decoration-style:solid}
+.term-list{display:flex;align-items:baseline;gap:.15rem .8rem;flex-wrap:wrap;margin:.5rem 0;font-size:.93rem}
+.term-list .define{min-height:32px}
+dialog.term-dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(48ch,92vw);max-height:85dvh;padding:1.2rem;overflow:auto;overflow-wrap:anywhere}
+dialog.term-dialog::backdrop{background:rgb(5 20 28/.5)}
+.term-dialog :is(h2,h3,p){margin:.25rem 0 .65rem}
+.term-dialog h3{font-size:1rem;color:var(--muted)}
+/* On small screens, leave room for the topic and the exact learned/total count. */
+.cardstats :is(caption,td,th){overflow-wrap:anywhere}
+@media(max-width:480px){
+  .cardstats>table td:nth-child(2){display:none}
+  .cardstats>table td.tag{white-space:nowrap}
+  .cardstats :is(td,th){padding:.35rem}
+}

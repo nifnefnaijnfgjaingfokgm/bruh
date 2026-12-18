@@ -1,6 +1,6 @@
 // Progress files contain a complete profile. Display preferences, cached
 // molecules and the running exam have their own lifecycle.
-import { KEY as STUDY, S } from './store.js';
+import { KEY as STUDY, currentStudy } from './store.js';
 import * as Notebook from './notebook.js';
 import * as Log from './log.js';
 import { EXAM_KEY } from './attempt.js';
@@ -18,7 +18,7 @@ function check(condition) {
 }
 
 export function currentProfile() {
-  return { ...S, format, version: 1, log: Log.exportAll(), notebook: Notebook.exportAll() };
+  return { ...currentStudy(), format, version: 1, log: Log.exportAll(), notebook: Notebook.exportAll() };
 }
 
 export function parseBackup(input) {

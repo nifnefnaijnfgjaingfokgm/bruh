@@ -24,14 +24,48 @@ function luminance(hex) {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
 
+// A custom accent doubles as foreground text on both the page and its cards.
+// Keep the requested hue where possible and vary its lightness per theme.
+export function readableAccent(hex,backgrounds) {
+  const surfaces=backgrounds.filter(x=>/^#[0-9a-f]{6}$/i.test(x)).map(luminance);
+  const mix=surfaces[0]>.18 ? 0 : 255;
+  const components=hex.slice(1).match(/../g).map(x=>parseInt(x,16));
+  for (let step=0; step<=100; step++) {
+    const color='#'+components.map(x=>Math.round(x+(mix-x)*step/100).toString(16).padStart(2,'0')).join('');
+    const lum=luminance(color);
+    if (surfaces.every(bg=>(Math.max(bg,lum)+.05)/(Math.min(bg,lum)+.05)>=4.5)) return color;
+  }
+  return mix ? '#ffffff' : '#000000';
+}
+
 // navVersion: raise it when the site's menu items change, so an order or hidden items saved for the old menu are dropped.
 export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
   const PKEY = key + '-prefs';
   let P;
   try { P = JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { P = {}; }
-  P = { ...structuredClone(DEFAULTS), ...P, keys: { ...DEFAULTS.keys, ...(P.keys || {}) }, nav: { ...DEFAULTS.nav, ...(P.nav || {}) } };
+  function normalize(p) {
+    const clean=structuredClone(DEFAULTS);
+    for (const k of ['font','density','header','motion','css','accent','swipe'])
+      if (typeof p?.[k]===typeof clean[k]) clean[k]=p[k];
+    clean.size=Number.isFinite(p?.size)?Math.min(135,Math.max(85,p.size)):100;
+    if (!/^#[a-f0-9]{6}$/i.test(clean.accent)) clean.accent='';
+    for (const k in clean.keys) if (typeof p?.keys?.[k]==='string' && p.keys[k]) clean.keys[k]=p.keys[k];
+    clean.nav.v=navVersion;
+    if ((p?.nav?.v || 1)===navVersion) for (const k of ['order','hidden'])
+      if (Array.isArray(p?.nav?.[k])) clean.nav[k]=p.nav[k].filter(x=>typeof x==='string');
+    return clean;
+  }
+  P=normalize(P);
   const freshNav = () => ({ order: [], hidden: [], v: navVersion });
-  if ((P.nav.v || 1) !== navVersion) P.nav = freshNav();
+  function recover() {
+    if (location.hash!=='#/reset-appearance') return;
+    history.replaceState(null,'','#/about');
+    if (!confirm('Reset appearance, custom CSS, keyboard preferences and menu order? Your study progress will stay here.')) return;
+    localStorage.removeItem(PKEY);localStorage.removeItem(key+'-theme');
+    location.reload();
+  }
+  addEventListener('hashchange',recover);
+  recover();
   const save = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch {} };
   const root = document.documentElement;
   const navEl = () => document.querySelector('.top nav');
@@ -43,8 +77,10 @@ export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
   function apply() {
     root.style.fontSize = P.size === 100 ? '' : (P.size / 100 * base) + 'px';
     if (P.accent) {
-      root.style.setProperty('--acc', P.accent);
-      root.style.setProperty('--on-acc', luminance(P.accent) > 0.4 ? '#111' : '#fff');
+      const style=getComputedStyle(root);
+      const color=readableAccent(P.accent,['--bg','--card'].map(k=>style.getPropertyValue(k).trim()));
+      root.style.setProperty('--acc', color);
+      root.style.setProperty('--on-acc', luminance(color) > 0.179 ? '#000' : '#fff');
     } else { root.style.removeProperty('--acc'); root.style.removeProperty('--on-acc'); }
     const f = FONTS[P.font]?.[1];
     if (f) root.style.setProperty('--body', f); else root.style.removeProperty('--body');
@@ -124,7 +160,7 @@ export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
     const links = [...(navEl()?.querySelectorAll('a') || [])];
     return `<div class="card prefs">
       <h3>Accent color</h3>
-      <div class="row"><input type="color" id="pf-acc" value="${P.accent || '#888888'}" aria-label="Accent color"><button id="pf-accr"${P.accent ? '' : ' disabled'}>Use the theme's color</button>
+      <p class="note">Accent lightness adapts to the theme to keep text readable.</p><div class="row"><input type="color" id="pf-acc" value="${P.accent || '#888888'}" aria-label="Accent color"><button id="pf-accr"${P.accent ? '' : ' disabled'}>Use the theme's color</button>
         <span class="muted">Buttons, links and highlights. Text on buttons switches between dark and light to stay readable.</span></div>
       <h3>Text</h3>
       <div class="row"><label>Font <select id="pf-font">${Object.entries(FONTS).map(([k, [n]]) => `<option value="${k}"${P.font === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -145,11 +181,12 @@ export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
       <p id="pf-keymsg" class="note"></p>
       <h3>Your own CSS</h3>
       <p class="muted">For anything else. For example: <code>.card { border-radius: 0 }</code>. It applies after the site's styles.</p>
-      <textarea id="pf-css" rows="5" spellcheck="false" placeholder="/* your styles */">${esc(P.css)}</textarea>
+      <p>To recover if custom CSS hides the controls, replace the part of this address starting with # with <code>#/reset-appearance</code> and confirm.</p>
+      <textarea id="pf-css"  rows="5" spellcheck="false" placeholder="/* your styles */">${esc(P.css)}</textarea>
       <div class="row"><button id="pf-cssa" class="pri">Apply CSS</button><button id="pf-cssc">Clear</button></div>
       <h3>Settings file</h3>
       <p class="muted">Saves your theme and everything on this page, not your study progress (that is under Your data).</p>
-      <div class="row"><button id="pf-exp">Download settings</button><label class="btn">Load settings<input type="file" id="pf-imp" accept=".json,application/json" hidden></label><button id="pf-reset">Reset all display settings</button></div>
+      <div class="row"><button id="pf-exp">Download settings</button><label class="btn">Load settings<input type="file" id="pf-imp" accept=".json,application/json" hidden></label><button id="pf-reset">Reset appearance</button></div>
       <p id="pf-msg" class="note" aria-live="polite"></p></div>`;
   }
   function bindPanel(rerender, themeKey) {
@@ -193,7 +230,7 @@ export function createPrefs({ key, site, extraKeys = [], navVersion = 1 }) {
       try {
         const d = JSON.parse(await f.text());
         if (d.kind !== 'display-settings' || !d.prefs) throw new Error('not a settings file');
-        P = { ...structuredClone(DEFAULTS), ...d.prefs, keys: { ...DEFAULTS.keys, ...(d.prefs.keys || {}) }, nav: { ...DEFAULTS.nav, ...(d.prefs.nav || {}) } };
+        P=normalize(d.prefs);
         save(); if (d.theme) localStorage.setItem(themeKey, d.theme);
         location.reload();
       } catch (err) { msg(`Couldn't load that file (${err.message}).`); }

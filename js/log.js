@@ -1,3 +1,4 @@
+import { observeRace } from './reconcile.js';
 import { persist } from './persistence.js';
 // The answer log: every answer you give, kept in this browser only, for the Insights page.
 // Reviews, drills, games, placement and reader questions all add to it. The same file is used by Xiaoli and
@@ -13,13 +14,18 @@ import { persist } from './persistence.js';
 export const MAX = 8000;
 let KEY = 'answer-log', entries = null, timer = null, dirty = false, wiped = false;
 const dropped = new Set();
+let remember=()=>{};
 const clip = (s, n = 60) => s == null ? undefined : String(s).slice(0, n);
 const valid = e => Array.isArray(e) && typeof e[0] === 'number' && typeof e[1] === 'string' && typeof e[2] === 'string';
 
 const keyOf = e => e[0] + '|' + e[1] + '|' + e[2];
 const stored = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(x?.e) ? x.e.filter(valid) : []; } catch { return []; } };
 /** Choose the storage key (once, before the first answer). */
-export function init(key) { KEY = key; entries = null; dirty = wiped = false; dropped.clear(); }
+export function init(key) {
+  KEY=key;
+  remember=observeRace(key,()=>{ if (entries && KEY===key) { dirty=true; flush(); } });
+  entries = null; dirty = wiped = false; dropped.clear();
+}
 function load() { return entries ??= stored(); }
 const trim = () => { if (entries.length > MAX) entries.splice(0, entries.length - Math.floor(MAX * 0.9)); };
 /**
@@ -28,12 +34,16 @@ const trim = () => { if (entries.length > MAX) entries.splice(0, entries.length 
  */
 export function flush() {
   clearTimeout(timer); timer = null; if (!entries || !dirty) return true;
+  let before;
+  try { before=localStorage.getItem(KEY); } catch {}
   if (!wiped) {
     const have = new Set(entries.map(keyOf)), more = stored().filter(e => !have.has(keyOf(e)) && !dropped.has(keyOf(e)));
     if (more.length) { entries.push(...more); entries.sort((a, b) => a[0] - b[0]); trim(); }
   }
   return persist('answer history', () => {
-    localStorage.setItem(KEY, JSON.stringify({ v: 1, e: entries }));
+    const serialized=JSON.stringify({ v: 1, e: entries });
+    localStorage.setItem(KEY,serialized);
+    remember(before,serialized);
     dirty = wiped = false; dropped.clear();
   }, flush);
 }

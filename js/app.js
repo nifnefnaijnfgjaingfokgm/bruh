@@ -1,3 +1,4 @@
+import { reportPanel, bindReports, erasePanel, bindErase } from './privacy.js';
 import { bindOffline, offlineControls } from './offline.js';
 import { simulationHTML, mountSimulation } from './simulation.js';
 import { keepReport, rankingNote, counterpart } from './answer-key.js';
@@ -14,11 +15,13 @@ import { newAttempt, commitAnswer, independent, expired, restoreAttempt, outcome
 import { esc, inline, render } from './md.js';
 import * as Log from './log.js';
 Log.init('hydride-seek-log');
-import { S, save, reset, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
+import { S, save, replaceAll, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
 import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow, normalizePlace } from './mech.js';
+import { defineTerms } from './terms.js';
+import { intro, mountIntro } from './electron-lesson.js';
 import { explainCheck } from './why.js';
 import * as Path from './path.js'; import * as Mix from './mix.js';
 import { topicsOf, topicsLabel, topicPicker, pickedTopics, bindTopics } from './topics.js';
@@ -56,10 +59,12 @@ const THEMES = [['auto', 'Match my device', '◐', ['#f6f1e4', '#10171a', '#2f6f
   ['periodic', 'Periodic table', '⚛️', ['#fdf8f0', '#222222', '#c2410c', '#1971c2']], ['contrast', 'High contrast', '◑', ['#ffffff', '#000000', '#0038b8', '#9a3412']]];
 const DARK = new Set(['fumehood', 'chalkboard', 'blueprint']);
 function applyTheme(t) {
+  if (!THEMES.some(([key])=>key===t)) t='auto';
   try { localStorage.setItem(TKEY, t); } catch {}
   const r = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'fumehood' : 'notebook') : t;
   document.documentElement.dataset.theme = r;
   document.documentElement.classList.toggle('dark', DARK.has(r));
+  if (prefs.P.accent) prefs.apply();
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
 }
 const curTheme = () => { try { return localStorage.getItem(TKEY) || 'auto'; } catch { return 'auto'; } };
@@ -285,7 +290,7 @@ pages.learn = () => {
   return `<h1>Learn</h1>
     <nav class="lookup" aria-label="Quick lookup"><a href="#/mol">Molecules</a><a href="#/reagents">Reagents</a>
       <a href="#/ref">Quick reference</a><a href="#/glossary">Glossary</a><a href="#/build">Build a molecule</a></nav>${mods}
-    <h2>Reference tools</h2><p><a href="organic-chemistry-study-pack.zip" download>Download the study guide and flashcards</a> · 16 December 2026</p>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
+    <h2>Reference tools</h2><p><a href="organic-chemistry-study-pack.zip" download>Download the study guide and flashcards</a> · 18 December 2026</p>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
       ['#/ref', 'Quick reference', 'The rules and trends on one page.'], ['#/glossary', 'Glossary', 'What the words mean.'], ['#/build', 'Build a molecule', 'Start with a parent chain and add groups.']])}`;
 };
 pages.exams = () => `<h1>Exams</h1>${tiles([['#/mock', 'Mock exams', 'Full-length, timed, in two forms.'], ['#/plan', 'Study plan', S.plan?.date ? 'Your day-by-day plan up to the exam.' : 'Enter your exam date and get a day-by-day plan.'],
@@ -359,6 +364,8 @@ pages.ch = async ([n]) => {
     <h1>${esc(c.title)}</h1><div class="lesson-sheet">
     <p><b>Goal</b> · ${rich(c.objective)}</p>
     <div class="row"><button class="pri" data-chquiz="${c.number}">Quiz me on this topic</button>
+      ${[6,7].includes(c.number) ? '<a class="btn" href="#/mech/intro">Learn curved arrows</a><a class="btn" href="#/energy">Read an energy diagram</a>' : ''}
+      ${c.number === 7 ? '<a class="btn" href="#/mech/intro/compare">Compare SN2 and E2</a>' : ''}
       ${c.number === 4 ? '<a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
       ${c.number === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Try backward planning</a>' : ''}</div>${pre}
     ${PATHS.paths.filter(p => p.ch === c.number || p.also?.includes(c.number)).map(p => `<div class="card row pathlink"><span><b>${p.ch === c.number ? 'Work through this topic' : esc(p.title)}</b><br><span class="muted">Draw the arrows, compare similar reactions, then check yourself.</span></span><a class="btn pri" href="#/path/${p.ch}">${Object.keys(S.path?.[p.ch]?.first || {}).length ? 'Continue' : 'Start'}</a></div>`).join('')}
@@ -1138,7 +1145,10 @@ pages.mol.after = async ([q]) => {
 // ---- stats ----
 pages.stats = () => {
   const s = stats(), max = Math.max(1, ...Object.values(s.per)), fmax = Math.max(1, ...s.forecast);
-  const bars = (vals, top, labels) => `<div class="bars">${vals.map((v, i) => `<div title="${labels[i]}: ${v}"><i style="height:${(100 * v / top).toFixed(0)}%"></i></div>`).join('')}</div>`;
+  const bars = (vals, top, labels, title) => `<div class="bars" role="img" aria-label="${title} from ${labels[0]} through ${labels.at(-1)}. Daily numbers follow.">${vals.map((v, i) => `<div title="${labels[i]}: ${v}"><i style="height:${(100 * v / top).toFixed(0)}%"></i></div>`).join('')}</div>
+    <details class="daily-counts"><summary>${title} by date · ${vals.reduce((a,b)=>a+b,0)} total</summary>
+    <table><caption>${title} · local calendar dates</caption><thead><tr><th scope="col">Date</th><th scope="col">Count</th></tr></thead>
+    <tbody>${vals.map((v,i)=>`<tr><th scope="row">${labels[i]}</th><td>${v}</td></tr>`).join('')}</tbody></table></details>`;
   const topics = guide.chapters.map(c => {
     const deck = cards.filter(x => x.ch === c.number), k = deck.filter(x => isLearned(S.cards[x.id])).length;
     return `<tr><td><a href="#/ch/${c.number}">${c.number}. ${esc(c.title)}</a></td><td style="width:40%"><div class="bar"><i style="width:${deck.length ? (100 * k / deck.length).toFixed(0) : 0}%"></i></div></td><td class="tag">${k}/${deck.length}</td></tr>`;
@@ -1151,14 +1161,14 @@ pages.stats = () => {
     <div class="grid stats">
       <div class="card"><b>${s.total}</b><small>cards started</small></div>
       <div class="card"><b>${s.mature}</b><small>mature (interval 3 weeks or more)</small></div>
-      <div class="card"><b>${s.retention == null ? '–' : Math.round(100 * s.retention) + '%'}</b><small>recalled in reviews, last 30 days (target ${Math.round(100 * S.retention)}%)</small></div>
+      <div class="card"><b>${s.retention == null ? '–' : Math.round(100 * s.retention) + '%'}</b><small>${s.recalled} of ${s.reviews30} repeat reviews rated Hard or higher, ${s.days[0]} through ${s.days.at(-1)} (target ${Math.round(100 * S.retention)}%)</small></div>
       <div class="card"><b>${s.streak}</b><small>day streak</small></div>
-      <div class="card"><b>${nmTries ? Math.round(100 * nmRight / nmTries) + '%' : '–'}</b><small>naming drill, first-try correct (${nmTries} structures)</small></div>
+      <div class="card"><b>${nmTries ? Math.round(100 * nmRight / nmTries) + '%' : '–'}</b><small>naming drill · ${nmRight} of ${nmTries} first attempts correct, all saved practice</small></div>
     </div>
-    <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
-    <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
+    <h2>Card ratings over 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days,'Ratings')}
+    <h2>Cards due over 14 days</h2>${bars(s.forecast, fmax, s.dueDays,'Cards due')}
     <p class="note">The first bar includes overdue cards.</p>
-    <h2>Cards learned by topic</h2><table>${topics}</table></details>`;
+    <h2>Cards learned by topic</h2><table><caption>Learned cards out of all cards · ${s.days.at(-1)}</caption>${topics}</table></details>`;
 };
 
 // ---- reference pages from the guide's own Markdown ----
@@ -1230,16 +1240,15 @@ pages.about = () => `<h1>About Isomentor</h1>
     <li><b>Motion and color.</b> Animations follow your device’s reduced-motion setting (or the choice under Customize). A color-blind-safe palette for arrows and answers, with dashed wrong arrows, is under Chemistry display.</li>
     <li><b>Feedback.</b> Right-or-wrong messages are announced to screen readers.</li></ul>
   <p>Known gaps: turning the 3D model and repositioning a drawn atom use a pointer. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
-  <p>If something looks wrong, use a <b>Flag a mistake</b> link. Flags stay in this browser until you send them: copy them, or open a GitHub issue with them filled in (you see it before anything is sent, and need a GitHub account).</p>
-  <div id="flags">${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span>${f.given != null ? `<br><span class="muted ins-small">You answered ${esc(f.given) || '(nothing)'}; expected ${esc(f.want) || '(not recorded)'}.</span>` : ''} <a href="${esc(issueLink([f]))}" target="_blank" rel="noopener">Report on GitHub</a></li>`).join('')}</ol>
-    <div class="row"><button id="copyflags">Copy flags</button>${S.flags.length > 1 ? `<a class="btn" href="${esc(issueLink(S.flags))}" target="_blank" rel="noopener">Report all on GitHub</a>` : ''}<button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
+  ${reportPanel(S.flags)}
   ${offlineControls}
   <ul><li><b>Works with the download</b> · lessons, mock exams, spectrum puzzles and the local structure toolkit, including drawing checks and diagrams for products, isomers and synthesis routes.</li>
   <li><b>Needs a connection</b> · parsing a typed name in the naming drill, new molecule searches and new 3D models. Opening a molecule lookup sends its name or structure to the lookup services. Grading a drawing stays on this device.</li></ul>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Moving to another device: export here, then import there.</p>
   <div class="row"><button id="export">Export progress</button><button id="pickBackup">Import progress</button><input type="file" id="import" accept="application/json" hidden>
-    <button id="undoImport" hidden>Undo last import</button><button id="wipe">Reset all progress</button></div>
+    <button id="undoImport" hidden>Undo last import</button></div>
+  ${erasePanel}
   <p id="datamsg" aria-live="polite" class="note"></p>
   <section id="previewImport" class="card" aria-label="Compare progress" tabindex="-1" hidden></section>
   <h2>How scheduling works</h2>
@@ -1269,19 +1278,45 @@ pages.about.after = ([part]) => {
     save(); buildCards(); $('#bulkmsg').textContent = `Added ${n} card${n === 1 ? '' : 's'}.`;
   };
   const oc = $('#ownclear'); if (oc) oc.onclick = e => { if (e.target.dataset.sure) { S.own = []; save(); buildCards(); show(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to delete them'; } };
-  const copy = $('#copyflags');
-  if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(flagText).join('\n')).then(() => copy.textContent = 'Copied');
+  bindReports(app,S.flags);
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = exportProgress;
   $('#pickBackup').onclick = () => $('#import').click();
   bindBackup({ active: () => !!volatileExam, message: $('#datamsg'), panel: $('#previewImport'),
     input: $('#import'), undo: $('#undoImport') });
   bindOffline(app);
-  $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); forgetExam(); Log.clear(); Notebook.clear(); clearImportSnapshot(); buildCards(); updateDue(); show(); }
-    else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
-  };
+  bindErase(app,exportProgress,erasePersonal);
 };
+
+const ERASE_EVENT='hydride-seek-erased';
+function erasePersonal(categories) {
+  const clear=k=>localStorage.removeItem(k);
+  const study=categories.has('study'), style=categories.has('appearance'), notes=categories.has('notebook');
+  if (study) {
+    const retain=(!style && S.display) ? {display:S.display} : {};
+    if (!replaceAll(retain)) throw Error('Storage unavailable');
+    forgetExam();clear(EXAM_KEY);
+    Log.init('hydride-seek-log');clear('hydride-seek-log');
+  } else if (style) {
+    delete S.display;
+    if (!save()) throw Error('Storage unavailable');
+  }
+  if (notes) clear(Notebook.KEY);
+  if (notes || study) clearImportSnapshot();
+  if (categories.has('lookups')) clear('hydride-seek-mol');
+  if (style) for (const key of [TKEY,'hydride-seek-prefs','hs-wspeed','hs-wbig']) clear(key);
+  // Invalidate in-memory caches in other open windows, including delayed log writes.
+  localStorage.setItem(ERASE_EVENT,JSON.stringify([...categories]));
+  clear(ERASE_EVENT);
+  location.reload();
+}
+addEventListener('storage',e=>{
+  if (e.key!==ERASE_EVENT || !e.newValue) return;
+  const categories=JSON.parse(e.newValue);
+  if (categories.includes('study')) Log.init('hydride-seek-log');
+  if (categories.length===1 && categories[0]==='appearance') return;
+  location.reload();
+});
 
 // ---- drawing drill ----
 // A named target is assessed locally by connectivity, like a prediction without an E/Z field.
@@ -1679,7 +1714,7 @@ const mechDone = id => !!S.mech?.[id];
 // After Check: how many are right, why each numbered arrow is wrong, and a nudge toward the next one.
 function arrowFeedback(r, m, i) {
   const x = explainCheck(r, m, i, NOTES.mech[m.id]);
-  return `<p class="${x.bad.length ? 'no' : 'muted'}"><b>${esc(x.title)}</b></p>${x.bad.length ? `<ol class="whyarrows">${x.bad.map(w => `<li>${esc(w)}</li>`).join('')}</ol>` : ''}${x.next ? `<p>${esc(x.next)}</p>` : ''}${x.bad.length ? '<p class="muted ins-small">Tap a numbered arrow to remove it.</p>' : ''}`;
+  return `<p class="${x.bad.length ? 'no' : 'muted'}"><b>${esc(x.title)}</b></p>${x.bad.length ? `<ol class="whyarrows">${x.bad.map((w,index) => `<li data-number="${x.numbers[index]}">${esc(w)}</li>`).join('')}</ol>` : ''}${x.next ? `<p>${esc(x.next)}</p>` : ''}${x.bad.length ? '<p class="muted ins-small">Tap a numbered arrow to remove it.</p>' : ''}`;
 }
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
@@ -1688,7 +1723,7 @@ const mechTabs = (m, mode) => `<nav class="mtabs" aria-label="Mode"><a class="bt
 
 // ---- Watch mode: the answer's arrows drawn one at a time, each with a caption ----
 // A step plays as: the starting picture, then each arrow in turn, then what the step made (its explanation).
-let mw = null; // { m, i, a, playing, speed, big, anyway }
+let mw = null; // { m, i, a, playing, speed, big, stepPause }
 const watchPhases = st => st.arrows.length ? st.arrows.length + 2 : 1;
 const arrowSay = (st, k) => st.say?.[k] || describeArrow(st, st.arrows[k]);
 function watchCaption(m, i, a) {
@@ -1700,9 +1735,7 @@ function watchCaption(m, i, a) {
   return `<b>What this step made.</b> ${esc(st.after)}`;
 }
 function watchHTML(m) {
-  if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', stepPause: true, anyway: false };
-  if (!mechTried(m) && !mw.anyway) return `<div class="card">${hySays('New to this mechanism? Watch a worked example, or draw the arrows and check your reasoning.', 'peek', 64)}
-    <div class="row"><a class="btn pri" href="#/mech/${m.id}">Try it</a><button id="wanyway">Show me an example</button></div></div>`;
+  if (mw?.m !== m) mw = { m, i: 0, a: 0, playing: false, speed: Number(localStorage.getItem('hs-wspeed')) || 1, big: localStorage.getItem('hs-wbig') === '1', stepPause: true };
   const speeds = [0.5, 0.75, 1, 1.5, 2];
   return `<div class="steps" id="wsteps"></div>
     <div class="card mechcard"><label class="watch-jump">Jump to step
@@ -1728,15 +1761,27 @@ function watchHTML(m) {
         ${m.steps.map((s,k) => `<p><button class="link" data-step="${k}">Step ${k+1}</button> ${esc(s.arrows.length ? s.note : m.summary)}</p>
           ${s.arrows.length ? `<ol>${s.arrows.map((_,j) => `<li><button data-step="${k}" data-arrow="${j+1}">${esc(arrowSay(s,j))}</button></li>`).join('')}</ol><p class="muted">${esc(s.after)}</p>` : ''}`).join('')}
       </div></details>
-      <div class="row">${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}<a class="btn" href="#/mech/${m.id}">Try it yourself</a>${flagButton('Mechanism ' + m.id + ' (watch)')}</div></div>`;
+      <div class="row">${['sn1','sn2','hbr'].includes(m.id) ? `<a class="btn" href="#/energy/${m.id}">Inspect the energy diagram</a>` : ''}
+      ${m.id==='sn2'?'<a class="btn" href="#/mech/intro/try">Finish a guided example</a>':m.id==='e2'?'<a class="btn" href="#/mech/intro/compare">Compare conditions</a>':''}
+      ${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}<a class="btn" href="#/mech/${m.id}">Try it yourself</a>${flagButton('Mechanism ' + m.id + ' (watch)')}</div></div>`;
 }
+// The inventory includes spectator ions even where the next diagram omits them.
+const changes = {
+  sn2:[['O–C','C–Br','O becomes neutral and Br becomes Br⁻. Total charge stays −1. There is no intermediate.']],
+  sn1:[['None','C–Br','C becomes positive and Br becomes negative. Total charge stays zero.'],
+    ['C–O','None','C becomes neutral and the water oxygen becomes positive. Br⁻ remains.'],
+    ['O–H on the second water','O–H on the oxonium ion','The alcohol is neutral. H₃O⁺ and Br⁻ balance.']],
+  hbr:[['C–H','H–Br and the π part of C=C','The middle C becomes positive and Br becomes negative. Total charge stays zero.'],
+    ['C–Br','None','Carbon and bromine both become neutral.']],
+  e2:[['O–H and the π part of C=C','C–H and C–Br','Ethoxide becomes neutral ethanol. Bromine leaves as Br⁻. Total charge stays −1.']]
+};
 let wTimer = null;
 function watchAfter(m) {
   clearTimeout(wTimer);
-  const any = $('#wanyway'); if (any) { any.onclick = () => { mw.anyway = true; show(); }; return; }
   const total = m.steps.length;
   let replaying = false;
-  const paint = (animate, group = false) => {
+  const paint = (animate, group = false, resultOf = null) => {
+    mw.resultOf = resultOf;
     const st = m.steps[mw.i], n = st.arrows.length;
     const shown = !n ? 0 : Math.min(mw.a, n);
     createMech($('#mech'), st, { interactive: false, shown, animate: group ? 'all' : animate && mw.a >= 1 && mw.a <= n, label: `Mechanism step ${mw.i + 1}: ${n ? shown + ' of ' + n + ' arrows shown' : 'result'}` });
@@ -1744,11 +1789,15 @@ function watchAfter(m) {
     $('#wcap').innerHTML = group ? '<b>Arrows together</b> · ' + esc(st.after) : watchCaption(m, mw.i, mw.a);
     const change = $('#wchange');
     change.innerHTML = n > 1 && m.id !== 'sn2' ? '<p>These arrows describe one step. The separate captions explain electron flow within that step.</p>' : '';
-    if (m.id === 'sn2') change.innerHTML += `<p><b>${n && !shown ? 'Before' : n ? 'One concerted change' : 'After'}</b> · ${n && !shown
-      ? 'Hydroxide brings an electron pair to the carbon bonded to bromine.'
-      : 'O–C forms as C–Br breaks. Oxygen becomes neutral and Br becomes Br⁻. Total charge stays −1. There is no intermediate.'}</p>`;
+    const inventory=changes[m.id]?.[mw.resultOf ?? (n ? mw.i : mw.i-1)];
+    if (inventory) {
+      const [formed,broken,charges]=inventory;
+      change.innerHTML=`<b>${mw.resultOf!=null || !n ? 'After' : shown ? 'One concerted change' : 'Before'} · Step ${(mw.resultOf ?? (n ? mw.i : mw.i-1))+1}</b>
+        <p><strong>Formed</strong> · ${formed} &nbsp; <strong>Broken</strong> · ${broken}</p><p>${charges}</p>`;
+      if (mw.resultOf!=null) $('#wcap').innerHTML='<b>After this step.</b> '+esc(m.steps[mw.resultOf].after);
+    }
     $('#wgroup').hidden = !n;
-    $('#wstart').disabled = !mw.a && !!n;
+    $('#wstart').disabled = !mw.a && !!n && mw.resultOf==null;
     $('#wresult').disabled = !n;
     $('#wgroup').textContent = n > 1 ? 'Show arrows together' : 'Show arrow';
     $('#wsteps').innerHTML = m.steps.map((_, k) => `<span class="${k < mw.i ? 'done' : k === mw.i ? 'on' : ''}"></span>`).join('');
@@ -1824,8 +1873,8 @@ function watchAfter(m) {
   $('#wplay').onclick = play;
   $('#wstop').onchange = e => { mw.stepPause = e.target.checked; if (!mw.playing) paint(false); };
   $('#wgroup').onclick = () => { stop(); mw.a = m.steps[mw.i].arrows.length; paint(true, true); };
-  $('#wstart').onclick = () => { stop(); if (!m.steps[mw.i].arrows.length && mw.i) mw.i--; mw.a = 0; paint(false); };
-  $('#wresult').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } else mw.a = watchPhases(m.steps[mw.i]) - 1; paint(false); };
+  $('#wstart').onclick = () => { stop(); if (mw.resultOf!=null) mw.i=mw.resultOf; else if (!m.steps[mw.i].arrows.length && mw.i) mw.i--; mw.a = 0; paint(false); };
+  $('#wresult').onclick = () => { stop(); const prev=mw.i; if (mw.i < total - 1) { mw.i++; mw.a = 0; } else mw.a = watchPhases(m.steps[mw.i]) - 1; paint(false,false,prev); };
   $('#wnext').onclick = () => { stop(); forward(); paint(false); };
   $('#wprev').onclick = () => { stop(); back(); paint(false); };
   $('#wnexts').onclick = () => { stop(); if (mw.i < total - 1) { mw.i++; mw.a = 0; } paint(false); };
@@ -1850,6 +1899,7 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('hashchange', () => { clearTimeout(wTimer); if (mw) mw.playing = false; });
 
 pages.mech = ([id, mode]) => {
+  if (id === 'intro') return intro(mode);
   if (!MECHS) return `<h1>⤵ Arrow pushing</h1><p class="muted">Loading mechanisms…</p>`;
   if (id && mode === 'watch') {
     const m = MECHS.find(x => x.id === id); if (!m) return notFound();
@@ -1859,6 +1909,8 @@ pages.mech = ([id, mode]) => {
     const kinds = [...new Set(MECHS.map(m => m.kind))];
     const done = MECHS.filter(m => mechDone(m.id)).length;
     return `<h1>⤵ Arrow pushing</h1>
+      <div class="card"><h2>First time drawing arrows?</h2><p>Follow two electron pairs through a proton transfer, then finish a different example.</p>
+      <div class="row"><a class="btn pri" href="#/mech/intro">Show me one</a><a class="btn" href="#/mech/intro/try">Let me try</a><a class="btn" href="#/mech/intro/compare">Compare SN2 and E2</a></div></div>
       ${hySays('Electrons flow from where they are (a lone pair or a bond) to where they are wanted (an atom or between two atoms). Tap a source and then a destination, or drag between them.', 'wow', 64)}
       <div class="card howto"><b>How it works</b><ol>
         <li>Tap a <b>lone pair</b> (a pair of dots) or the middle of a <b>bond</b>. The source gets a ring. Use Cancel to start over.</li>
@@ -1876,6 +1928,7 @@ pages.mech = ([id, mode]) => {
   return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>${mechTabs(m, 'try')}${NOTES.mech[m.id] ? `<p class="muted ins-small"><b>Conditions:</b> ${esc(NOTES.mech[m.id].conditions)}</p>` : ''}
     <div class="steps">${m.steps.map((_, k) => `<span class="${k < mcur.i ? 'done' : k === mcur.i ? 'on' : ''}"></span>`).join('')}</div>
     <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${arrowCount(st)}</span>` : ''}</p>
+      <div class="term-list" data-term-list="lone pair,nucleophile,electrophile,leaving group"><small>Look up</small></div>
       <div id="mech"></div>
       ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`
@@ -1884,6 +1937,7 @@ pages.mech = ([id, mode]) => {
     </div>`;
 };
 pages.mech.after = async ([id, mode]) => {
+  if (id === 'intro') return mountIntro(mode);
   if (!MECHS) { MECHS = await getJSON('data/mechanisms.json'); show(); return; }
   if (id && mode === 'watch') { const m = MECHS.find(x => x.id === id); if (m) watchAfter(m); return; }
   if (!id || !mcur) return;
@@ -2248,80 +2302,15 @@ let butaneModule;
 pages.butane = async () => (butaneModule = await import('./butane.js')).render();
 pages.butane.after = () => butaneModule.mount();
 
-// ---- Energy diagrams: read a reaction coordinate diagram ----
-let en = null;
-const ENQ = {
-  rds: 'Tap the transition state of the slowest (rate-determining) step.',
-  int: 'Tap every intermediate, then press Check.',
-  steps: 'How many steps does this reaction have?',
-  sign: 'Overall, is this reaction exothermic or endothermic?',
-  hammond: 'Hammond postulate: does the marked transition state look more like the starting side of its step (early) or the product side (late)?',
-  kin: 'Two products can form. Tap the kinetic product (the one that forms faster).',
-  thermo: 'Tap the thermodynamic product (the more stable one).',
+// ---- Energy diagrams ----
+let energyModule;
+pages.energy = async () => {
+  energyModule ||= await import('./energy.js');
+  return '<h1>Energy diagrams</h1><div id="energy"></div>';
 };
-function enPoints(pr) {
-  // Every stationary point once: shared ones from path 0, the rest per path.
-  const pts = [];
-  pr.paths.forEach((path, pi) => path.forEach((pt, j) => { if (pi && j < pr.shared) return; pts.push({ id: (pi ? 'b' : 'a') + j, kind: pt[0], e: pt[1], label: pt[2], j, pi }); }));
-  return pts;
-}
-function enAnswer(pr, q) {
-  const pts = enPoints(pr), main = pts.filter(p => p.pi === 0), [kind, arg] = q.split(':');
-  const tsN = main.filter(p => p.kind === 'TS');
-  if (kind === 'rds') { const t = tsN.reduce((a, b) => b.e > a.e ? b : a); return { ids: [t.id], why: `The slowest step has the highest transition state on the diagram, ${t.e} units above the start.` }; }
-  if (kind === 'int') { const ids = main.filter(p => p.kind === 'I').map(p => p.id); return { ids, why: `Intermediates sit in the valleys between transition states: ${ids.length} here. Transition states are the peaks; nothing can be isolated there.` }; }
-  if (kind === 'steps') return { choice: String(tsN.length), why: `Each step has one transition state (one peak): ${tsN.length}.` };
-  if (kind === 'sign') { const d = main.at(-1).e - main[0].e; return { choice: d < 0 ? 'Exothermic' : 'Endothermic', why: d < 0 ? 'The products end lower than the reactants, so energy is released.' : 'The products end higher than the reactants, so energy is taken in.' }; }
-  if (kind === 'hammond') { const t = tsN[Number(arg) - 1], k = main.indexOf(t), a = main[k - 1], b = main[k + 1], late = Math.abs(t.e - b.e) < Math.abs(t.e - a.e);
-    return { ts: t.id, choice: late ? 'Late (product-like)' : 'Early (reactant-like)', why: late ? 'This step goes uphill, so its transition state is close in energy, and so in structure, to what the step makes.' : 'This step goes downhill, so its transition state is close in energy, and so in structure, to what the step starts from.' }; }
-  const tails = pr.paths.map((path, pi) => ({ p: pts.find(x => x.id === (pi ? 'b' : 'a') + (path.length - 1)), ts: Math.max(...path.slice(pr.shared).filter(x => x[0] === 'TS').map(x => x[1])) }));
-  if (kind === 'kin') { const w = tails.reduce((a, b) => b.ts < a.ts ? b : a); return { ids: [w.p.id], why: 'The kinetic product is the one reached over the lower barrier after the paths split, so it forms faster.' }; }
-  if (kind === 'thermo') { const w = tails.reduce((a, b) => b.p.e < a.p.e ? b : a); return { ids: [w.p.id], why: 'The thermodynamic product is the one lower in energy. It wins when the reaction can reverse (warmer, longer).' }; }
-}
-pages.energy = () => {
-  const all = NOTES.energy || [];
-  if (!all.length) return '<h1>Energy diagrams</h1><p class="muted">Loading…</p>';
-  if (!en) en = { list: shuffle(all), i: 0, score: 0 };
-  if (en.i >= en.list.length) return `<h1>Energy diagrams</h1>${hySays(`${en.score} of ${en.list.length} diagrams read without a slip.`, 'wow', 64)}<div class="row"><button class="pri" id="enagain">Go again</button><a class="btn" href="#/ch/16">Topic 16</a></div>`;
-  const pr = en.list[en.i];
-  en.cur ||= { qi: 0, picks: new Set(), slips: 0, msg: '', answered: false };
-  const c = en.cur, q = pr.qs[c.qi], ans = q ? enAnswer(pr, q) : null, kind = q?.split(':')[0];
-  const pts = enPoints(pr), es = pts.map(p => p.e), lo = Math.min(...es), hi = Math.max(...es);
-  const W = 600, H = 290, maxLen = Math.max(...pr.paths.map(p => p.length));
-  const X = j => 50 + j * (500 / (maxLen - 1)), Y = e => 245 - (e - lo) / (hi - lo || 1) * 200;
-  const curve = (path, from) => { let d = ''; for (let j = from; j < path.length; j++) { const x = X(j), yy = Y(path[j][1]);
-    if (j === from) d += `M${x} ${yy}`; else { const px = X(j - 1), py = Y(path[j - 1][1]), h = (x - px) / 2; d += `C${px + h} ${py} ${x - h} ${yy} ${x} ${yy}`; } } return d; };
-  const done = c.answered && c.qi === pr.qs.length - 1, tapQ = ['rds', 'int', 'kin', 'thermo'].includes(kind) && !c.answered;
-  const pick = id => c.picks.has(id), right = id => c.answered && ans?.ids?.includes(id);
-  const svg = `<svg class="ensvg" viewBox="0 0 ${W} ${H}" role="group" aria-label="Energy diagram: ${esc(pr.title)}">
-    <path d="M30 20V265H${W - 20}" class="enaxis"/><text x="34" y="16" class="molab">energy</text><text x="${W - 22}" y="282" text-anchor="end" class="molab">reaction progress →</text>
-    ${pr.paths.map((path, pi) => `<path d="${curve(path, pi ? pr.shared - 1 : 0)}" class="encurve${pi ? ' b' : ''}"/>`).join('')}
-    ${pts.map(p => { const x = X(p.j), yy = Y(p.e), lab = p.kind === 'R' || p.kind === 'P' || done ? p.label : '', mark = ans?.ts === p.id;
-      return `<g class="enpt${pick(p.id) ? ' pick' : ''}${right(p.id) ? ' right' : ''}${mark ? ' mark' : ''}">${mark ? `<circle cx="${x}" cy="${yy}" r="13" class="enring"/><text x="${x}" y="${yy - 18}" text-anchor="middle" class="molab">this one</text>` : ''}
-        <circle cx="${x}" cy="${yy}" r="7"${tapQ ? ` data-pt="${p.id}" tabindex="0" role="button" aria-label="Point ${p.j + 1}${p.pi ? ' on the second path' : ''}"` : ''}/>
-        ${lab ? `<text x="${x}" y="${p.kind === 'TS' ? yy - 12 : yy + 20}" text-anchor="middle" class="molab">${esc(lab)}</text>` : ''}</g>`; }).join('')}
-  </svg>`;
-  const choices = { steps: ['1', '2', '3', '4'], sign: ['Exothermic', 'Endothermic'], hammond: ['Early (reactant-like)', 'Late (product-like)'] }[kind];
-  return `<p class="crumbs"><a href="#/ch/16">Topic 16</a> · Energy diagrams · ${en.i + 1} of ${en.list.length}</p>
-    <div class="card"><h2 style="margin-top:0">${esc(pr.title)}</h2>${svg}<p class="note">Energies are illustrative, not measured.</p>
-      <p><b>Question ${c.qi + 1} of ${pr.qs.length}.</b> ${ENQ[kind]}</p>
-      ${choices && !c.answered ? `<div class="choices">${choices.map(v => `<button data-enc="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}
-      <p id="enmsg" aria-live="polite">${c.msg}</p>
-      <div class="row">${kind === 'int' && !c.answered ? '<button class="pri" id="encheck">Check</button>' : ''}${c.answered && c.qi < pr.qs.length - 1 ? '<button class="pri" id="enq">Next question →</button>' : ''}${c.answered && c.qi === pr.qs.length - 1 ? `<button class="pri" id="ennext">Next diagram →</button>${flagButton('Energy ' + pr.id)}` : ''}</div></div>`;
-};
-pages.energy.after = () => {
-  const ag = $('#enagain'); if (ag) { ag.onclick = () => { en = null; show(); }; return; }
-  const pr = en.list[en.i], c = en.cur, q = pr.qs[c.qi];
-  const ans = q ? enAnswer(pr, q) : null, kind = q?.split(':')[0];
-  const settle = ok => { c.answered = true; if (!ok) c.slips++; c.msg = `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${ans.why}</span>`;
-    if (c.qi === pr.qs.length - 1) { Log.add({ id: 'en:' + pr.id, kind: 'energy', score: c.slips === 0 }); if (!c.slips) en.score++; }
-    show(); };
-  const tap = id => { if (kind === 'int') { c.picks.has(id) ? c.picks.delete(id) : c.picks.add(id); return show(); } c.picks = new Set([id]); settle(ans.ids.includes(id)); };
-  app.querySelectorAll('[data-pt]').forEach(el => { el.onclick = () => tap(el.dataset.pt); el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tap(el.dataset.pt); } }; });
-  const ck = $('#encheck'); if (ck) ck.onclick = () => settle([...c.picks].sort().join() === [...ans.ids].sort().join());
-  app.querySelectorAll('[data-enc]').forEach(b => b.onclick = () => settle(b.dataset.enc === ans.choice));
-  const nq = $('#enq'); if (nq) { nq.onclick = () => { c.qi++; c.answered = false; c.picks = new Set(); c.msg = ''; show(); }; nq.focus(); }
-  const nd = $('#ennext'); if (nd) { nd.onclick = () => { en.i++; en.cur = null; show(); }; nd.focus(); }
+pages.energy.after = ([id]) => {
+  if (!NOTES.energy?.length) { $('#energy').textContent='Diagrams unavailable. Check your connection and retry.'; return; }
+  energyModule.lesson($('#energy'),NOTES.energy,MECHS,id,Log.add,flagButton);
 };
 
 // ---- reactions: predict the product, and multi-step synthesis ----
@@ -2542,7 +2531,7 @@ function describeItem(itemId) {
   if (itemId.startsWith('aa:')) { topic(25); f.push(['deck:amino', 'amino acids drill', 'deck']); return { features: f }; }
   if (itemId.startsWith('spec:')) { const k = itemId.split(':')[1], sk = SPEC_SKILLS[k]; if (sk) { topic(sk[1]); f.push(['deck:spec', 'spectroscopy drills', 'deck'], ['sp:' + k, 'spectroscopy: ' + sk[0], 'specskill']); } return { features: f }; }
   if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
-  if (itemId.startsWith('en:')) { topic(16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
+  if (itemId.startsWith('en:')) { topic(({barriers:6,sn1:7,sn2:7,hbr:8,hydration:8,eas:12,brabs:6,clabs:6,ionize:7})[itemId.slice(3)] || 16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
   if (itemId.startsWith('rr:')) { const r = reagents.find(x => reagentId(x.r) === itemId.split(':')[2]); if (r) { topic(r.ch); f.push(['role:' + r.role, `reagent roles: ${r.role.toLowerCase()}`, 'reagrole']); }
     f.push(['deck:rr', 'reagent roles', 'deck']); return { features: f }; }
   if (itemId.startsWith('aro:')) { topic(17); f.push(['deck:aro', 'aromatic or not', 'deck']); const a = NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0]); if (a) f.push(['aro:' + a.answer, `${a.answer} rings`, 'aroclass']); return { features: f }; }
@@ -2592,7 +2581,7 @@ function itemHref(itemId) {
   if (itemId.startsWith('aa:')) return '#/amino';
   if (itemId.startsWith('spec:')) return '#/spec/' + (SPEC_SKILLS[itemId.split(':')[1]]?.[2] || '');
   if (itemId.startsWith('mo:')) return '#/mo';
-  if (itemId.startsWith('en:')) return '#/energy';
+  if (itemId.startsWith('en:')) return '#/energy/'+encodeURIComponent(itemId.slice(3));
   const c = cardOf(itemId); if (!c) return null;
   return c.deck === 'pair' ? '#/path/' + c.ch : c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
     : c.deck === 'reagent' ? '#/reagents' : c.ch ? '#/ch/' + c.ch : null;
@@ -2705,25 +2694,12 @@ document.addEventListener('click', e => {
   w.innerHTML = `<input type="text" placeholder="What looks wrong? (optional)" style="width:16rem"> <button class="link">Save flag</button>`;
   const inp = w.querySelector('input'); inp.focus();
   const done = () => {
-    // Your last answer, if it was in the last 15 minutes: it often shows what the item got wrong.
-    const last = Log.all().at(-1), recent = last && Date.now() - last[0] < 15 * 6e4;
-    S.flags.push({ where: b.dataset.flag.slice(0, 160), note: inp.value.trim().slice(0, 300), at: new Date().toLocaleDateString('en-CA'), page: location.hash.slice(0, 120),
-      ...(recent && (last[5] != null || last[6] != null) ? { given: String(last[5] ?? '').slice(0, 200), want: String(last[6] ?? '').slice(0, 200) } : {}) });
+    S.flags.push({where:b.dataset.flag.slice(0,160),note:inp.value.trim().slice(0,300),at:new Date().toLocaleDateString('en-CA')});
     save(); w.innerHTML = '<span class="muted">Flagged, thanks. Send it in from <a href="#/about/checks">About</a>.</span>';
   };
   w.querySelector('button').onclick = done;
   inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); done(); } };
 });
-const flagText = f => `${f.where}${f.note ? ': ' + f.note : ''} (${f.at}${f.page ? ', ' + f.page : ''})${f.given != null ? `\n  answered: ${f.given}\n  expected: ${f.want}` : ''}`;
-// A prefilled GitHub issue. Nothing is sent until the learner presses Submit there.
-const REPO = 'https://github.com/nifnefnaijnfgjaingfokgm/bruh';
-function issueLink(list) {
-  const title = list.length === 1 ? `Content: ${list[0].where}`.slice(0, 120) : `Content: ${list.length} flagged items`;
-  let body = 'Flagged in Isomentor:\n\n' + list.map(f => '- ' + flagText(f)).join('\n');
-  if (body.length > 6000) body = body.slice(0, 6000) + '\n…(more in the copied list)';
-  return `${REPO}/issues/new?title=${encodeURIComponent(title)}&labels=content&body=${encodeURIComponent(body)}`;
-}
-
 // ---- router ----
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
@@ -2798,7 +2774,7 @@ async function renderPage(name, args, turn) {
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
   const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', butane: 'Rotate butane', chairs: 'Flip a chair', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
+    mech: args[0] === 'intro' ? 'First steps with curved arrows' : args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', butane: 'Rotate butane', chairs: 'Flip a chair', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   const active = activityInfo(name,args, {
     reaction: name === 'rxn' && args[0] ? rxq?.list[rxq.i] : null,
     spectra: SPEC, nmrId: app.querySelector('[data-nmr-id]')?.dataset.nmrId,
@@ -2817,6 +2793,7 @@ async function renderPage(name, args, turn) {
     S.lastVisit = { h: active.href, t: active.title, at: Date.now() }; save();
   }
   if (page.after) await page.after(args);
+  if (name==='ch' || name==='mech') for (const section of app.querySelectorAll('.lesson-sheet,.electron-lesson,.mechcard:has([data-term-list])')) defineTerms(section);
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; if (!location.hash.startsWith('#/play/isomers')) iso = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 loadData().then(() => { starting = false; return show(); }).catch(() => { starting = false; pageFailure(); });

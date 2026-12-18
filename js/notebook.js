@@ -1,16 +1,33 @@
+import { same, chooseLocal, mergeList, resolve, observeRace } from './reconcile.js';
 import { persist } from './persistence.js';
 // Synthesis notebook, loaded on first use by app.js. Entries stay in this browser (localStorage key
 // hydride-seek-notebook) and travel in the progress file. Each entry: a target, its disconnections, the route
 // (reagent, product, mechanism family and mechanism for each step), and a strategy note. It links to the matching
 // mechanisms and reagents, exports as Markdown or a printable page, and can become a review card.
 export const KEY = 'hydride-seek-notebook';
-let draft = null;
-const read = () => { if (draft) return [...draft]; try { const x = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(x?.entries) ? x.entries.filter(ok) : []; } catch { return []; } };
+let draft = null, baseRaw;
 const ok = e => e && typeof e.id === 'string' && typeof e.target === 'string';
+function entries(raw) {
+  try { const x=JSON.parse(raw); return Array.isArray(x?.entries) ? x.entries.filter(ok) : []; }
+  catch { return []; }
+}
+const read = () => {
+  if (draft) return [...draft];
+  try { baseRaw=localStorage.getItem(KEY); } catch { baseRaw=null; }
+  return entries(baseRaw);
+};
+const remember=observeRace(KEY,before=>{ baseRaw=before; write(entries(previous)); });
+let previous;
 const write = list => persist('notebook', () => {
-  draft = list;
-  localStorage.setItem(KEY, JSON.stringify({ v: 1, entries: list }));
-  draft = null;
+  draft=list;
+  const raw=localStorage.getItem(KEY);
+  const next=baseRaw===raw ? list : mergeList(entries(baseRaw),list,entries(raw),x=>x.id,
+    (id,b,l,r)=>resolve(b,l,r,'notebook entry '+id));
+  const serialized=JSON.stringify({v:1,entries:next});
+  localStorage.setItem(KEY,serialized);
+  remember(raw,serialized);
+  baseRaw=previous=serialized;
+  draft=null;
 }, () => write(draft));
 const clip = (s, n) => String(s ?? '').slice(0, n);
 const step = s => ({ r: clip(s?.r, 200), p: clip(s?.p, 200), fam: clip(s?.fam, 12), mech: clip(s?.mech, 40), note: clip(s?.note, 300) });
@@ -24,8 +41,19 @@ export function tidy(e) {
 export const all = () => read().sort((a, b) => b.u - a.u);
 export const get = id => read().find(e => e.id === id);
 export function add(e) { const x = tidy({ ...e, id: '', t: 0, u: 0 }); const l = read(); l.push(x); write(l); return x.id; }
-export function update(id, patch) { const l = read(), i = l.findIndex(e => e.id === id); if (i < 0) return false; l[i] = tidy({ ...l[i], ...patch, id, u: Date.now() }); return write(l); }
-export function remove(id) { write(read().filter(e => e.id !== id)); }
+export function update(id, patch, expected) {
+  const l=read(), i=l.findIndex(e=>e.id===id);
+  if (expected && !same(l[i],expected) && !chooseLocal('this notebook entry')) return null;
+  if (i<0 && !expected) return false;
+  const changed=tidy({...(expected || l[i]),...patch,id,u:Date.now()});
+  if (i<0) l.push(changed); else l[i]=changed;
+  return write(l);
+}
+export function remove(id,expected) {
+  const l=read();
+  if (expected && !same(l.find(e=>e.id===id),expected) && !chooseLocal('this entry, which you are deleting')) return;
+  write(l.filter(e=>e.id!==id));
+}
 export const clear = () => persist('notebook', () => {
   draft = []; localStorage.removeItem(KEY); draft = null;
 }, clear);
@@ -130,17 +158,24 @@ export function after([id, mode], ctx) {
     return;
   }
   if (mode === 'print') { const b = $('#nbprintgo'); if (b) b.onclick = () => print(); return; }
-  const e = get(id); if (!e) return;
-  const saved = () => { $('#nbsaved').textContent = draft ? 'Only in this tab. Export or retry saving.' : 'Saved.'; };
-  const field = (sel, f) => { const el = $(sel); el.oninput = () => { update(id, { [f]: el.value }); saved(); }; };
+  let e = get(id); if (!e) return;
+  const edit=patch=>{
+    if (update(id,patch,e)===null) {
+      if (!get(id)) location.hash='#/notebook'; else ctx.show();
+      return;
+    }
+    e=get(id);
+  };
+  const saved = () => { if ($('#nbsaved')) $('#nbsaved').textContent = draft ? 'Only in this tab. Export or retry saving.' : 'Saved.'; };
+  const field = (sel, f) => { const el = $(sel); el.oninput = () => { edit({ [f]: el.value }); saved(); }; };
   field('#nbtarget', 'target'); field('#nbdisc', 'disc'); field('#nbstrat', 'strategy');
-  $('#nbsmiles').onchange = ev => { update(id, { smiles: ev.target.value.trim() }); ctx.show(); };
+  $('#nbsmiles').onchange = ev => { edit({ smiles: ev.target.value.trim() }); ctx.show(); };
   document.querySelectorAll('.nbsteps [data-f]').forEach(el => { el[el.tagName === 'SELECT' ? 'onchange' : 'oninput'] = () => {
-    const cur = get(id), steps = cur.steps.map((s, k) => k === Number(el.dataset.k) ? { ...s, [el.dataset.f]: el.value } : s);
-    update(id, { steps }); saved(); if (el.tagName === 'SELECT') ctx.show(); }; });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { update(id, { steps: get(id).steps.filter((_, k) => k !== Number(b.dataset.del)) }); ctx.show(); });
-  $('#nbadd').onclick = () => { update(id, { steps: [...get(id).steps, { r: '', p: '' }] }); ctx.show(); };
-  $('#nbmd1').onclick = () => { const cur = get(id); download(`${(cur.target || 'entry').replace(/[^\w-]+/g, '-').slice(0, 40)}.md`, toMarkdown(cur, names)); };
-  $('#nbcard').onclick = () => { const c = toCard(get(id)), made = ctx.addOwnCard(c.front, c.back); $('#nbsaved').textContent = made ? 'Added to your cards: it comes up in reviews.' : 'You already have a card for this target (or the entry is empty).'; };
-  $('#nbdel').onclick = ev => { if (ev.target.dataset.sure) { remove(id); location.hash = '#/notebook'; } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to delete'; } };
+    const cur = e, steps = cur.steps.map((s, k) => k === Number(el.dataset.k) ? { ...s, [el.dataset.f]: el.value } : s);
+    edit({ steps }); saved(); if (el.tagName === 'SELECT') ctx.show(); }; });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { edit({ steps: e.steps.filter((_, k) => k !== Number(b.dataset.del)) }); ctx.show(); });
+  $('#nbadd').onclick = () => { edit({ steps: [...e.steps, { r: '', p: '' }] }); ctx.show(); };
+  $('#nbmd1').onclick = () => { const cur = e; download(`${(cur.target || 'entry').replace(/[^\w-]+/g, '-').slice(0, 40)}.md`, toMarkdown(cur, names)); };
+  $('#nbcard').onclick = () => { const c = toCard(e), made = ctx.addOwnCard(c.front, c.back); $('#nbsaved').textContent = made ? 'Added to your cards: it comes up in reviews.' : 'You already have a card for this target (or the entry is empty).'; };
+  $('#nbdel').onclick = ev => { if (ev.target.dataset.sure) { remove(id,e); location.hash = '#/notebook'; } else { ev.target.dataset.sure = 1; ev.target.textContent = 'Tap again to delete'; } };
 }

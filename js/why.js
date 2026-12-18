@@ -41,12 +41,31 @@ export function explainArrow(m, i, arrow, notes) {
 
 /** What to say after Check. r is what createMech's check() returned. */
 export function explainCheck(r, m, i, notes) {
-  const bad = r.items.filter(x => !x.ok).map(x => explainArrow(m, i, x.arrow, notes));
-  const nudge = r.missing ? notes?.arrows?.[i]?.miss?.[r.missAt] || `${r.missing} more arrow${r.missing > 1 ? 's' : ''} to find. Hint circles a place where one starts.` : '';
+  const st = m.steps[i], answer = [st.arrows,...(st.alts || [])][r.answerIndex || 0];
+  const atom = id => {
+    const index=st.atoms.findIndex(a=>a.id===id);
+    return (st.atoms[index]?.t || 'C')+' ('+(index+1)+')';
+  };
+  const place = k => isBond(k) ? 'the '+ends(k).map(atom).join('–')+' bond' :
+    isPair(k) ? 'a lone pair on '+atom(k.slice(3)) : atom(k);
+  const missing=answer.filter(a=>!r.items.some(x=>x.ok && arrowKey(x.arrow)===arrowKey(a)));
+  const bad = r.items.flatMap(({arrow,ok},j) => {
+    if (ok) return [];
+    const [f,t]=arrow;
+    const change=missing.some(([g])=>same(g,f))?'Keep the source and change the destination.':
+      missing.some(([,u])=>same(u,t))?'Keep the destination and change the source.':
+      !missing.length?'Remove this extra arrow.':'Remove this arrow and check the remaining sources.';
+    const reason=[st.arrows,...(st.alts || [])].flat().some(a=>arrowKey(a)===arrowKey(arrow))
+      ? 'This move belongs to another accepted set. Use one consistent set of arrows.'
+      : explainArrow(m,i,arrow,notes);
+    return [`Arrow ${j+1} would direct a pair from ${place(f)} toward ${place(t)}. ${reason} ${change}`];
+  });
+  const written=!r.answerIndex && notes?.arrows?.[i]?.miss?.[r.missAt];
+  const nudge=r.missing ? written || (missing.length ? 'Add one arrow starting at '+place(missing[0][0])+'. Where does that pair go?' : '') : '';
   return {
     title: !r.items.length ? 'Draw an arrow first' : r.right ? `${r.right} of ${r.total} right so far` : 'Not yet',
-    bad,
+    bad, numbers:r.items.flatMap((item,j)=>item.ok?[]:[j+1]),
     // Nothing right yet: fixing the wrong arrows comes first, so the nudge waits.
-    next: r.right || !bad.length ? nudge : '',
+    next: !bad.length ? nudge : '',
   };
 }

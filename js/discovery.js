@@ -3,6 +3,10 @@ import { esc } from './md.js';
 
 // Question, alternate wording, concept, worked example, and next activity.
 export const decisions = [
+  ['Where do curved arrows start?', 'proton transfer source destination lone pair arrow pushing', 6,
+    'Start at an electron pair in a bond or on an atom. In proton transfer the base donates a pair as the original bond to H breaks.', '#/mech/intro','Learn curved arrows'],
+  ['Why can a higher peak have a smaller barrier?', 'local activation energy transition state kinetics reaction coordinate rate determining step', 6,
+    'Measure each rise from the minimum immediately before it. A step starting high on the plot can have a small local barrier.', '#/energy/barriers','Compare local barriers'],
   ['Why does SN2 cause inversion?', 'inversion walden inversion backside attack nucleophilic substitution sn2 sₙ2', 7,
     'In an SN2 reaction at a stereocenter, the nucleophile approaches opposite the leaving group. The other three substituents flip as the new bond forms.', '#/mech/sn2','Draw an SN2 mechanism'],
   ['What changes in a chair flip?', 'ring flip cyclohexane conformations axial equatorial conformational analysis', 4,

@@ -75,9 +75,23 @@ export async function offlineChecks(browser,base) {
     await ctx.setOffline(true);
     await p.reload(); await p.waitForSelector('#remove-offline');
     assert.equal(await marker(p),'verified');
-    await p.click('#remove-offline'); await p.click('#remove-offline'); await status('removed');
     assert.equal(await p.evaluate(()=>localStorage.getItem('hydride-seek-1')),profile);
     assert.equal(JSON.parse(profile).cards.test.reps,3);
+    await p.evaluate(()=>localStorage.setItem('hydride-seek-mol','{"private":"test"}'));
+    p.once('dialog',d=>d.accept());
+    await p.click('.erase-panel summary');
+    await Promise.all([p.waitForEvent('load'),p.click('#wipe')]);
+    await p.waitForSelector('#remove-offline');
+    for (const offline of [true,false]) {
+      await ctx.setOffline(offline);
+      await p.reload(); await p.waitForSelector('#remove-offline');
+      assert.equal(await p.evaluate(()=>localStorage.getItem('hydride-seek-mol')),null);
+      assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('hydride-seek-1')).cards),{});
+    }
+    // Removing the lesson download must also leave newly created study work alone.
+    await p.evaluate(()=>localStorage.setItem('hydride-seek-1',JSON.stringify({read:{6:true}})));
+    await p.click('#remove-offline'); await p.click('#remove-offline'); await status('removed');
+    assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('hydride-seek-1')).read),{6:true});
     assert.equal(await p.evaluate(()=>localStorage.getItem('test-preserve')),'ok');
     assert.deepEqual(await p.evaluate(()=>caches.keys()),['unrelated-site']);
     assert.deepEqual(errors,[]);

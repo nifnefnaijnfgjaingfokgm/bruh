@@ -1,3 +1,4 @@
+import { reconcile, observeRace, same } from './reconcile.js';
 import { persist } from './persistence.js';
 // Everything a learner does is kept in this browser only.
 // Scheduling is FSRS (Free Spaced Repetition Scheduler, version 5 formulas with its published
@@ -6,13 +7,45 @@ export const KEY = 'hydride-seek-1';
 const EXTRA = {};
 const blank = () => ({ cards: {}, read: {}, flags: [], newPerDay: 10, newLog: {}, retention: 0.9, maxIvl: 365, hist: [], own: [], ...structuredClone(EXTRA) });
 
-export const S = Object.assign(blank(), (() => {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
-})());
-
-export const save = () => persist('study progress', () => localStorage.setItem(KEY, JSON.stringify(S)), save);
-export function reset() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, blank()); save(); }
-export function replaceAll(obj) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, blank(), obj); migrate(); save(); }
+let savedRaw;
+try { savedRaw=localStorage.getItem(KEY); } catch { savedRaw=null; }
+function snapshot(raw) {
+  try { return Object.assign(blank(),JSON.parse(raw)||{}); } catch { return blank(); }
+}
+export const S = snapshot(savedRaw);
+let baseline;
+const remember=observeRace(KEY,before=>{
+  baseline=snapshot(before);
+  savedRaw=before;
+  save();
+});
+function replace(target,next) {
+  for (const k of Object.keys(target)) if (!Object.hasOwn(next,k)) delete target[k];
+  for (const [k,v] of Object.entries(next)) if (!same(target[k],v)) target[k]=v;
+}
+// Exporting from a stale tab should also include the other tab's saved work.
+export function currentStudy() {
+  let raw;
+  try { raw=localStorage.getItem(KEY); } catch { return S; }
+  return raw===savedRaw ? S : reconcile(baseline,S,snapshot(raw),undefined,today());
+}
+export const save = () => persist('study progress', () => {
+  const raw=localStorage.getItem(KEY);
+  const next=raw===savedRaw ? S : reconcile(baseline,S,snapshot(raw),undefined,today());
+  const serialized=JSON.stringify(next);
+  localStorage.setItem(KEY,serialized);
+  remember(raw,serialized);
+  if (next!==S) replace(S,next);
+  savedRaw=serialized;
+  baseline=JSON.parse(serialized);
+}, save);
+export function reset() { replaceAll({}); }
+export function replaceAll(obj) {
+  clearUndo();
+  try { savedRaw=localStorage.getItem(KEY); } catch {}
+  baseline=snapshot(savedRaw);
+  replace(S,Object.assign(blank(),obj)); migrate(); return save();
+}
 
 export const today = () => new Date().toLocaleDateString('en-CA');
 const DAY = 864e5, MIN = 6e4;
@@ -62,20 +95,30 @@ export function next(c, g, now = Date.now()) {
 
 let undoStack = [];
 export function grade(id, g, now = Date.now()) {
-  undoStack.push({ id, before: S.cards[id] ? { ...S.cards[id] } : null, newLog: { ...S.newLog }, hist: S.hist.length });
-  if (undoStack.length > 20) undoStack.shift();
+  const before=S.cards[id] ? {...S.cards[id]} : null;
   const wasNew = !S.cards[id] || S.cards[id].reps === 0;
   S.cards[id] = next(S.cards[id]?.reps ? S.cards[id] : null, g, now);
   if (wasNew) S.newLog = { [today()]: newToday() + 1 };
-  S.hist.push([now, g, wasNew ? 1 : 0]);
+  const row=[now,g,wasNew ? 1 : 0], after=S.cards[id];
+  S.hist.push(row);
   if (S.hist.length > 20000) S.hist.splice(0, S.hist.length - 20000);
   save();
+  if (same(S.cards[id],after)) {
+    undoStack.push({id,before,after,row,day:today()});
+    if (undoStack.length>20) undoStack.shift();
+  } else clearUndo();
   return S.cards[id];
 }
 export function undo() {
-  const u = undoStack.pop(); if (!u) return null;
+  const u=undoStack.pop(); if (!u) return null;
+  // Reconcile first. A different schedule may now own this card.
+  save();
+  if (!same(S.cards[u.id],u.after)) return null;
   if (u.before) S.cards[u.id] = u.before; else delete S.cards[u.id];
-  S.newLog = u.newLog; S.hist.length = u.hist; save();
+  const at=S.hist.findLastIndex(row=>same(row,u.row));
+  if (at>=0) S.hist.splice(at,1);
+  if (u.row[2] && S.newLog[u.day]) S.newLog[u.day]--;
+  save();
   return u.id;
 }
 export const clearUndo = () => { undoStack.length = 0; };
@@ -101,29 +144,36 @@ function migrate() {
   S.hist ||= []; S.own ||= [];
 }
 migrate();
+baseline=structuredClone(S);
 
 // ---- numbers for the stats page ----
-export function stats(now = Date.now()) {
+export function stats(now = Date.now(), state = S) {
   const dayKey = t => new Date(t).toLocaleDateString('en-CA');
-  const days = [...Array(30)].map((_, i) => dayKey(now - (29 - i) * DAY));
+  const offset = n => {
+    const date=new Date(now);
+    date.setDate(date.getDate()+n);
+    return dayKey(date);
+  };
+  const days = Array.from({length:30},(_,i)=>offset(i-29));
+  const dueDays = Array.from({length:14},(_,i)=>offset(i));
   const per = Object.fromEntries(days.map(d => [d, 0]));
   let rev = 0, ok = 0;
-  for (const [t, g, n] of S.hist) {
+  for (const [t, g, n] of state.hist) {
     const k = dayKey(t); if (k in per) per[k]++;
-    if (!n && now - t < 30 * DAY) { rev++; if (g > 1) ok++; }
+    if (!n && t<=now && k in per) { rev++; if (g > 1) ok++; }
   }
   // Reviews coming due: today (including overdue), then each of the next 13 days.
   const forecast = Array(14).fill(0);
-  for (const c of Object.values(S.cards)) {
+  for (const c of Object.values(state.cards)) {
     if (!c.reps) continue;
-    const i = c.due <= now ? 0 : Math.ceil((c.due - now) / DAY);
-    if (i < 14) forecast[i]++;
+    const i = c.due <= now ? 0 : dueDays.indexOf(dayKey(c.due));
+    if (i >= 0 && i < 14) forecast[i]++;
   }
   // Days in a row with at least one review, counting back from today (or yesterday).
-  const active = new Set(S.hist.map(h => dayKey(h[0])));
+  const active = new Set(state.hist.map(h => dayKey(h[0])));
   let streak = 0, i = active.has(dayKey(now)) ? 0 : 1;
-  while (active.has(dayKey(now - i * DAY))) { streak++; i++; }
-  const cards = Object.values(S.cards).filter(c => c.reps);
-  return { days, per, forecast, retention: rev ? ok / rev : null, reviews30: rev, streak,
+  while (active.has(offset(-i))) { streak++; i++; }
+  const cards = Object.values(state.cards).filter(c => c.reps);
+  return { days, per, forecast, dueDays, recalled:ok, retention: rev ? ok / rev : null, reviews30: rev, streak,
     total: cards.length, learning: cards.filter(c => c.step != null).length, mature: cards.filter(c => c.ivl >= 21).length };
 }

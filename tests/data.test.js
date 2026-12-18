@@ -150,7 +150,8 @@ test('data: every energy diagram has one clear answer to each of its questions',
     }
     for (const q of pr.qs) {
       const [kind, arg] = q.split(':');
-      if (kind === 'rds') { const es = ts.map(t => t[1]).sort((x, y) => y - x); ok(es.length < 2 || es[0] - es[1] >= 5, pr.id + ': the highest peak stands out'); }
+      ok(kind !== 'rds', 'peak height does not establish rate control');
+      if (kind === 'peak') { const es = ts.map(t => t[1]).sort((x, y) => y - x); ok(es.length < 2 || es[0] - es[1] >= 5, pr.id + ': the highest peak stands out'); }
       if (kind === 'hammond') { const k = main.indexOf(ts[Number(arg) - 1]); ok(k > 0, pr.id + ': transition state ' + arg + ' exists');
         ok(Math.abs(Math.abs(main[k][1] - main[k - 1][1]) - Math.abs(main[k][1] - main[k + 1][1])) >= 10, pr.id + ': early or late is clear'); }
       if (kind === 'sign') ok(main.at(-1)[1] !== main[0][1], pr.id + ': not thermoneutral');

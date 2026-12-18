@@ -417,16 +417,17 @@ AROMATIC = [
 # Energy diagrams (illustrative energies, not measured). Each path is a list of stationary points:
 # (kind, energy, label), kind R (reactants), TS, I (intermediate) or P (products). With two paths, the first
 # `shared` points are common, and the paths split after them (kinetic versus thermodynamic control).
-# Questions: rds (tap the slowest step's transition state), int (tap every intermediate), steps (how many
-# steps), sign (exothermic or endothermic), hammond:N (is transition state N early or late), kin and thermo
+# Questions: peak (compare absolute levels), rate (discuss model assumptions), int (tap every intermediate), steps (how many
+# steps), sign (relative Gibbs energy), hammond:N (is transition state N early or late), kin and thermo
 # (tap the kinetic or the thermodynamic product).
 ENERGY = [
+  ('barriers', 'Two steps, two different barriers', [[('R', 0, 'Starting material'), ('TS', 50, ''), ('I', 40, 'Intermediate'), ('TS', 65, ''), ('P', -10, 'Product')]], 0, ['peak', 'rate', 'int']),
   ('sn2', 'SN2: hydroxide + bromomethane', [[('R', 0, 'CH₃Br + HO⁻'), ('TS', 95, ''), ('P', -70, 'CH₃OH + Br⁻')]], 0, ['steps', 'sign', 'hammond:1']),
-  ('sn1', 'SN1: tert-butyl bromide in water', [[('R', 0, '(CH₃)₃CBr + H₂O'), ('TS', 100, ''), ('I', 70, 'carbocation'), ('TS', 78, ''), ('I', 25, 'oxonium ion'), ('TS', 35, ''), ('P', -15, '(CH₃)₃COH + H₃O⁺')]], 0, ['rds', 'int', 'steps', 'hammond:1']),
-  ('eas', 'Brominating benzene', [[('R', 0, 'benzene + Br₂/FeBr₃'), ('TS', 105, ''), ('I', 80, 'arenium ion'), ('TS', 88, ''), ('P', -45, 'bromobenzene + HBr')]], 0, ['rds', 'int', 'sign', 'hammond:1']),
-  ('hbr', 'HBr adds to propene', [[('R', 0, 'propene + HBr'), ('TS', 75, ''), ('I', 50, 'carbocation'), ('TS', 56, ''), ('P', -65, '2-bromopropane')]], 0, ['rds', 'int', 'steps', 'hammond:2']),
-  ('hydration', 'Acid-catalyzed hydration of an alkene', [[('R', 0, 'alkene + H₃O⁺'), ('TS', 80, ''), ('I', 55, 'carbocation'), ('TS', 62, ''), ('I', 15, 'oxonium ion'), ('TS', 25, ''), ('P', -10, 'alcohol + H₃O⁺')]], 0, ['rds', 'int', 'steps', 'sign']),
-  ('imine', 'Imine formation near neutral pH (simplified)', [[('R', 0, 'ketone + amine'), ('TS', 45, ''), ('I', 10, 'carbinolamine'), ('TS', 75, ''), ('P', 30, 'imine + water')]], 0, ['rds', 'int', 'sign', 'hammond:2']),
+  ('sn1', 'SN1: tert-butyl bromide in water', [[('R', 0, '(CH₃)₃CBr + H₂O'), ('TS', 100, ''), ('I', 70, 'carbocation'), ('TS', 78, ''), ('I', 25, 'oxonium ion'), ('TS', 35, ''), ('P', -15, '(CH₃)₃COH + H₃O⁺')]], 0, ['peak', 'int', 'steps', 'hammond:1']),
+  ('eas', 'Brominating benzene', [[('R', 0, 'benzene + Br₂/FeBr₃'), ('TS', 105, ''), ('I', 80, 'arenium ion'), ('TS', 88, ''), ('P', -45, 'bromobenzene + HBr')]], 0, ['peak', 'int', 'sign', 'hammond:1']),
+  ('hbr', 'HBr adds to propene', [[('R', 0, 'propene + HBr'), ('TS', 75, ''), ('I', 50, 'carbocation'), ('TS', 56, ''), ('P', -65, '2-bromopropane')]], 0, ['peak', 'int', 'steps', 'hammond:2']),
+  ('hydration', 'Acid-catalyzed hydration of an alkene', [[('R', 0, 'alkene + H₃O⁺'), ('TS', 80, ''), ('I', 55, 'carbocation'), ('TS', 62, ''), ('I', 15, 'oxonium ion'), ('TS', 25, ''), ('P', -10, 'alcohol + H₃O⁺')]], 0, ['peak', 'int', 'steps', 'sign']),
+  ('imine', 'Imine formation near neutral pH (simplified)', [[('R', 0, 'ketone + amine'), ('TS', 45, ''), ('I', 10, 'carbinolamine'), ('TS', 75, ''), ('P', 30, 'imine + water')]], 0, ['peak', 'int', 'sign', 'hammond:2']),
   ('brabs', 'A bromine atom takes H from propane', [[('R', 0, 'Br• + propane'), ('TS', 62, ''), ('P', 45, 'HBr + propyl radical')]], 0, ['sign', 'hammond:1']),
   ('clabs', 'A chlorine atom takes H from propane', [[('R', 0, 'Cl• + propane'), ('TS', 10, ''), ('P', -20, 'HCl + propyl radical')]], 0, ['sign', 'hammond:1']),
   ('ionize', 'Ionizing tert-butyl chloride', [[('R', 0, '(CH₃)₃CCl'), ('TS', 95, ''), ('P', 85, '(CH₃)₃C⁺ + Cl⁻')]], 0, ['sign', 'hammond:1', 'steps']),

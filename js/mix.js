@@ -16,9 +16,9 @@ export function trendStats(trends, answers) {
   for (const t of trends) out[t.id] = { n: 0, ok: 0, of: 0, last: 0, seen: {}, recent: [] };
   for (const a of answers) {
     const s = out[of.get(a.item)]; if (!s) continue;
-    s.n++; s.last = a.t; s.seen[a.item] = a.t; s.recent.push(a.ok ? 1 : 0);
+    s.n++; s.last = a.t; s.seen[a.item] = a.t; s.recent.push(a);
   }
-  for (const s of Object.values(out)) { const r = s.recent.slice(-RECENT); s.of = r.length; s.ok = r.reduce((x, y) => x + y, 0); delete s.recent; }
+  for (const s of Object.values(out)) { const r = s.recent.slice(-RECENT); s.of = r.length; s.ok = r.filter(a=>a.ok).length; s.from=r[0]?.t; delete s.recent; }
   return out;
 }
 /** How much a pattern needs practice: missed often, not tried yet, or not seen for a while. */
@@ -164,7 +164,8 @@ export function after(c, [id]) {
 /** The top of the Progress page: how each pattern is going. */
 export function progressHTML(c) {
   const stats = trendStats(c.TRENDS, c.answers()), on = topicsIn(c.TRENDS, c.S.mix?.chs, c.S.read);
+  const date=t=>new Date(t).toLocaleDateString();
   const shown = c.TRENDS.filter(t => stats[t.id].n || on.includes(t.ch)).sort((a, b) => (stats[b.id].of > 0) - (stats[a.id].of > 0) || (stats[a.id].of ? stats[a.id].ok / stats[a.id].of - stats[b.id].ok / stats[b.id].of : 0));
   return `<h2>Patterns</h2><p class="muted">Your latest ${RECENT} answers on each pattern, weakest first. Every drill counts.</p>
-    <ul class="mixstats">${shown.map(t => { const s = stats[t.id]; return `<li><a href="#/mix/${t.id}">${esc(t.q)}</a> <small class="muted">topic ${t.ch}</small><b>${s.of ? (s.of < RECENT ? `${s.ok} of ${s.of}` : `${s.ok} of your last ${s.of}`) : 'Not tried yet'}</b><div class="bar"><i style="width:${s.of ? (100 * s.ok / s.of).toFixed(0) : 0}%"></i></div></li>`; }).join('')}</ul>`;
+    <ul class="mixstats">${shown.map(t => { const s = stats[t.id]; return `<li><a href="#/mix/${t.id}">${esc(t.q)}</a> <small class="muted">Topic ${t.ch}${s.of ? ' · '+date(s.from)+(date(s.from)===date(s.last)?'':' – '+date(s.last)) : ''}</small><b>${s.of ? (s.of < RECENT ? `${s.ok} of ${s.of}` : `${s.ok} of your last ${s.of}`) : 'Not tried yet'}</b><div class="bar"><i style="width:${s.of ? (100 * s.ok / s.of).toFixed(0) : 0}%"></i></div></li>`; }).join('')}</ul>`;
 }

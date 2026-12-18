@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#2f6f5e">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<script>(function(){var d=document.documentElement,t='auto',p={};try{t=localStorage.getItem('hydride-seek-theme')||'auto';p=JSON.parse(localStorage.getItem('hydride-seek-prefs'))||{}}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'fumehood':'notebook'):t;d.dataset.theme=r;if(/^(fumehood|chalkboard|blueprint)$/.test(r))d.classList.add('dark');if(p.size&&p.size!==100)d.style.fontSize=(p.size*.17)+'px';if(p.accent)d.style.setProperty('--acc',p.accent);if(p.density)d.dataset.density=p.density;if(p.header)d.dataset.header=p.header;if(p.motion==='reduce'||(p.motion!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('still')})()</script>
+<script>(function(){var d=document.documentElement,t='auto',p={};try{t=localStorage.getItem('hydride-seek-theme')||'auto';p=JSON.parse(localStorage.getItem('hydride-seek-prefs'))||{}}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'fumehood':'notebook'):t;d.dataset.theme=r;if(/^(fumehood|chalkboard|blueprint)$/.test(r))d.classList.add('dark');if(p.size>=85&&p.size<=135&&p.size!==100)d.style.fontSize=(p.size*.17)+'px';if(/^#[a-f0-9]{6}$/i.test(p.accent))d.style.setProperty('--acc',p.accent);if(p.density)d.dataset.density=p.density;if(p.header)d.dataset.header=p.header;if(p.motion==='reduce'||(p.motion!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('still')})()</script>
 </head>
 <body>
 <button class="skip" type="button" onclick="document.getElementById('app').focus()">Skip to content</button>

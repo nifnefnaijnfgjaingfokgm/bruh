@@ -1,11 +1,11 @@
 {
  "format": 2,
- "version": "e7cdb597e11205d19833ec6ebfe06c28434438bf1de1775396274492f8e5de70",
+ "version": "950fea6799f66baa82838a2cf49df893dd5ec8f229ca7a3a5a3f520658c13ab4",
  "assets": [
   {
    "path": "./",
-   "bytes": 3530,
-   "sha256": "99032906b6bc1e52daef25081c50b92ef968238badfd0b5b457a49618f10e808"
+   "bytes": 3571,
+   "sha256": "cd2adc95b6b986284ea99fda8a024ed05d5675db64fa1d5b49599424cbac2b12"
   },
   {
    "path": "data/aliases.json",
@@ -44,8 +44,8 @@
   },
   {
    "path": "data/notes.json",
-   "bytes": 50848,
-   "sha256": "e0b03f7d601c1e8ae470b68e9f73baefdad3de147c31d8ca3c03d7330531ad57"
+   "bytes": 51063,
+   "sha256": "d54126dd84dbfd65582c8a22fe437b3218664dce27fbc5f5695952fc5eee5fc6"
   },
   {
    "path": "data/paths.json",
@@ -169,8 +169,8 @@
   },
   {
    "path": "guide/chapters/16-conjugation-and-pericyclic-reactions.md",
-   "bytes": 4321,
-   "sha256": "a63c7f0deee0f2fb42b8e8f0902fe97a76e23f3fe2c711bcc285cdbf9e3c76c5"
+   "bytes": 4804,
+   "sha256": "3efb71d0cf488ff3456bcb500284395fea2df4b08db92de62e42e9f2380085f0"
   },
   {
    "path": "guide/chapters/17-aromaticity.md",
@@ -229,8 +229,8 @@
   },
   {
    "path": "guide/flashcards.tsv",
-   "bytes": 24829,
-   "sha256": "71edea6af0d1bf186008350e8f530c1a9b181328430fd847cba58fb0c6952cd1"
+   "bytes": 24915,
+   "sha256": "0c0e8c9af02810a004189198887bf4abd93e9f51de2ff6125299ee28414e1ccb"
   },
   {
    "path": "guide/glossary.md",
@@ -254,8 +254,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 3530,
-   "sha256": "99032906b6bc1e52daef25081c50b92ef968238badfd0b5b457a49618f10e808"
+   "bytes": 3571,
+   "sha256": "cd2adc95b6b986284ea99fda8a024ed05d5675db64fa1d5b49599424cbac2b12"
   },
   {
    "path": "js/answer-key.js",
@@ -264,8 +264,8 @@
   },
   {
    "path": "js/app.js",
-   "bytes": 232546,
-   "sha256": "34d3891a57e99d4e79f323ffdf36348df70d950f9dba780e75cea22a6c3d9c08"
+   "bytes": 226702,
+   "sha256": "48ac680a92ca0b3503a4c90ae93ec10c477001bbdb13bc8e67e54e1fb0122fca"
   },
   {
    "path": "js/arrow-input.js",
@@ -279,8 +279,8 @@
   },
   {
    "path": "js/backup.js",
-   "bytes": 9725,
-   "sha256": "8b25ed955397360a9fbc8b33be35e7df5743c0ee0928760da265c66f12ce06b5"
+   "bytes": 9749,
+   "sha256": "e33c82399d337b1d0098c45313973e997616ac08be43c66e2411f6bcc4c8b0a5"
   },
   {
    "path": "js/bio.js",
@@ -319,13 +319,23 @@
   },
   {
    "path": "js/discovery.js",
-   "bytes": 10849,
-   "sha256": "91122b538257f46a9560c20e5af67311f4d2d2fd936f20f9cbe8bad6c2ee9065"
+   "bytes": 11451,
+   "sha256": "51ca13dca79ea5b656b46baa6e8dab330346b9245d06f95bc1c1643539719a81"
   },
   {
    "path": "js/drawing-check.js",
    "bytes": 3807,
    "sha256": "807b45f25b121b5c149218921f39c91e41f364aa0268a0f3836fc2e7150cd86b"
+  },
+  {
+   "path": "js/electron-lesson.js",
+   "bytes": 7845,
+   "sha256": "8ce19c30cd11e1a8bb4d472c84374799109012f2551d03cf92649451dc697498"
+  },
+  {
+   "path": "js/energy.js",
+   "bytes": 12429,
+   "sha256": "75e18c69cee337f027b035417cc35e1b4420afb719cc70aa826e95cac0950728"
   },
   {
    "path": "js/groups.js",
@@ -349,8 +359,8 @@
   },
   {
    "path": "js/log.js",
-   "bytes": 4616,
-   "sha256": "6d847dd476bc66a3ae0ef6f47bb5401106d4dd417302cdcbf5472b3a4d57ee7e"
+   "bytes": 4905,
+   "sha256": "8db6de3c75b03de5f39a3c8863941b75a72b9a3292ce90a09c698bfe3a303feb"
   },
   {
    "path": "js/md.js",
@@ -364,13 +374,13 @@
   },
   {
    "path": "js/mech.js",
-   "bytes": 15327,
-   "sha256": "3b90a9c879b62683b16a256fe31d6353816e87ccb74f0b11185611cff96585ce"
+   "bytes": 15342,
+   "sha256": "81ebf6499902f6a190a42ccf0099b666bac9e58b8db4ee0684492ed11fdb499a"
   },
   {
    "path": "js/mix.js",
-   "bytes": 12453,
-   "sha256": "a19f23b8e94d671d8ddd5549bc62c1aa594f6a507d1f44ce629c554faba729cb"
+   "bytes": 12592,
+   "sha256": "35f64384b320a7398e6ec9727050c78d6a37bd35c4ff6fd968475ea7c768688f"
   },
   {
    "path": "js/mol.js",
@@ -379,8 +389,8 @@
   },
   {
    "path": "js/notebook.js",
-   "bytes": 12912,
-   "sha256": "b90b0394beecf8eaca0bf85d054327bba504173cdab77f5d497ea7eb21ca8ca2"
+   "bytes": 13910,
+   "sha256": "d63bd2afa01fa30df51c4fdd3f2f66b02c05dc14997ea8322933d504e83e14c1"
   },
   {
    "path": "js/offline.js",
@@ -404,13 +414,23 @@
   },
   {
    "path": "js/prefs.js",
-   "bytes": 15548,
-   "sha256": "8428601e6f7e7a17426d037d04e63a70ebe3a7b4b4bd5ab2d228abbf7b351bdf"
+   "bytes": 17405,
+   "sha256": "d3624bfb7b1bec2e2bcba55576109524cf16c1b870cd68b58f482d83b72fc183"
+  },
+  {
+   "path": "js/privacy.js",
+   "bytes": 5927,
+   "sha256": "40ece28638639e87897a0c9c7070a4544d4ca2d872e5b39988e9504fea7762ed"
   },
   {
    "path": "js/product.js",
    "bytes": 1395,
    "sha256": "088dfaa34caeffad3d69b36a2d118a046f85026c6e17d1a1e901e4e899722f82"
+  },
+  {
+   "path": "js/reconcile.js",
+   "bytes": 3679,
+   "sha256": "8c29ab0ce14931012da96dee4518bf9f7ce15b4546c992b7da0decca36f10845"
   },
   {
    "path": "js/schedule.js",
@@ -449,8 +469,8 @@
   },
   {
    "path": "js/store.js",
-   "bytes": 6773,
-   "sha256": "9b47983572169d6b9d3c4f7330751acee7499b751dc677e848a9d3afe52b21cc"
+   "bytes": 8352,
+   "sha256": "0e7a41287f1c1ad04a555000ea3bc9c98a9711ac640d7b5032f16b6091958efd"
   },
   {
    "path": "js/structure.js",
@@ -463,14 +483,19 @@
    "sha256": "59e42b750633bb3eb0a18ea5c2e6235a2d7f42918aa7757daa5c4ec5845963e1"
   },
   {
+   "path": "js/terms.js",
+   "bytes": 4614,
+   "sha256": "a5a6a1e6e986ac9686bb80032ee7ff8a87b34e027d2dafb1cb09b0f15ba9e253"
+  },
+  {
    "path": "js/topics.js",
    "bytes": 2508,
    "sha256": "cbe3762664ecd0d2f9319971a2038b663200741748ad277cda16cd5529a637bf"
   },
   {
    "path": "js/why.js",
-   "bytes": 3800,
-   "sha256": "94664e303fafbb29dd5b46747136f209f1ee1e0591c4e9ee4419752d267d3509"
+   "bytes": 4967,
+   "sha256": "f26e7dd51e2eb5fd5a49f6bb621fde4162ab378d39266aa59144ebfa2bb5cc87"
   },
   {
    "path": "manifest.webmanifest",
@@ -479,8 +504,8 @@
   },
   {
    "path": "style.css",
-   "bytes": 56000,
-   "sha256": "e2ea2b7d6196bc95d38b8bdb84290c9ba07244e4fd36035512cc078fbb3d1a98"
+   "bytes": 59763,
+   "sha256": "d56810de403f96875091f2fd847a01aae3d6fca7a0675d175eeb02184f5bf213"
   },
   {
    "path": "sw.js",

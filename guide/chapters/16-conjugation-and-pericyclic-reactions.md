@@ -37,7 +37,9 @@ Review first if needed [Ch. 2](../chapters/02-molecular-representations.md) · [
 ## Reading energy diagrams
 
 - Peaks are transition states; valleys between peaks are intermediates. Each step has one transition state.
-- The rate-determining step is the one with the highest transition state on the diagram.
+- Read the vertical axis first. On a Gibbs energy plot, the local forward barrier is the transition state's level minus the minimum immediately before it.
+- For levels 0 → 50 → 40 → 65 → −10 kJ/mol, the first barrier is 50 − 0 = 50 kJ/mol. The second is 65 − 40 = 25 kJ/mol. The second peak is higher, but the first local rise is larger.
+- To decide which step most affects the overall rate, specify the kinetic model. Reversibility, concentrations and the populations of intermediates matter. The horizontal axis tracks reaction progress, not elapsed time.
 - Hammond postulate: a transition state resembles the species closer to it in energy. In an uphill step it looks like the product of that step (late); in a downhill step it looks like the starting material (early).
 - Practice with [energy diagrams](#/energy).
 

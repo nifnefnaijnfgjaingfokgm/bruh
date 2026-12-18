@@ -19,9 +19,31 @@ a{color:#22614f}h1{font-size:1.7rem;line-height:1.3}h2{font-size:1.25rem;margin:
 li{margin:.35rem 0}table{border-collapse:collapse;width:100%}th{text-align:left}th,td{border-top:1px solid #d9d0bc;padding:.3rem .6rem .3rem 0;vertical-align:top}
 summary{cursor:pointer;color:#22614f}.nav{display:flex;justify-content:space-between;gap:1rem}
 @media(prefers-color-scheme:dark){body{background:#101b1e;color:#dfe9e6}.box{background:#17262a;border-color:#2d4046}a,summary{color:#7fdcbf}.cta{color:#fff}.muted{color:#a3b3b1}th,td{border-color:#2d4046}}
+@media print{
+  body{max-width:none;color:#000;background:#fff;padding:0;font-size:11pt}
+  .box{background:none;border:0;margin:.5rem 0;padding:0}
+  .nav,.cta,body>p:first-child{display:none}
+  h1,h2,h3,summary{break-after:avoid}
+  li,tr{break-inside:avoid}
+  details::details-content{display:block;content-visibility:visible}
+  details summary{display:none}
+  a{color:inherit}
+}
 """
 # Counts the visit like the app does: the section only (/bruh/p/topic/), never which page in it.
-COUNT = """// Anonymous visit counts (GoatCounter: no cookies). Sends the section only, never which page in it; off on localhost.
+COUNT = """// Expose solutions on paper and restore the reader's choices afterwards.
+let openedForPrint = [];
+addEventListener('beforeprint', () => {
+  for (const e of document.querySelectorAll('details:not([open])')) {
+    openedForPrint.push(e);
+    e.open = true;
+  }
+});
+addEventListener('afterprint', () => {
+  for (const e of openedForPrint) e.open = false;
+  openedForPrint = [];
+});
+// Anonymous visit counts (GoatCounter: no cookies). Sends the section only, never which page in it; off on localhost.
 (function () {
   if (/^(localhost|127\\.|\\[::1\\]$)/.test(location.hostname)) return;
   var section = location.pathname.replace(/[^/]*$/, '');
@@ -59,6 +81,7 @@ def page(path, title, desc, body):
 # ---- the parts of js/md.js the guide uses, with links to these pages instead of the app's routes ----
 def make_render(chapters, up):
     def route(h):
+        if h.startswith('#/'): return up + '../' + h
         m = re.search(r'chapters/(\d+)-[\w-]+\.md', h)
         if m: return f'{up}topic/{chapters[int(m[1])]["slug"]}.html'
         for name in ('quick-reference', 'glossary'):
