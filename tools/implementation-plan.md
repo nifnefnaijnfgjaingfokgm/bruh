@@ -2,9 +2,21 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**74 implemented · 6 partial · 33 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**86 implemented · 5 partial · 22 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 19 December 2026 · Branch 06
+
+- **Guided lessons.** Open Practice → Guided lessons, or use the links from Topics 1, 3, 5 and 19. Work through a complete solution, compare a change and answer an independent problem. A second, different structure unlocks seven local calendar days later. Today lists due lessons. Progress separates opened examples from immediate and delayed first answers, including dates. A retry keeps the original score.
+- **Stereochemistry.** Rotate a wedge and dash drawing, check priority order, locate the lowest group, trace 1 → 2 → 3, then choose R or S. The optional trace appears on worked examples and after submission. Reduced motion shows the finished path. Compare the two Fischer projections to test for a meso compound. Formal charge, acid–base and carbonyl exercises also give feedback on individual decisions.
+- **Mixed practice.** Topics 2, 4, 5, 6 and 15 each have 12 new questions with explanations. There are now 376 questions in 42 patterns. Read topics determine the default set. Explicit selections take precedence. Topic 7 is a labeled sample when neither is available. A topic without a pattern offers its own quiz. A set with answers stays available when read topics change.
+- **NMR.** Open Spectra → How many signals? → When can the count change? Compare acetone with 2-butanol. The ungraded exercise accepts the count appropriate to each stated model. The introductory counter identifies overlap, exchange and potentially nonequivalent hydrogens. These diagrams and shifts are teaching approximations.
+- **Synthesis.** From Topic 11, plan the cis alkene backward and work out a second route to a trans alkene. In any of the 43 studio routes, open Inspect bond changes to compare two numbered structures. Each of the 97 transformations has a text description. Forward and backward choices and the selected step persist across direction changes. Numbers are assigned for tracking, with one consistent choice among symmetric alternatives. The drawings omit counterions and do not establish isotope provenance.
+- **Notebook.** An unlisted proposal stays ungraded even if you open the key. Select a transformation, explain the uncertainty and compare the constraint with a reference route. Save the proposal to retain the explanation. In the notebook, choose a row and record a failed idea, a correction and the reason. A correction card hides the repair until reveal and links back to the notebook. The card captures a snapshot of the note at creation.
+- **Paper.** Practice → Practice on paper has four questions on page one, solutions on page two and a return address for use once the branch is published. Chromium print checks used Letter and A4 at actual size with 12 mm margins and browser headers and footers off.
+- **Scope of verification.** Tests cover the first attempts, a simulated return, backups, rotation, topic changes and rendering both drawings for each route step. Structural checks cannot establish reaction feasibility or measure learning. Instructors should review the authored distractors and maps. Physical-device testing, screen readers and observation of real seven-day returns remain open.
+
 
 ### 18 December 2026 · Branch 05
 
@@ -67,10 +79,17 @@ Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date w
 1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
 2. Test simultaneous offline edits under memory pressure on physical devices. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
-4. Pilot D04 with the new spatial tasks. Add delayed examples and compare independent performance. Observe first-time students using the arrow lesson, then test unaided transfer to the first SN2 card. Add the staged stereochemistry questions for D07.
+4. Pilot the four guided lessons and seven-day problems with students. Compare results on first attempts and ask which prompts revealed an answer too soon. Start A07, C07 and C09 with a spectral evidence task that rules out a competing structure.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
 
 ## Reference material
+
+- [OpenStax on R/S sequence rules](https://openstax.org/books/organic-chemistry/pages/5-5-sequence-rules-for-specifying-configuration)
+- [OpenStax on acid and base strength](https://openstax.org/books/organic-chemistry/pages/2-8-acid-and-base-strength)
+- [OpenStax on nucleophilic addition](https://openstax.org/books/organic-chemistry/pages/19-4-nucleophilic-addition-reactions-of-aldehydes-and-ketones)
+- [OpenStax on alkyne reduction](https://openstax.org/books/organic-chemistry/pages/9-5-reduction-of-alkynes)
+- [OpenStax on proton equivalence](https://openstax.org/books/organic-chemistry/pages/13-7-1h-nmr-spectroscopy-and-proton-equivalence)
+- [OpenStax on spin–spin splitting](https://openstax.org/books/organic-chemistry/pages/13-6-spin-spin-splitting-in-1h-nmr-spectra)
 
 - [IUPAC definition of a rate-controlling step](https://goldbook.iupac.org/terms/view/R05139)
 - [OpenStax on energy profiles and intermediates](https://openstax.org/books/organic-chemistry/pages/6-10-describing-a-reaction-intermediates)
@@ -174,7 +193,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **C05 · P1 · Preserve focus during assignment** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L181)
   - Move focus to the answer group with a concise signal summary. After a correct answer focus the next unassigned peak.
   - Verify — Complete ethanol from start to finish without a pointer or having to tab through global navigation again.
-- [ ] **C06 · P1 · Teach what an NMR signal count assumes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L442)
+- [x] **C06 · P1 · Teach what an NMR signal count assumes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L442)
   - Distinguish predicted environments, unresolved overlap and the introductory approximation. Explain stereochemical uncertainty alongside the result.
   - Verify — A simple symmetric molecule and 2-butanol receive different caveats. Advanced answers can explain a justified alternate count.
 - [ ] **C07 · P2 · Ask for evidence before accepting a structure** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L419)
@@ -195,26 +214,25 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **D02 · P1 · Update the downloadable study pack** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/organic-chemistry-study-pack.zip)
   - Regenerate the pack from the current guide and publish the revision and creation date. Compare decompressed content in CI.
   - Verify — All 27 chapter files and the 116 current TSV lines agree with the selected source revision.
-- [ ] **D03 · P1 · Connect the synthesis lesson to the studio** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
+- [x] **D03 · P1 · Connect the synthesis lesson to the studio** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
   - Link a short existing route such as s_cishex, offer Backward first and follow it with an independent variant using earlier prerequisites.
   - Verify — A student can go from Topic 11 to a suitable backward route, save a note and return without browsing Practice.
-  - **Partial.** Topic 11 links to backward planning and notes. Complete the independent follow-up route and return path.
-- [ ] **D04 · P1 · Expand the most useful learning sequence** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/path.js#L7)
+- [x] **D04 · P1 · Expand the most useful learning sequence** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/path.js#L7)
   - Build shorter versions for acid–base reasoning, stereochemistry and carbonyl addition. Reuse the same return engine.
   - Verify — Each pilot includes a worked example, a one-variable comparison, an independent variant and a delayed new example.
-- [ ] **D05 · P1 · Show mixed-practice coverage honestly** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L76)
+- [x] **D05 · P1 · Show mixed-practice coverage honestly** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L76)
   - Show availability when a topic is marked read. Route unsupported topics to a targeted set, then build patterns for 2, 4, 5, 6 and 15.
   - Verify — A student who marks only Topic 5 as read sees appropriate practice or an explicit alternative instead of a silent topic mismatch.
 - [x] **D06 · P1 · Teach spatial ideas with spatial tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Add a butane rotation task and a two-chair mapping with numbered atoms. Prompt for a prediction before revealing the comparison.
   - Verify — A new viewing axis and a substituted chair test transfer. The student explains what changed and what stayed fixed.
-- [ ] **D07 · P1 · Make stereochemical reasoning observable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
+- [x] **D07 · P1 · Make stereochemical reasoning observable** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Ask for priorities, viewing direction and handedness separately. Include identical rotations and a meso counterexample.
   - Verify — A correct final letter with an incorrect priority order triggers targeted feedback. Rotating a structure preserves the answer.
 - [x] **D08 · P1 · Introduce the arrow tool before full mechanisms** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
   - Provide a guided source and destination tutorial with proton transfer, bond cleavage, charge accounting and one invalid move.
   - Verify — A novice can explain why each arrow begins at electrons and complete the first Topic 7 card unaided.
-- [ ] **D09 · P2 · Add first-principles worked solutions** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
+- [x] **D09 · P2 · Add first-principles worked solutions** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Use one fully annotated example, one partially completed example and one independent prompt. Fade help when learners succeed.
   - Verify — On the formal-charge exercise the learner can count lone pairs and bonds and locate the source of a wrong total.
 - [x] **D10 · P2 · Make prerequisites useful at the moment of need** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/md.js#L1)
@@ -357,13 +375,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **I05 · P2 · Show how the name was chosen** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/build.js#L24)
   - Highlight parent, competing direction and first differing locant. Add Predict the name before revealing it.
   - Verify — A student explains the parent and numbering for a new branched example and can switch between marked and unmarked views.
-- [ ] **I06 · P1 · Keep synthesis intermediates aligned** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/synth.js#L130)
+- [x] **I06 · P1 · Keep synthesis intermediates aligned** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/synth.js#L130)
   - Use a persistent route strip, number conserved atoms and highlight the bond changed at the selected step. Collapse steps on phones.
   - Verify — Select any intermediate and switch direction. The same bond and atoms remain highlighted and previous work survives.
-- [ ] **I07 · P2 · Support defensible alternative routes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/synth.js#L277)
+- [x] **I07 · P2 · Support defensible alternative routes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/synth.js#L277)
   - Let learners save an unlisted proposal, mark the unclear transformation and compare constraints or changed bonds with an accepted route.
   - Verify — An unknown route never earns a false failure or automatic success. A saved proposal reopens with its reasoning.
-- [ ] **I08 · P2 · Turn the notebook into a revision tool** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/notebook.js#L6)
+- [x] **I08 · P2 · Turn the notebook into a revision tool** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/notebook.js#L6)
   - Save a failed branch, the corrected step and a short reason. Generate a review prompt from that exact contrast.
   - Verify — A saved mistake becomes a card hiding the repair and linking back to the source step.
 
@@ -381,10 +399,10 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **J04 · P1 · Offer useful feedback before statistical thresholds** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/insights.js#L20)
   - Give a descriptive recent-mistakes view with sample sizes and immediate repairs. Retain the higher threshold for pattern claims.
   - Verify — After five eligible answers the student can revisit a miss without seeing an unsupported diagnosis.
-- [ ] **J05 · P1 · Define progress by demonstrated skill** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L787)
+- [x] **J05 · P1 · Define progress by demonstrated skill** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L787)
   - Display exposure, independent accuracy and delayed recall separately with examples and dates. Label a card streak as such.
   - Verify — Reading alone cannot fill a proficiency measure. A delayed unseen example can improve evidence of transfer.
-- [ ] **J06 · P2 · Measure retention with unfamiliar items** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L29)
+- [x] **J06 · P2 · Measure retention with unfamiliar items** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L29)
   - Tag near and far variants. Reserve a structurally different example for a later session and keep it out of early hints.
   - Verify — Compare unaided scores on immediate variants and held-out 7-day variants with separate denominators.
 - [ ] **J07 · P2 · Reward understanding in games** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1046)
@@ -460,7 +478,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **M04 · P2 · Help students find the right lesson from search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L5)
   - Describe distinctive mechanism feedback, worked examples and free scope accurately. Add stable example anchors and a direct Try this lesson action.
   - Verify — Each topic has a distinct title, objective, useful excerpt and functioning link to the matching exercise. Verify actual indexing separately.
-- [ ] **M05 · P2 · Create practice sheets students can use on paper** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_static.py#L122)
+- [x] **M05 · P2 · Create practice sheets students can use on paper** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_static.py#L122)
   - Print high-contrast structures, generous drawing space and a separate answer section, including revision and short return URL.
   - Verify — A four-question worksheet prints on US Letter and A4 with no clipped structures or answers on the question page.
 - [ ] **M06 · P2 · Keep the codebase easy to validate** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L110)

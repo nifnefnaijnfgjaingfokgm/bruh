@@ -265,7 +265,52 @@ function nmrAfter(site) {
 }
 
 /* ---------- signal count ---------- */
+
+const countLink='<a href="#/spec/count/compare">When can the count change?</a>';
+function countNote(c,signals) {
+  return `<aside class="count-note">
+    <p><b>What the count means</b> · These are predicted environments. Different environments can overlap at similar shifts. A multiplet can have several lines from a single environment. Exchange can broaden an OH or NH signal.</p>
+    ${signals.some(e=>e.merged>1)?'<p><b>Overlapping ring signals.</b> One letter here marks multiple aromatic environments with similar estimated shifts. The total counts those environments separately.</p>':''}
+    ${c.note?`<p><b>Check the CH₂ hydrogens.</b> ${esc(c.note)}</p>`:''}
+    <p>${countLink}</p></aside>`;
+}
+function compareCounts() {
+  const row=(smi,name,why)=>{
+    const c=SP.signalCount(SP.readMol(RD,smi));
+    return `<section class="card"><h2>${name}</h2>${structureSVG(smi,{alt:name})}
+      <p><b>${c.H} proton ${c.H===1?'environment':'environments'}</b> by connectivity</p><p>${why}</p></section>`;
+  };
+  return `<p class="crumbs"><a href="#/spec/count">Count signals</a> · <a href="#/ch/15">Topic 15</a></p>
+    <h1>When can the count change?</h1>
+    <p>Compare proton environments in an achiral solvent. Count the OH proton in 2-butanol and assume the OH peak can be seen.</p>
+    <div class="sp-two">${row('CC(C)=O','Acetone','The carbonyl has two identical methyl groups. Symmetry relates them and rapid methyl rotation averages the three H in each group. All six H share a shift.')}
+    ${row('CCC(C)O','2-Butanol','The two methyl groups have different neighbors. Add one CH, the OH and a CH₂. The simple model groups both CH₂ hydrogens together. Look at the stereocenter next door.')}</div>
+    <form class="card" id="count-explain"><h2>Defend your count for 2-butanol</h2>
+    <p>How many ¹H environments or resolved signal groups would you report? Choose a model or explain a possible observation. This comparison is ungraded.</p>
+    <label>Count <select required name="total"><option value="">Choose…</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label>Reason <select required name="why"><option value="">Choose…</option><option value="simple">Group H by connectivity</option>
+    <option value="distinct">Treat the two CH₂ protons separately</option>
+    <option value="overlap">Two distinct CH₂ shifts overlap</option>
+    <option value="split">Count each line in a multiplet</option></select></label>
+    <button class="pri">Check explanation</button><div role="status" id="count-result"></div></form>`;
+}
+function explainCount(form) {
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const {total,why}=Object.fromEntries(new FormData(form));
+    const match={simple:'5',distinct:'6',overlap:'5'}[why]===total;
+    const reason={
+      simple:'The introductory model counts two CH₃ groups, one CH₂ group, a CH and the OH. That gives four carbon-bound groups plus OH.',
+      distinct:'Replace one CH₂ hydrogen with D, then try the other. The products are diastereomers because the adjacent stereocenter stays fixed. These diastereotopic H can give two different shifts.',
+      overlap:'If those two CH₂ shifts cannot be resolved, you might see one fewer group than the number of environments.',
+      split:'Spin–spin coupling can split one signal into a multiplet. Count environments, not individual lines.'
+    }[why];
+    form.querySelector('#count-result').innerHTML=`<p><b>${match?'That explanation fits.':'Recheck what you counted.'}</b> ${reason}</p>`;
+  };
+}
+
 function countPage(site, mode) {
+  if (mode === 'compare') return compareCounts();
   if (mode === 'draw') return `<p class="crumbs"><a href="#/spec">Spectra</a> · <a href="#/spec/count">How many signals?</a> · your own structure</p>
     <h1>Count the signals in any structure</h1><p class="muted">Draw a structure; the page shows each set of equivalent atoms in one color.</p>
     <div id="sk"></div><div class="row" style="margin-top:.5rem"><button class="pri" id="cdo">Count</button></div><div id="cout" aria-live="polite"></div>`;
@@ -277,20 +322,23 @@ function countPage(site, mode) {
   const { m, c, h, cc } = st, answered = h != null && cc != null;
   const btns = (key, val, right) => Array.from({ length: 10 }, (_, k) => k + 1).map(v => `<button data-${key}="${v}"${val != null ? ' disabled' : ''} class="${val != null && v === right ? 'right' : val === v ? 'wrong' : ''}">${v}</button>`).join('');
   let pic = structureSVG(m.smiles, { alt: `Structure of ${m.name}` });
+  const sig=answered ? SP.protonNMR(g(m)) : [];
   if (answered) {
-    const sig = SP.protonNMR(g(m)), colors = {}, notes = {};
+    const colors = {}, notes = {};
     sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; }));
     pic = structureSVG(m.smiles, { notes, colors, alt: `Structure of ${m.name}, H environments lettered` });
   }
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · How many signals? ${st.score[1] ? `· ${st.score[0]} / ${st.score[1]}` : ''}</p>
     <h1>${esc(m.name)}</h1>${pic}
-    <p><b>¹H NMR signals?</b></p><div class="sp-chips">${btns('ch', h, c.H)}</div>
-    <p><b>¹³C NMR signals?</b></p><div class="sp-chips">${btns('cc', cc, c.C)}</div>
-    ${answered ? `<p class="${h === c.H && cc === c.C ? 'ok' : 'no'}">${h === c.H ? '✓' : '✗'} ${c.H} ¹H signal${c.H > 1 ? 's' : ''} (lettered by environment). ${cc === c.C ? '✓' : '✗'} ${c.C} ¹³C signal${c.C > 1 ? 's' : ''}: one per set of equivalent carbons.</p>
-      ${c.note ? `<p class="muted">${esc(c.note)}</p>` : ''}<p class="ins-small muted">Atoms are equivalent when a symmetry of the structure (a mirror plane, a rotation, or free rotation of a group) swaps them.</p>
-      <div class="row"><button class="pri" id="cnext">Next →</button><a class="btn" href="#/spec/count/draw">Draw your own</a>${site.flagButton('Spectra count ' + m.id)}</div>` : `<p class="ins-small"><a href="#/spec/count/draw">Or draw your own structure to count</a></p>`}`;
+    <p>Use the introductory model. Group the H on each saturated CH₂. For a terminal alkene, distinguish the two H if the opposite carbon carries two different groups. Include OH and NH where present. Ignore splitting and overlap.</p>
+    <p><b>Predicted ¹H environments?</b></p><div class="sp-chips">${btns('ch', h, c.H)}</div>
+    <p><b>Predicted ¹³C environments?</b></p><div class="sp-chips">${btns('cc', cc, c.C)}</div>
+    ${answered ? `<p class="${h === c.H && cc === c.C ? 'ok' : 'no'}">${h === c.H ? '✓' : '✗'} ${c.H} ¹H environment${c.H !== 1 ? 's' : ''} (lettered by environment). ${cc === c.C ? '✓' : '✗'} ${c.C} ¹³C environment${c.C !== 1 ? 's' : ''}: one per set of equivalent carbons.</p>
+      ${countNote(c,sig)}
+      <div class="row"><button class="pri" id="cnext">Next →</button><a class="btn" href="#/spec/count/draw">Draw your own</a>${site.flagButton('Spectra count ' + m.id)}</div>` : `<p class="ins-small"><a href="#/spec/count/draw">Or draw your own structure to count</a> · ${countLink}</p>`}`;
 }
 function countAfter(site, mode) {
+  if (mode === 'compare') return explainCount(site.app.querySelector('#count-explain'));
   const app = site.app;
   if (mode === 'draw') {
     const sk = site.createSketcher(app.querySelector('#sk'));
@@ -303,7 +351,7 @@ function countAfter(site, mode) {
       const c = SP.signalCount(gr), sig = SP.protonNMR(gr), carb = SP.carbonNMR(gr), colors = {}, notes = {};
       sig.forEach((s, k) => s.atoms.forEach(a => { colors[a] = k; notes[a] = notes[a] ? notes[a] + '/' + s.label : s.label; }));
       out.innerHTML = `${structureSVG(smi, { notes, colors, alt: 'Your structure, H environments lettered' })}
-        <p><b>${c.H}</b> ¹H signal${c.H > 1 ? 's' : ''} and <b>${c.C}</b> ¹³C signal${c.C > 1 ? 's' : ''}. ${sub(gr.formula.text)}.</p>${c.note ? `<p class="muted">${esc(c.note)}</p>` : ''}
+        <p><b>${c.H}</b> ¹H environment${c.H !== 1 ? 's' : ''} and <b>${c.C}</b> ¹³C environment${c.C !== 1 ? 's' : ''}. ${sub(gr.formula.text)}.</p>${countNote(c,sig)}
         <details><summary>Show the teaching ¹H and ¹³C spectra</summary>${nmrSVG(sig, { showMult: true, id: 'nmrv' })}
         <p class="ins-small">¹³C (approximate): ${carb.map(x => `${x.shift}`).join(', ')} ppm</p>${LABEL}</details>`;
     };

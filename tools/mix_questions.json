@@ -1,0 +1,582 @@
+[
+  {
+    "ch": 2,
+    "id": "skeleton",
+    "q": "What is hidden in the drawing?",
+    "rule": "Count each unlabeled line end and corner as carbon. Supply enough hydrogens to give each neutral carbon four bond lines. A written atom replaces the implied carbon.",
+    "questions": {
+      "corner": {
+        "prompt": "A zigzag has three straight segments, two corners and no labels. How many carbons?",
+        "options": [
+          "4",
+          "3",
+          "5"
+        ],
+        "why": "Both ends and both corners are carbons."
+      },
+      "triangle": {
+        "prompt": "An unlabeled triangle has only single bonds. How many H atoms are on each carbon?",
+        "options": [
+          "2",
+          "1",
+          "3"
+        ],
+        "why": "Each carbon has two ring bonds and therefore two C–H bonds."
+      },
+      "tip": {
+        "prompt": "A single bond ends at an O labeled OH. What atom is at that endpoint?",
+        "options": [
+          "Oxygen",
+          "Carbon",
+          "Hydrogen"
+        ],
+        "why": "An explicit atom label replaces the implied carbon."
+      },
+      "alkene": {
+        "prompt": "A terminal carbon has only a double bond to another carbon. How many H atoms does it have?",
+        "options": [
+          "2",
+          "1",
+          "3"
+        ],
+        "why": "The double bond accounts for two of four bond lines."
+      },
+      "junction": {
+        "prompt": "A neutral carbon has three single bonds to other carbons. How many hydrogens fill its valence?",
+        "options": [
+          "1",
+          "0",
+          "2"
+        ],
+        "why": "Three bond lines leave one for H."
+      },
+      "branch": {
+        "prompt": "A carbon is bonded to four other carbons by single bonds. What is its hydrogen count?",
+        "options": [
+          "0",
+          "1",
+          "4"
+        ],
+        "why": "All four valences are used by carbon neighbors."
+      },
+      "square": {
+        "prompt": "How many carbons are in a skeletal square with a single unlabeled line extending from one corner?",
+        "options": [
+          "5",
+          "4",
+          "6"
+        ],
+        "why": "Four ring corners and the new endpoint each count once."
+      },
+      "alkyne": {
+        "prompt": "A carbon has a triple bond to carbon and one single bond to methyl. How many hydrogens are on that first carbon?",
+        "options": [
+          "0",
+          "1",
+          "2"
+        ],
+        "why": "Three bond lines plus one use all four."
+      },
+      "ketone": {
+        "prompt": "In CH₃C(=O)CH₃, how many hydrogens are on the middle carbon?",
+        "options": [
+          "0",
+          "1",
+          "2"
+        ],
+        "why": "The two C–C bonds and C=O bond account for all four lines."
+      },
+      "pentagon": {
+        "prompt": "A five-membered ring has one corner labeled O. How many carbon atoms are in that ring?",
+        "options": [
+          "4",
+          "5",
+          "6"
+        ],
+        "why": "Only the four unlabeled corners stand for carbon."
+      },
+      "vinyl": {
+        "prompt": "In CH₂=CH–Cl, how many hydrogens are on the carbon attached to chlorine?",
+        "options": [
+          "1",
+          "2",
+          "0"
+        ],
+        "why": "The double bond and the bond to chlorine leave one valence for H."
+      },
+      "terminal": {
+        "prompt": "A skeletal line ends at an unlabeled carbon joined by just one single bond. What group is there?",
+        "options": [
+          "CH₃",
+          "CH₂",
+          "CH"
+        ],
+        "why": "One bond to the skeleton leaves three bonds to H."
+      }
+    }
+  },
+  {
+    "ch": 4,
+    "id": "conformation",
+    "q": "Which spatial relationship changes?",
+    "rule": "Rotation changes a dihedral angle. A chair flip exchanges axial and equatorial positions and preserves up or down. Compare steric crowding without changing connectivity.",
+    "questions": {
+      "anti": {
+        "prompt": "In butane viewed down C2–C3, what methyl–methyl angle defines anti?",
+        "options": [
+          "180°",
+          "60°",
+          "0°"
+        ],
+        "why": "The methyl groups point to opposite sides of the viewing axis."
+      },
+      "gauche": {
+        "prompt": "A staggered butane projection places the methyl groups 60° apart. Name this arrangement.",
+        "options": [
+          "Gauche",
+          "Anti",
+          "Eclipsed"
+        ],
+        "why": "The nearest staggered methyl positions are gauche."
+      },
+      "stability": {
+        "prompt": "For ordinary butane, which conformation has less methyl crowding?",
+        "options": [
+          "Anti",
+          "Gauche",
+          "Fully eclipsed"
+        ],
+        "why": "The methyl groups are farthest apart in anti."
+      },
+      "eclipse": {
+        "prompt": "In ethane, rear bonds line up behind front bonds. Which arrangement is this?",
+        "options": [
+          "Eclipsed",
+          "Staggered",
+          "A different connectivity"
+        ],
+        "why": "The bonds overlap in the Newman view."
+      },
+      "flip": {
+        "prompt": "An axial up methyl group undergoes a chair flip. Where is it now?",
+        "options": [
+          "Equatorial up",
+          "Equatorial down",
+          "Axial down"
+        ],
+        "why": "A chair flip changes the position type while preserving the face."
+      },
+      "cis": {
+        "prompt": "Two groups both point up on a cyclohexane ring. What happens to their relationship when the chair flips?",
+        "options": [
+          "They remain cis",
+          "They become trans",
+          "They exchange carbons"
+        ],
+        "why": "The faces of the substituents are preserved."
+      },
+      "chair": {
+        "prompt": "In methylcyclohexane, which methyl position usually avoids two 1,3-diaxial contacts?",
+        "options": [
+          "Equatorial",
+          "Axial",
+          "Either has the same contacts"
+        ],
+        "why": "An axial methyl crowds axial hydrogens two carbons away on either side."
+      },
+      "axis": {
+        "prompt": "A Newman view looks from C2 toward C3. Which carbon is the central point?",
+        "options": [
+          "C2",
+          "C3",
+          "C1"
+        ],
+        "why": "The nearer carbon is the center and the rear carbon is the circle."
+      },
+      "twist": {
+        "prompt": "Which property changes when you twist around an ethane C–C bond?",
+        "options": [
+          "H–C–C–H dihedral angle",
+          "Number of C–H bonds",
+          "Molecular formula"
+        ],
+        "why": "The groups rotate about an intact single bond."
+      },
+      "down": {
+        "prompt": "A group is equatorial down before a chair flip. What is its new position?",
+        "options": [
+          "Axial down",
+          "Axial up",
+          "Equatorial up"
+        ],
+        "why": "Down stays down while equatorial becomes axial."
+      },
+      "trans": {
+        "prompt": "Two neighboring methyl groups on a chair are both axial. What is their relationship?",
+        "options": [
+          "Trans",
+          "Cis",
+          "It depends on methyl rotation"
+        ],
+        "why": "Axial directions alternate up and down at adjacent carbons."
+      },
+      "turn": {
+        "prompt": "You rotate the entire paper showing a Newman projection. Which quantity stays fixed?",
+        "options": [
+          "The methyl–methyl dihedral angle",
+          "The top label’s position on the desk",
+          "The direction of the page edge"
+        ],
+        "why": "Both front and rear bonds move together."
+      }
+    }
+  },
+  {
+    "ch": 5,
+    "id": "configuration",
+    "q": "How do you decide the configuration?",
+    "rule": "Use atomic number, then the first point of difference. With priority 4 away, clockwise gives R. With 4 toward you, reverse the result.",
+    "questions": {
+      "halogen": {
+        "prompt": "Which atom has highest priority when directly attached to the same stereocenter?",
+        "options": [
+          "Br",
+          "Cl",
+          "F"
+        ],
+        "why": "Bromine has the greatest atomic number of the three."
+      },
+      "tie": {
+        "prompt": "Which outranks the other at a center bearing ethyl and methyl?",
+        "options": [
+          "Ethyl",
+          "Methyl",
+          "They always tie"
+        ],
+        "why": "Both begin with carbon. The next lists are C,H,H and H,H,H."
+      },
+      "back": {
+        "prompt": "Priority 4 points away. The trace 1 → 2 → 3 is clockwise. Assign the center.",
+        "options": [
+          "R",
+          "S",
+          "Achiral"
+        ],
+        "why": "With the lowest priority away, use the trace directly."
+      },
+      "front": {
+        "prompt": "Priority 4 points toward you. The trace is counterclockwise. Assign the center.",
+        "options": [
+          "R",
+          "S",
+          "Cannot tell"
+        ],
+        "why": "Reverse the usual counterclockwise assignment when group 4 is in front."
+      },
+      "frontclock": {
+        "prompt": "Priority 4 points toward you and the trace is clockwise. Assign the center.",
+        "options": [
+          "S",
+          "R",
+          "Achiral"
+        ],
+        "why": "The toward view reverses the clockwise assignment."
+      },
+      "mirror": {
+        "prompt": "Two molecules with one stereocenter are nonsuperimposable mirror images. What are they?",
+        "options": [
+          "Enantiomers",
+          "Identical",
+          "Conformers"
+        ],
+        "why": "Their sole stereocenters have opposite configurations."
+      },
+      "paper": {
+        "prompt": "You turn an entire wedge–dash drawing 90° in its plane. What happens to the absolute configuration?",
+        "options": [
+          "It stays the same",
+          "It inverts",
+          "It becomes undefined"
+        ],
+        "why": "Rotating the complete structure exchanges no groups."
+      },
+      "swap": {
+        "prompt": "You exchange exactly two different groups on a single tetrahedral stereocenter. What happens?",
+        "options": [
+          "Configuration inverts",
+          "Configuration stays",
+          "Connectivity changes"
+        ],
+        "why": "A single exchange reverses handedness."
+      },
+      "repeat": {
+        "prompt": "A tetrahedral carbon has H, Cl and two methyl groups attached. Is this carbon a stereocenter?",
+        "options": [
+          "No",
+          "Yes",
+          "Only when drawn with a wedge"
+        ],
+        "why": "Two identical groups prevent four distinct priorities."
+      },
+      "isotope": {
+        "prompt": "How do D and ordinary ¹H rank against each other under the isotope rule?",
+        "options": [
+          "D higher",
+          "¹H higher",
+          "Equal"
+        ],
+        "why": "Among isotopes of the same element, the higher mass number ranks first."
+      },
+      "meso": {
+        "prompt": "A molecule has stereocenters and an internal mirror plane. What can it be?",
+        "options": [
+          "A meso compound",
+          "A chiral molecule",
+          "A racemic mixture by itself"
+        ],
+        "why": "An internal mirror plane rules out chirality of the molecule."
+      },
+      "oxy": {
+        "prompt": "Which directly attached atom ranks highest among O, N and C?",
+        "options": [
+          "O",
+          "N",
+          "C"
+        ],
+        "why": "Their atomic numbers are 8, 7 and 6."
+      }
+    }
+  },
+  {
+    "ch": 6,
+    "id": "electronflow",
+    "q": "Where does an electron pair move?",
+    "rule": "A full curved arrow begins at a lone pair or a bond. Its head shows where the pair is used. Check bond counts and total charge for the entire step.",
+    "questions": {
+      "source": {
+        "prompt": "Ammonia takes H⁺. Where does the new N–H bonding pair come from?",
+        "options": [
+          "Nitrogen lone pair",
+          "The bare proton",
+          "An existing N–H bond"
+        ],
+        "why": "A bare proton brings no electrons. Ammonia supplies both."
+      },
+      "snap": {
+        "prompt": "A C–Br bond breaks to give Br⁻. Where does the arrow begin?",
+        "options": [
+          "The C–Br bond",
+          "An empty orbital on C",
+          "A Br lone pair"
+        ],
+        "why": "The leaving group takes the pair previously shared in the bond."
+      },
+      "head": {
+        "prompt": "In cleavage of H–Cl to give chloride, where does the H–Cl bonding pair end up?",
+        "options": [
+          "On chlorine",
+          "On hydrogen",
+          "Half on each atom"
+        ],
+        "why": "Chloride takes both electrons in heterolytic cleavage."
+      },
+      "pair": {
+        "prompt": "How many electrons does a full double-barbed curved arrow represent?",
+        "options": [
+          "2",
+          "1",
+          "4"
+        ],
+        "why": "It follows an electron pair."
+      },
+      "radical": {
+        "prompt": "What does one single-barbed fishhook arrow track?",
+        "options": [
+          "One electron",
+          "A proton",
+          "A pair of electrons"
+        ],
+        "why": "A fishhook tracks one electron in a radical step."
+      },
+      "charge": {
+        "prompt": "Neutral ammonia combines with H⁺. What total charge must the products carry?",
+        "options": [
+          "+1",
+          "0",
+          "−1"
+        ],
+        "why": "Sum the initial charges, zero and plus one."
+      },
+      "hydrogen": {
+        "prompt": "A base bonds to the H of HCl. What must happen to the original H–Cl pair?",
+        "options": [
+          "It moves onto Cl",
+          "It stays on H as a lone pair",
+          "It disappears"
+        ],
+        "why": "Hydrogen cannot hold two full bonds in this proton transfer."
+      },
+      "valley": {
+        "prompt": "A reaction profile has two peaks separated by a local minimum. What is at that minimum?",
+        "options": [
+          "An intermediate",
+          "A transition state",
+          "An activation energy"
+        ],
+        "why": "A minimum between elementary steps corresponds to an intermediate."
+      },
+      "barrier": {
+        "prompt": "A step starts at 35 kJ/mol and reaches a peak at 80 kJ/mol. What is its local forward barrier?",
+        "options": [
+          "45 kJ/mol",
+          "80 kJ/mol",
+          "115 kJ/mol"
+        ],
+        "why": "Subtract the preceding minimum from the peak."
+      },
+      "attack": {
+        "prompt": "An alkene reacts with a proton. Which electron source can make a new C–H bond?",
+        "options": [
+          "The π bond",
+          "The incoming H⁺",
+          "A carbon nucleus"
+        ],
+        "why": "The occupied π bond provides the electron pair."
+      },
+      "arrow": {
+        "prompt": "Where does the arrowhead point when an O lone pair makes a bond to H⁺?",
+        "options": [
+          "Toward H⁺",
+          "Back to the same lone pair",
+          "Toward a spectator ion"
+        ],
+        "why": "The new bond uses the pair supplied by oxygen."
+      },
+      "steps": {
+        "prompt": "A concerted substitution uses two full curved arrows. How many elementary steps does that show?",
+        "options": [
+          "One",
+          "Two",
+          "Four"
+        ],
+        "why": "Two electron pairs can move in the same elementary step."
+      }
+    }
+  },
+  {
+    "ch": 15,
+    "id": "protonsets",
+    "q": "What does the proton spectrum measure?",
+    "rule": "Count chemically distinct proton environments first. In an achiral solvent equivalent sets share a chemical shift. Splitting and accidental overlap can change how many peaks you see.",
+    "questions": {
+      "acetone": {
+        "prompt": "How many ideal ¹H environments does acetone have in an achiral solvent?",
+        "options": [
+          "1",
+          "2",
+          "6"
+        ],
+        "why": "Symmetry relates the methyl groups. Rapid rotation averages the three H atoms in each."
+      },
+      "benzene": {
+        "prompt": "How many ¹H environments are predicted for benzene?",
+        "options": [
+          "1",
+          "3",
+          "6"
+        ],
+        "why": "All six protons are related by symmetry."
+      },
+      "ethyl": {
+        "prompt": "CH₃CH₂Br has two ideal ¹H environments in an achiral solvent. What is the CH₃ to CH₂ integral ratio?",
+        "options": [
+          "3:2",
+          "2:3",
+          "1:1"
+        ],
+        "why": "Integration reflects how many protons each set contributes."
+      },
+      "triplet": {
+        "prompt": "Under first-order conditions a CH₃ group couples to two equivalent neighbors only. What pattern is expected?",
+        "options": [
+          "Triplet",
+          "Quartet",
+          "Doublet"
+        ],
+        "why": "Two equivalent neighbors give 2 + 1 lines."
+      },
+      "quartet": {
+        "prompt": "A CH₂ group couples to three equivalent protons only. In the simple first-order limit, what is expected?",
+        "options": [
+          "Quartet",
+          "Triplet",
+          "Singlet"
+        ],
+        "why": "Three equivalent neighbors give four lines."
+      },
+      "overlap": {
+        "prompt": "Two inequivalent proton sets have nearly identical chemical shifts. What might you observe?",
+        "options": [
+          "One unresolved region",
+          "Exactly two resolved singlets",
+          "No signal"
+        ],
+        "why": "Separate environments can overlap at the instrument’s resolution."
+      },
+      "methyl": {
+        "prompt": "How many ideal ¹H environments occur in tert-butyl chloride?",
+        "options": [
+          "1",
+          "3",
+          "9"
+        ],
+        "why": "The three methyl groups are symmetry-related."
+      },
+      "split": {
+        "prompt": "What does the area under an isolated proton multiplet usually tell you?",
+        "options": [
+          "Relative proton count",
+          "Number of carbons",
+          "Bond angle"
+        ],
+        "why": "Under suitable acquisition conditions the integral measures relative proton populations."
+      },
+      "same": {
+        "prompt": "In the simple first-order model, do equivalent protons split one another?",
+        "options": [
+          "No",
+          "Always",
+          "Only in CH₃"
+        ],
+        "why": "Use neighboring nonequivalent sets when applying the introductory rule."
+      },
+      "ether": {
+        "prompt": "How many ideal proton environments does diethyl ether have under ordinary rapid rotation in an achiral solvent?",
+        "options": [
+          "2",
+          "4",
+          "10"
+        ],
+        "why": "The two ethyl groups match. The CH₃ and CH₂ positions differ."
+      },
+      "alcohol": {
+        "prompt": "Why might an OH signal fail to show expected coupling to adjacent protons?",
+        "options": [
+          "Rapid proton exchange",
+          "Oxygen has no electrons",
+          "The OH must be absent"
+        ],
+        "why": "Exchange can average the coupling before it is resolved."
+      },
+      "chiral": {
+        "prompt": "In a single enantiomer of 2-butanol, must the two CH₂ protons have the same shift?",
+        "options": [
+          "No",
+          "Always",
+          "Only at high field"
+        ],
+        "why": "The nearby stereocenter makes them diastereotopic. Their shifts may differ or overlap."
+      }
+    }
+  }
+]

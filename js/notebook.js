@@ -36,6 +36,10 @@ export function tidy(e) {
   const now = Date.now();
   return { id: clip(e.id, 40) || 'n' + now.toString(36) + Math.floor(Math.random() * 1e4).toString(36), t: +e.t || now, u: +e.u || now,
     target: clip(e.target, 200), smiles: clip(e.smiles, 300), disc: clip(e.disc, 3000), strategy: clip(e.strategy, 5000), src: clip(e.src, 60),
+    ...(e.repair ? {repair:{
+      step:Number.isInteger(e.repair.step) && e.repair.step>=0 && e.repair.step<Math.min(30,e.steps?.length || 0)?e.repair.step:null,
+      mistake:clip(e.repair.mistake,500),fix:clip(e.repair.fix,500),why:clip(e.repair.why,800)
+    }} : {}),
     steps: (Array.isArray(e.steps) ? e.steps : []).slice(0, 30).map(step) };
 }
 export const all = () => read().sort((a, b) => b.u - a.u);
@@ -88,6 +92,7 @@ export function toMarkdown(e, names = { fam: {}, mech: {} }) {
     out.push('');
   }
   if (e.strategy.trim()) out.push('### Strategy', '', e.strategy.trim(), '');
+  if (e.repair) out.push('### '+repairLabel(e),'','Tried · '+e.repair.mistake,'','Correction · '+e.repair.fix,'','Why · '+e.repair.why,'');
   out.push(`_Saved ${new Date(e.u).toLocaleDateString('en-CA')} in Isomentor (study notes; not checked by a chemist)._`, '');
   return out.join('\n');
 }
@@ -95,6 +100,28 @@ export function toMarkdown(e, names = { fam: {}, mech: {} }) {
 export function toCard(e) {
   const route = e.steps.filter(s => s.r || s.p).map(s => (s.r ? s.r + ' → ' : '') + s.p).join('; ');
   return { front: `Plan a synthesis of ${e.target}${e.steps[0]?.p && !e.steps[0].r ? ` from ${e.steps[0].p}` : ''}.`, back: [route, e.strategy.trim()].filter(Boolean).join(' Strategy: ') || 'See your notebook.' };
+}
+
+function repairLabel(e) {
+  const k=e.repair?.step;
+  return k==null?'Review a step':'Review row '+(k+1)+' · '+(e.steps[k]?.p || 'product');
+}
+export function repairCard(e) {
+  const a=e.repair;
+  if (!a || !e.steps[a.step] || ![a.mistake,a.fix,a.why].every(t=>t.trim())) return null;
+  const link=`[Return to row ${a.step+1}](#/notebook/${e.id}/repair)`;
+  return {front:`Plan ${e.target || 'this synthesis'} · row ${a.step+1}. I tried “${a.mistake.trim()}”. What would you change, and why?`,
+    back:`${a.fix.trim()} — ${a.why.trim()} ${link}`};
+}
+function repairBox(e,mode,esc) {
+  const a=e.repair || {};
+  return `<details id="nb-repair"${mode==='repair'?' open':''}><summary>Turn a mistake into a review card</summary>
+    <p>Choose the row that needed a correction. The front of your card shows only your first idea. The answer includes the repair and the reason.</p>
+    <label>Notebook row <select id="nb-step"><option value="">Choose a row…</option>${e.steps.map((s,k)=>`<option value="${k}" ${k===a.step?'selected':''}>${k+1} · ${esc(s.p || s.r || 'Untitled')}</option>`).join('')}</select></label>
+    <label>What did you try? <textarea id="nb-mistake" rows="2" maxlength="500">${esc(a.mistake || '')}</textarea></label>
+    <label>Corrected step <textarea id="nb-fix" rows="2" maxlength="500">${esc(a.fix || '')}</textarea></label>
+    <label>Why does the correction work? <textarea id="nb-why" rows="2" maxlength="800">${esc(a.why || '')}</textarea></label>
+    <button id="nbrepaircard">Make a correction card</button><div id="nb-card-status" role="status"></div></details>`;
 }
 
 // ---------- pages ----------
@@ -120,6 +147,7 @@ export async function render([id, mode], ctx) {
       ${list.map(e => `<article class="nbentry"><h2>${esc(e.target || 'Untitled target')}</h2>${e.smiles ? molImg(e.smiles, e.target, 160) + `<p><code>${esc(e.smiles)}</code></p>` : ''}
         ${e.disc.trim() ? `<h3>Disconnections</h3><ul>${e.disc.split('\n').filter(l => l.trim()).map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
         ${e.steps.length ? `<h3>Route</h3><ol>${e.steps.map(s => `<li>${s.r ? esc(s.r) + ' → ' : ''}${esc(s.p || '?')}${s.fam || s.mech ? ` <small>(${esc([names.fam[s.fam], names.mech[s.mech]].filter(Boolean).join('; '))})</small>` : ''}${s.note ? `. ${esc(s.note)}` : ''}</li>`).join('')}</ol>` : ''}
+        ${e.repair?`<h3>${esc(repairLabel(e))}</h3><p>Tried · ${esc(e.repair.mistake)}</p><p>Correction · ${esc(e.repair.fix)}</p><p>Why · ${esc(e.repair.why)}</p>`:''}
         ${e.strategy.trim() ? `<h3>Strategy</h3><p>${esc(e.strategy).replace(/\n/g, '<br>')}</p>` : ''}</article>`).join('')}
       <p class="note">Study notes from Isomentor. Not checked by a chemist.</p></div>`;
   }
@@ -127,6 +155,7 @@ export async function render([id, mode], ctx) {
   const links = [...new Map(e.steps.flatMap(s => reagentLinks(s.r, ctx.reagents)).map(r => [r.r, r])).values()];
   const mlinks = [...new Set(e.steps.map(s => s.mech || syn.fams[s.fam]?.mech).filter(m => m && names.mech[m]))];
   return `<p class="crumbs"><a href="#/notebook">Notebook</a>${e.src ? ` · from <a href="#/${e.src.startsWith('retro:') ? 'retro' : 'studio'}/${esc(e.src.split(':')[1])}">${e.src.startsWith('retro:') ? 'open retrosynthesis' : 'the route view'}</a>` : ''}</p>
+    ${e.src==='synth:s_cishex'?'<p><a href="#/ch/11">Return to Topic 11</a> · <a href="#/studio/s_cishex/variant">Try another alkene</a></p>':''}
     <h1>${esc(e.target || 'Untitled target')}</h1>
     <div class="card nbform">
       <label>Target <input id="nbtarget" value="${esc(e.target)}" placeholder="name of the target"></label>
@@ -143,7 +172,8 @@ export async function render([id, mode], ctx) {
         <button class="link" data-del="${k}" aria-label="Remove step ${k + 1}">Remove</button></div></li>`).join('')}</ol>
       <button id="nbadd">Add a step</button>
       <label>Strategy <textarea id="nbstrat" rows="4" placeholder="Why this order? What would go wrong otherwise?">${esc(e.strategy)}</textarea></label>
-      <p class="muted" id="nbsaved" aria-live="polite">${draft ? 'Only in this tab. Export or retry saving.' : 'Saved in this browser as you type.'}</p>
+      ${repairBox(e,mode,esc)}
+      <p class="muted" id="nbsaved"  aria-live="polite">${draft ? 'Only in this tab. Export or retry saving.' : 'Saved in this browser as you type.'}</p>
     </div>
     ${links.length || mlinks.length ? `<div class="card"><h3 style="margin-top:0">Linked</h3><p>${[...mlinks.map(m => `<a href="#/mech/${m}">⚙ ${esc(names.mech[m])}</a>`), ...links.map(r => `<a href="#/search/${encodeURIComponent(r.r.split(' (')[0])}">🧪 ${esc(r.r)}</a>`)].join(' · ')}</p></div>` : ''}
     <div class="row"><button id="nbmd1">Download Markdown</button><a class="btn" href="#/notebook/${e.id}/print">Printable page</a><button id="nbcard">Make a review card</button><button id="nbdel" class="ghost">Delete entry</button></div>
@@ -169,11 +199,35 @@ export function after([id, mode], ctx) {
   const saved = () => { if ($('#nbsaved')) $('#nbsaved').textContent = draft ? 'Only in this tab. Export or retry saving.' : 'Saved.'; };
   const field = (sel, f) => { const el = $(sel); el.oninput = () => { edit({ [f]: el.value }); saved(); }; };
   field('#nbtarget', 'target'); field('#nbdisc', 'disc'); field('#nbstrat', 'strategy');
+  const mark=()=>{
+    const k=e.repair?.step;
+    document.querySelectorAll('.nbsteps>li').forEach((el,i)=>el.classList.toggle('repair-row',k===i));
+    if (mode==='repair' && k!=null) requestAnimationFrame(()=>document.querySelector('.repair-row')?.scrollIntoView({block:'center'}));
+  };
+  mark();
+  for (const name of ['step','mistake','fix','why']) {
+    const input=$('#nb-'+name);
+    input[name==='step'?'onchange':'oninput']=()=>{
+      const value=name==='step'?input.value===''?null:Number(input.value):input.value;
+      edit({repair:{...e.repair,[name]:value}});saved();
+      if (name==='step') mark();
+      $('#nb-card-status').textContent='';
+    };
+  }
+  $('#nbrepaircard').onclick=()=>{
+    const c=repairCard(e);
+    $('#nb-card-status').innerHTML=!c?'Choose a row and complete all three fields.':
+      ctx.addOwnCard(c.front,c.back)?'Saved. <a href="#/review/deck/own">Review your cards</a>':'This prompt is already in your cards.';
+  };
   $('#nbsmiles').onchange = ev => { edit({ smiles: ev.target.value.trim() }); ctx.show(); };
   document.querySelectorAll('.nbsteps [data-f]').forEach(el => { el[el.tagName === 'SELECT' ? 'onchange' : 'oninput'] = () => {
     const cur = e, steps = cur.steps.map((s, k) => k === Number(el.dataset.k) ? { ...s, [el.dataset.f]: el.value } : s);
-    edit({ steps }); saved(); if (el.tagName === 'SELECT') ctx.show(); }; });
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { edit({ steps: e.steps.filter((_, k) => k !== Number(b.dataset.del)) }); ctx.show(); });
+    edit({ steps }); saved();
+    const k=Number(el.dataset.k),s=steps[k];
+    $('#nb-step').options[k+1].textContent=(k+1)+' · '+(s.p || s.r || 'Untitled');
+    if (el.tagName === 'SELECT') ctx.show(); }; });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const i=Number(b.dataset.del),k=e.repair?.step;
+    edit({steps:e.steps.filter((_,j)=>j!==i),...(k!=null?{repair:{...e.repair,step:i===k?null:k>i?k-1:k}}:{})});ctx.show(); });
   $('#nbadd').onclick = () => { edit({ steps: [...e.steps, { r: '', p: '' }] }); ctx.show(); };
   $('#nbmd1').onclick = () => { const cur = e; download(`${(cur.target || 'entry').replace(/[^\w-]+/g, '-').slice(0, 40)}.md`, toMarkdown(cur, names)); };
   $('#nbcard').onclick = () => { const c = toCard(e), made = ctx.addOwnCard(c.front, c.back); $('#nbsaved').textContent = made ? 'Added to your cards: it comes up in reviews.' : 'You already have a card for this target (or the entry is empty).'; };

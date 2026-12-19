@@ -137,7 +137,7 @@ export function finder(getIndex) {
 export function activityInfo(page,args,{reaction,spectra,nmrId,synthesis,title,hash}) {
   const [mode,id] = args;
   const info = { title, href:hash, resume: ['butane','chairs'].includes(page) ||
-    (['ch','path','mech','spec','rank','rxn','studio','retro'].includes(page) && !!mode && id !== 'watch') };
+    (['workshop','ch','path','mech','spec','rank','rxn','studio','retro'].includes(page) && !!mode && id !== 'watch') };
   if (page === 'rxn' && reaction) {
     info.bookmark = mode === 'synth' ? reaction.title : reaction.sname + ' + ' + reaction.reagents;
     info.title = (mode === 'synth' ? 'Synthesis' : 'Predict the product') + ' · ' + info.bookmark;

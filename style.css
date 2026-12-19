@@ -803,3 +803,101 @@ dialog.term-dialog::backdrop{background:rgb(5 20 28/.5)}
   .cardstats>table td.tag{white-space:nowrap}
   .cardstats :is(td,th){padding:.35rem}
 }
+
+/* Guided lessons. Keep the structure and the learner's reasoning together. */
+main:has(#skill-lab){max-width:1110px}
+.skill-grid,.skill-totals,.fischer-pair,.carbonyl-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.skill-grid{align-items:start}
+.skill-grid>.card,.skill-progress,.paper,.meso{min-width:0;overflow-wrap:anywhere}
+.skill-grid>.card,.paper,.meso{background-image:none!important}
+.skill-grid h2,.skill-progress h3{margin:.4rem 0 .75rem}
+.skill-grid :is(h2,#skill-result),.paper{scroll-margin-block:6rem}
+.skill-stages{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.4rem}
+.skill-stages [aria-current]{background:var(--acc);color:var(--on-acc);font-weight:700}
+.skill-stages button,.skill-model button,.skill-task button,.skill-task select{min-height:44px;max-width:100%;white-space:normal}
+.skill-task select{width:100%;min-width:0}
+#case-visual,.skill-totals>div{border:1px solid var(--line);border-radius:.75rem;padding:.6rem;background:var(--bg);margin-block:.7rem}
+.skill-figure{display:block;width:100%;max-width:410px;max-height:285px;margin:auto;fill:currentColor}
+.skill-figure text{text-anchor:middle;font:600 17px system-ui,sans-serif}
+.skill-figure .chem-bond,.skill-figure .chem-line{stroke:currentColor;stroke-width:2.35;stroke-linecap:round}
+.skill-figure .chem-line{fill:none}
+.skill-figure .letter{font-size:14px;fill:var(--acc)}
+.skill-figure .ligand{fill:var(--card);stroke:var(--acc);stroke-width:1.5}
+.skill-figure .central{font-size:21px;fill:var(--acc)}
+.skill-figure .symmetry-line{fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 5}
+.fischer-pair figure{margin:0;text-align:center}
+.fischer-pair svg{max-width:190px}
+.skill-reasons,.skill-task ul{padding-left:1.3rem}
+.skill-reasons li,.skill-task li{margin:.7rem 0}
+.skill-reasons li::marker{font-weight:bold;color:var(--acc)}
+.skill-field,.given{margin:.85rem 0}
+.skill-field>span{display:block;font-weight:600;margin-bottom:.35rem}
+.priority-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.priority-inputs label{display:flex;align-items:center;gap:.4rem;min-width:0}
+.skill-field.needs-work{border-left:4px solid var(--bad);padding-left:.7rem}
+.skill-field.needs-work>span:after{content:" · Review";color:var(--bad)}
+.acid-reaction,.carbonyl-pair{font-size:1.28rem;text-align:center;padding:.8rem 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.6rem}
+.acid-reaction span,.carbonyl-pair>div{max-width:100%}
+.carbonyl-pair>div{flex:1 1 8em;min-width:0}
+.carbonyl-pair small{display:block;color:var(--muted);font-size:.9rem}
+.molecule-facts{text-align:center;margin:.5rem auto}
+@media(max-width:880px){
+  .skill-grid,.skill-totals{grid-template-columns:minmax(0,1fr);gap:.3rem}
+  .skill-grid>.card{padding:.8rem;margin:.25rem 0}
+  .skill-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .skill-stages button{font-size:.9rem;padding:.45rem}
+}
+@media(max-width:420px){.priority-inputs{grid-template-columns:minmax(0,1fr)}}
+.paper{background:var(--card);padding:1.3rem;margin-top:1.2rem;border:1px solid var(--line);border-radius:10px}
+.sheet-question{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding-block:.5rem}
+.sheet-question svg{width:38%;flex:none}
+.sheet-question h2{margin-block:.4rem}
+.sheet-id{font-size:.84rem;color:var(--muted)}
+@media screen and (max-width:650px){.sheet-question{display:block}.sheet-question svg{width:100%}}
+@media print{
+  body:has(#worksheet){background:white!important;color:black!important;margin:0!important;padding:0!important}
+  body:has(#worksheet)>:not(main),main:has(#worksheet)>:not(#worksheet){display:none!important}
+  main:has(#worksheet),#worksheet,.paper{margin:0!important;padding:0!important;border:0!important;max-width:none!important;background:white!important;box-shadow:none!important}
+  #worksheet :is(.paper,.paper[hidden]){display:block!important;width:100%;color:black;--acc:#000;--card:white;--ink:#000;--line:#444;font:11pt/1.35 Arial,sans-serif}
+  #worksheet .paper+.paper{break-before:page}
+  #worksheet :is(h1,h2,p){color:black;padding:0;margin:1.6mm 0}
+  #worksheet :is(h1,h2)::before,#worksheet :is(h1,h2)::after{display:none!important}
+  #worksheet h1,#worksheet .sheet-title{font:700 16pt/1.2 Arial,sans-serif}
+  #worksheet h2{font:700 12pt/1.2 Arial,sans-serif}
+  #worksheet article{break-inside:avoid}
+  #worksheet .sheet-question{min-height:51mm;padding:2mm 0;gap:3mm;box-sizing:border-box}
+  #worksheet .write-space{min-height:21mm}
+  #worksheet .skill-figure{width:64mm;max-height:42mm}
+  #worksheet .sheet-id{font-size:8pt}
+  #worksheet #sheet-key article{margin:8mm 0}
+  #worksheet :is(.letter,.central){fill:#000}
+}
+
+/* Selected route steps, explanations, and review notes. */
+#route-view,#nb-repair,.count-note,.route-proposal{border:1px solid var(--line);background:var(--card);border-radius:.8rem;padding:.85rem 1rem;margin:1rem 0;overflow-wrap:anywhere}
+#route-view summary,#nb-repair summary{font-weight:650;cursor:pointer}
+.route-select{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0}
+.route-select button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+.route-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+.route-pair figure{text-align:center;margin:0;min-width:0;overflow-wrap:anywhere}
+.route-pair svg{display:block;width:100%;height:auto;border:1px solid var(--line);background:white;border-radius:.6rem}
+.route-pair figcaption{font-weight:600;margin-top:.35rem}
+#route-detail ul{display:flex;gap:.35rem .7rem;flex-wrap:wrap;padding:0}
+#route-detail li{list-style:none;border-left:3px solid #cb8a14;background:var(--bg);padding:.3rem .6rem}
+:is(.route-proposal,#nb-repair,#count-explain,#route-variant) label{display:block;margin:1rem 0}
+:is(.route-proposal,#nb-repair,#count-explain,#route-variant) :is(select,textarea){display:block;margin-top:.3rem;width:100%;min-width:0;max-width:100%;min-height:44px}
+.repair-row{outline:2px solid var(--acc);outline-offset:.25rem;border-radius:.3rem;background:var(--bg)}
+#nb-card-status{margin:.5rem 0}
+@media(max-width:650px){.route-pair{grid-template-columns:minmax(0,1fr)}.route-pair svg{max-width:376px;margin:auto}}
+#app:focus-visible{outline:none}
+#trace-model[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.stereo-trace .trace-arc{stroke:var(--acc);stroke-width:3;fill:none}
+.stereo-trace .trace-arrow,.stereo-trace circle{fill:var(--acc)}
+.skill-figure .stereo-trace text{font-size:14px;fill:var(--on-acc)}
+@media(prefers-reduced-motion:no-preference){
+  .trace-arc{stroke-dasharray:1;animation:trace-bond .55s ease-out both}
+  .trace-arrow{animation:reveal-tip .55s both}
+  .stereo-trace .arc-1{animation-delay:.55s}
+  @keyframes trace-bond{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes reveal-tip{0%,45%{opacity:0}75%,100%{opacity:1}}
+}

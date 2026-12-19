@@ -1,3 +1,4 @@
+import { routeStrip,bindStrip,displayedRoute,variant,bindVariant } from './route-view.js';
 import { requestFile } from './catalog.js';
 // Synthesis studio, loaded on first use by app.js. Data: data/synth.json, built by tools/build_synth.py.
 //  - Route view (#/studio/<id>): Forward (at each step pick the reagent, name the mechanism family and give the
@@ -130,6 +131,7 @@ export async function mountSynth(x, done, ctx, work) {
 }
 
 // ---------- the studio pages ----------
+const variantLink='<a class="btn" href="#/studio/s_cishex/variant">Plan a different alkene</a>';
 const TABS = [['fwd', 'Forward'], ['back', 'Backward'], ['why', 'Why']];
 let bk = null, why = null, rt = null; // per-page state: backward walk, revealed why steps, open retrosynthesis
 
@@ -146,20 +148,24 @@ export async function render([id, tab], ctx) {
       <h2>Route view</h2><p class="muted">Each route has three tabs: Forward (reagent, mechanism family and stereochemistry at every step), Backward (from the target, one disconnection at a time) and Why.</p>
       ${Object.keys(byCh).map(Number).sort((a, b) => a - b).map(ch => `<h3>${ch}. ${esc(chapter(ch)?.title || '')}</h3><div class="grid">${byCh[ch].map(x => `<a class="tile${done(x).f && done(x).b ? ' done' : ''}" href="#/studio/${x.id}"><b>${esc(x.title)}</b><small>${esc(x.sname)} → ${esc(x.tname)} · ${x.steps.length} step${x.steps.length > 1 ? 's' : ''}${done(x).f ? ' · forward ✓' : ''}${done(x).b ? ' · backward ✓' : ''}</small></a>`).join('')}</div>`).join('')}`;
   }
-  const x = RXN.synth.find(s => s.id === id);
-  if (!x) return null;
+  const original = RXN.synth.find(s => s.id === id);
+  if (!original) return null;
+  const x=displayedRoute(original),st=studio(id),cis=id==='s_cishex';
+  if (cis && tab==='variant') return variant(ctx);
   tab = TABS.some(t => t[0] === tab) ? tab : 'fwd';
-  const head = `<p class="crumbs"><a href="#/studio">Synthesis studio</a> · <a href="#/ch/${x.ch}">topic ${x.ch}</a></p><h1>${esc(x.title)}</h1>
+  const head = `<p class="crumbs"><a href="#/studio">Synthesis studio</a> · <a href="#/ch/${x.ch}">topic ${x.ch}</a>${cis?' · <a href="#/ch/11">Return to Topic 11</a>':''}</p><h1>${esc(x.title)}</h1>
     <div class="rxnrow"><figure>${molImg(x.start, x.sname, 140)}<figcaption>${esc(x.sname)}</figcaption></figure><div class="rxnarrow"><span>${x.steps.length} step${x.steps.length > 1 ? 's' : ''}</span>${arrowSvg}</div>
       <figure>${molImg(x.target, x.tname, 140)}<figcaption>${esc(x.tname)}</figcaption></figure></div>
-    <nav class="tabs" aria-label="Route view">${TABS.map(([t, l]) => `<a href="#/studio/${x.id}/${t}"${t === tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
-  const foot = `<div class="row" style="margin-top:.6rem"><button id="tonb">Save to my notebook</button>${ctx.flagButton('Synthesis ' + x.id)}</div>`;
+    <nav class="tabs" aria-label="Route view">${TABS.map(([t, l]) => `<a href="#/studio/${x.id}/${t}"${t === tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>${routeStrip(x,st)}`;
+  const foot = `<div class="row" style="margin-top:.6rem"><button id="tonb">Save to my notebook</button>${cis && st.b ? variantLink:''}${ctx.flagButton('Synthesis ' + x.id)}</div>`;
   if (tab === 'fwd') return `${head}<div class="card"><ol class="synsteps" id="synsteps"></ol><div id="synfb" aria-live="polite"></div></div>${foot}`;
   if (tab === 'back') {
-    if (bk?.x !== x) bk = { x, k: x.steps.length - 1, picks: {}, misses: 0, opts: {} };
+    const prior=st.backward;
+    bk = { x, k: prior?.k ?? x.steps.length - 1, picks: {}, misses: prior?.misses || 0, opts: prior?.opts || {} };
+    for (const [i,values] of Object.entries(prior?.picks || {})) bk.picks[i]=new Set(values);
     return `${head}<div class="card"><p class="muted">Start at the target and undo one step at a time.</p><ol class="synsteps backsteps" id="bksteps"></ol><div id="bkfb" aria-live="polite"></div></div>${foot}`;
   }
-  if (why?.x !== x) why = { x, shown: new Set() };
+  if (why?.x !== original) why = { x: original, shown: new Set() };
   return `${head}<div class="card"><ol class="synsteps" id="whysteps"></ol></div>
     <div class="card"><h2 style="margin-top:0">In your own words</h2><p class="muted">Why this route, in this order? Write it, then check yourself against the key's points.</p>
       <textarea id="myreason" rows="3" style="width:100%" placeholder="For example: which group must go on first, and why.">${esc(studio(x.id).note || '')}</textarea>
@@ -169,16 +175,26 @@ export async function render([id, tab], ctx) {
 
 export function after([id, tab], ctx) {
   if (!id || !D) return;
-  const { esc, RXN, molImg } = ctx, x = RXN.synth.find(s => s.id === id); if (!x) return;
+  const { esc, RXN, molImg } = ctx, original = RXN.synth.find(s => s.id === id); if (!original) return;
+  const x=displayedRoute(original);
+  if (id==='s_cishex' && tab==='variant') return bindVariant(studio(id),save);
+  bindStrip(x,studio(id),save);
   const notes = D.steps[x.id] || [];
   const nb = $('#tonb'); if (nb) nb.onclick = () => ctx.toNotebook(entryFromSynth(x, notes));
   tab = TABS.some(t => t[0] === tab) ? tab : 'fwd';
   if (tab === 'fwd') return mountSynth(x, g => {
+    delete studio(id).draft;
     Log.add({ id: ctx.rxnCardId(x.id), kind: 'synth', score: g === 3 ? 1 : 0 });
     S.rxn ||= {}; if (!(x.id in S.rxn) || g === 3) S.rxn[x.id] = g === 3; save();
     ctx.scheduleFirst(ctx.rxnCardId(x.id), g);
-  }, ctx);
+  }, ctx,{draft:(studio(id).draft ||= {}),save,record(){}});
   if (tab === 'back') {
+    const remember=()=>{
+      if (bk.k<0) delete studio(id).backward;
+      else studio(id).backward={k:bk.k,misses:bk.misses,opts:bk.opts,
+        picks:Object.fromEntries(Object.entries(bk.picks).map(([i,values])=>[i,[...values]]))};
+      save();
+    };
     const fig = (smi, name, size = 110) => smi ? `<figure>${molImg(smi, name, size)}<figcaption>${esc(name)}</figcaption></figure>` : `<p><b>${esc(name)}</b></p>`;
     const paint = () => {
       const rows = [`<li class="done">${fig(x.target, x.tname)}<small class="muted">the target</small></li>`];
@@ -194,9 +210,9 @@ export function after([id, tab], ctx) {
       document.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => {
         const k = bk.k, right = precursorName(x, k), ok = b.dataset.bk === right;
         if (!bk.picks[k].size) Log.add({ id: `sb:${x.id}:${k}`, kind: 'sback', score: ok ? 1 : 0, given: b.dataset.bk, want: right });
-        if (!ok) { bk.picks[k].add(b.dataset.bk); bk.misses++; $('#bkfb').innerHTML = '<p class="no">That doesn\'t lead here in one step. Which bond or group did the last step make?</p>'; paint(); return; }
-        bk.picks[k].add(right); bk.k--; $('#bkfb').innerHTML = ''; paint();
-        if (bk.k < 0) { studio(x.id).b = 1; save(); $('#bkfb').innerHTML = `<p class="${bk.misses ? 'muted' : 'ok'}">${bk.misses ? `Back at the start, with ${bk.misses} wrong pick${bk.misses > 1 ? 's' : ''}.` : '✓ Back at the starting material with no wrong picks.'}</p><p class="row"><a class="btn" href="#/studio/${x.id}/why">Why each step works</a></p>`; }
+        if (!ok) { bk.picks[k].add(b.dataset.bk); bk.misses++; remember(); $('#bkfb').innerHTML = '<p class="no">That doesn\'t lead here in one step. Which bond or group did the last step make?</p>'; paint(); return; }
+        bk.picks[k].add(right); bk.k--; remember(); $('#bkfb').innerHTML = ''; paint();
+        if (bk.k < 0) { studio(x.id).b = 1; save(); $('#bkfb').innerHTML = `<p class="${bk.misses ? 'muted' : 'ok'}">${bk.misses ? `Back at the start, with ${bk.misses} wrong pick${bk.misses > 1 ? 's' : ''}.` : '✓ Back at the starting material with no wrong picks.'}</p><p class="row"><a class="btn" href="#/studio/${x.id}/why">Why each step works</a>${id==='s_cishex'?variantLink:''}</p>`; }
       });
     };
     return paint();
@@ -231,13 +247,37 @@ export function after([id, tab], ctx) {
 /** A notebook entry from a route in the key. */
 export function entryFromSynth(x, notes) {
   return {
-    target: x.tname, smiles: x.target, src: 'synth:' + x.id, strategy: '',
+    target: x.tname, smiles: x.target, src: 'synth:' + x.id, strategy: S.studio?.[x.id]?.note || '',
     disc: x.steps.map((_, k) => notes[k]?.disc || '').reverse().filter(Boolean).join('\n'),
     steps: [{ r: '', p: x.sname, fam: '', mech: '', note: 'starting material' }, ...x.steps.map((s, k) => ({ r: s.r, p: s.mname, fam: notes[k]?.f || '', mech: notes[k] ? D.fams[notes[k].f]?.mech || '' : '', note: '' }))],
   };
 }
 
 // ---------- open retrosynthesis ----------
+export const unverified=path=>path.some(e=>e.v!=='key');
+function proposal(rt,esc) {
+  if (!unverified(rt.path)) return '';
+  const selected=rt.unclear ?? rt.path.findIndex(e=>e.v!=='key');
+  return `<section class="route-proposal"><h2>Review an unlisted route</h2>
+    <p>This proposal stays ungraded. Which step needs checking? Compare the bonds you change and the allowed starting materials with a route in the key.</p>
+    <p><b>Constraint</b> · ${esc(rt.p.constraint)}</p>
+    <label>Step to check <select id="rt-unclear">${rt.path.map((e,k)=>`<option value="${k}" ${selected===k?'selected':''}>${k+1} · ${esc(e.card)}</option>`).join('')}</select></label>
+    <label>Why might your step work? <textarea rows="3" maxlength="5000" id="rt-reason">${esc(rt.reason || '')}</textarea></label>
+    <p>Save this proposal to your notebook to keep your explanation.</p>
+    ${rt.showKey?'':'<details><summary>Compare with a route from the key</summary>'+esc(reference(rt))+'</details>'}</section>`;
+}
+function reference({p,start}) {
+  const r=p.routes.find(r=>r.start===start) || p.routes[0];
+  return [p.starts.find(s=>s.smi===r.start)?.name || r.start,...r.steps.map(s=>s.cards.join(' or ')+' → '+s.mname)].join(' · ');
+}
+export function proposalEntry(rt) {
+  const {p,path}=rt,unclear=rt.unclear ?? path.findIndex(e=>e.v!=='key'),pending=unverified(path);
+  return {target:p.tname,smiles:p.target,src:'retro:'+p.id,strategy:rt.reason || '',
+    disc:pending?`Ungraded proposal · check transformation ${unclear+1} (${path[unclear].card})\nConstraint · ${p.constraint}\nExample in the key · ${reference(rt)}`:'',
+    steps:[{r:'',p:p.starts.find(s=>s.smi===rt.start)?.name || rt.start || '',note:'starting material'},
+      ...path.map((e,k)=>({r:e.card,p:e.smi,note:pending && k===unclear?'Check this transformation':e.v!=='key'?'Unverified':''}))]};
+}
+
 export async function renderRetro([id], ctx) {
   await load();
   const { esc, hySays, molImg } = ctx;
@@ -259,7 +299,7 @@ export async function renderRetro([id], ctx) {
       ${rt.over ? '' : `<label>Transformation card <select id="rtcard"><option value="">Choose a card…</option>${p.cards.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
         <p class="q">Draw what this card makes from ${cur ? 'your last intermediate' : 'the starting material'}.</p><div id="rtsk"></div>
         <div class="row"><button class="pri" id="rtcheck">Check this step</button>${rt.path.length ? '<button id="rtundo">Undo last step</button>' : '<button id="rtrestart">Choose another start</button>'}<button class="ghost" id="rtkey">Show our routes</button></div>`}`}
-      <div id="rtfb" aria-live="polite">${rt.msg || ''}</div>${rt.showKey ? keyList() : ''}</div>
+      <div id="rtfb" aria-live="polite">${rt.msg || ''}</div>${proposal(rt,esc)}${rt.showKey ? keyList() : ''}</div>
     <div class="row">${rt.over || rt.path.length ? '<button id="rttonb">Save to my notebook</button>' : ''}${ctx.flagButton('Retrosynthesis ' + p.id + (rt.path.length ? ': ' + rt.path.map(e => e.card + ' → ' + e.smi).join('; ') : ''))}</div>`;
 }
 
@@ -268,11 +308,14 @@ export function afterRetro([id], ctx) {
   if (!id || !rt || rt.p.id !== id) return;
   const p = rt.p, rerender = () => ctx.show();
   document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { rt.start = b.dataset.start; rt.msg = ''; rerender(); });
-  const key = $('#rtkey'); if (key) key.onclick = () => { if (!rt.over) Log.add({ id: 'ro:' + p.id, kind: 'retro', score: 0 }); rt.showKey = true; rt.over = true; rerender(); };
+  const key = $('#rtkey'); if (key) key.onclick = () => { if (!rt.over && !unverified(rt.path)) Log.add({ id: 'ro:' + p.id, kind: 'retro', score: 0 }); rt.showKey = true; rt.over = true; rerender(); };
   const rs = $('#rtrestart'); if (rs) rs.onclick = () => { rt.start = null; rt.msg = ''; rerender(); };
-  const un = $('#rtundo'); if (un) un.onclick = () => { rt.path.pop(); rt.msg = ''; rerender(); };
-  const tn = $('#rttonb'); if (tn) tn.onclick = () => ctx.toNotebook({ target: p.tname, smiles: p.target, src: 'retro:' + p.id, disc: '', strategy: '',
-    steps: [{ r: '', p: p.starts.find(s => s.smi === rt.start)?.name || rt.start || '', fam: '', mech: '', note: 'starting material' }, ...rt.path.map(e => ({ r: e.card, p: e.smi, fam: '', mech: '', note: e.v === 'off' ? 'not in the site\'s key' : '' }))] });
+  const un = $('#rtundo'); if (un) un.onclick = () => { rt.path.pop(); if (rt.unclear>=rt.path.length) delete rt.unclear; if (!unverified(rt.path)) delete rt.reason; rt.msg = ''; rerender(); };
+  if ($('#rt-reason')) {
+    $('#rt-unclear').onchange=e=>{rt.unclear=Number(e.target.value);};
+    $('#rt-reason').oninput=e=>{rt.reason=e.target.value;};
+  }
+  const tn = $('#rttonb'); if (tn) tn.onclick = () => ctx.toNotebook(proposalEntry(rt));
   const host = $('#rtsk'); if (!host) return;
   const sk = createSketcher(host), fb = $('#rtfb');
   $('#rtcheck').onclick = async () => {

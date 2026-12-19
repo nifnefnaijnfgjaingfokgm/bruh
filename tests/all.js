@@ -16,4 +16,5 @@ await import('./learning.test.js');
 await import('./backup.test.js');
 await import('./exam.test.js');
 await import('./teaching.test.js');
+await import('./workshop.test.js');
 export { run } from './t.js';

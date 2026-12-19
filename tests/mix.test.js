@@ -9,7 +9,7 @@ const blank = items => ({ items: [...items], got: [], extra: [] });
 
 test('mix: every problem exists and belongs to one pattern, and topic 7 has at least 8 for each', async () => {
   const [ts, p, mechs, rx, ranks] = await Promise.all([data(), load('../data/paths.json'), load('../data/mechanisms.json'), load('../data/reactions.json'), load('../data/rankings.json')]);
-  const has = { pair: i => p.pairs.some(x => x.id === i), pick: i => p.picks.some(x => x.id === i), rxn: i => rx.predict.some(x => x.id === i), rank: i => ranks.some(x => x.id === i), mech: (i, k) => mechs.find(m => m.id === i)?.steps[k]?.arrows.length };
+  const has = { concept:i=>ts.some(t=>t.questions?.['concept:'+i]), pair: i => p.pairs.some(x => x.id === i), pick: i => p.picks.some(x => x.id === i), rxn: i => rx.predict.some(x => x.id === i), rank: i => ranks.some(x => x.id === i), mech: (i, k) => mechs.find(m => m.id === i)?.steps[k]?.arrows.length };
   const all = ts.flatMap(t => t.items), bad = all.filter(x => { const [k, i, n] = x.split(':'); return !has[k]?.(i, n); });
   eq(bad, []); eq(all.length, new Set(all).size, 'a problem is in two patterns');
   for (const t of ts) { ok(t.items.length >= (t.ch === 7 ? 8 : 5), `${t.id} has only ${t.items.length}`); ok(t.q.endsWith('?') && t.rule, t.id); }
@@ -63,10 +63,10 @@ test('mix: problems not tried yet come before ones already seen', async () => {
   eq(pickProblem(t, s, [left]), t.items[0], 'then the one seen longest ago'); eq(pickProblem(t, s, t.items), null);
 });
 
-test('mix: topics default to 7 plus the ones read, and a choice replaces that', async () => {
+test('mix: a sample for first use, then only the chosen or read topics', async () => {
   const ts = await data();
-  eq(topicsIn(ts, null, {}), [7]); eq(topicsIn(ts, null, { 8: '2026-12-12', 26: '2026-12-12' }), [7, 8]);
-  eq(topicsIn(ts, [21, 19], {}), [19, 21]); eq(topicsIn(ts, [1, 3, 7], {}), [1, 3, 7]); eq(topicsIn(ts, [26], {}), [7], 'a topic with no patterns falls back');
+  eq(topicsIn(ts, null, {}), [7]); eq(topicsIn(ts, null, { 8: '2026-12-12', 26: '2026-12-12' }), [8]);
+  eq(topicsIn(ts, [21, 19], {}), [19, 21]); eq(topicsIn(ts, [1, 3, 7], {}), [1, 3, 7]); eq(topicsIn(ts, [26], {}), [], 'no unrelated fallback');
 });
 
 test('topics: picked one by one, with older saved ranges still read', () => {

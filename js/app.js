@@ -20,6 +20,7 @@ import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow, normalizePlace } from './mech.js';
+import { skills, route as skillRoute, dueSkills, progress as skillProgress } from './skill-model.js';
 import { defineTerms } from './terms.js';
 import { intro, mountIntro } from './electron-lesson.js';
 import { explainCheck } from './why.js';
@@ -202,15 +203,16 @@ function reviewMinutes(n) {
   return Math.max(1, Math.round(n * per / 60));
 }
 function todayHTML(due, left) {
-  if (!S.lastVisit && !S.plan && !Log.all().length && !Object.keys(S.read).length && !savedExam()) {
+  if (!S.workshop && !S.lastVisit && !S.plan && !Log.all().length && !Object.keys(S.read).length && !savedExam()) {
     return `<div class="today"><h2>What are you studying today?</h2>
       ${goalLinks(S.studyGoal)}
       <p><a href="#/path/7">Topic 7 demo</a> · Compare substitution and elimination</p><div id="todayweak"></div></div>`;
   }
   const items = [];
+  for (const s of dueSkills(S.workshop,today())) items.push([skillRoute(s),s.title,'new seven-day check']);
   for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
-  const canMix = !requiredMissing('mix', []).length;
-  const mix = Mix.status(mixCtx()), mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
+  const mix = requiredMissing('mix', []).length ? {state:'unavailable',topics:[]} : Mix.status(mixCtx());
+  const canMix = mix.state!=='unavailable', mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
     { new: `10 problems from topic${mix.topics.length > 1 ? 's' : ''} ${mix.topics.join(', ')}`, going: mix.repair ? `follow-up · ${mix.done}/${mix.n} initial questions complete` : `question ${mix.at} of ${mix.n}`, done: `initial ${mix.ok}/${mix.n}${mix.repairs?.n ? ' · follow-ups ' + mix.repairs.ok + '/' + mix.repairs.n : ''}` }[mix.state]];
   const started = Log.all().length > 0;
   if (canMix && started && mix.state !== 'done') items.push(mixItem);
@@ -260,7 +262,7 @@ pages[''] = () => {
   const [mName, mFact] = dayPick(fun.motd, 'motd');
   return `<section class="card hero"><div class="hero-hy" title="Izzy, the isomer mentor">${hy('peek', 96)}</div><div>
     ${started ? '<h1>Today</h1>' : '<h1>Isomentor</h1>\n    <p>Organic chemistry, one electron pair at a time. Draw mechanisms, find out why an arrow is wrong, and come back on the days that make it stick.</p>'}
-    <p class="muted">${read} of ${guide.chapters.length} topics read · ${solved} problem${solved === 1 ? '' : 's'} tried${stats().streak ? ` · ${stats().streak}-day streak` : ''}</p>
+    <p class="muted">${read} of ${guide.chapters.length} topics read · ${solved} problem${solved === 1 ? '' : 's'} tried${stats().streak ? ` · ${stats().streak}-day card review streak` : ''}</p>
     ${todayHTML(due, left)}
     ${S.lastVisit || S.plan || started ? `<details><summary>Change study goal</summary>${goalLinks(S.studyGoal)}</details>` : ''}
     </div></section>
@@ -364,6 +366,7 @@ pages.ch = async ([n]) => {
     <h1>${esc(c.title)}</h1><div class="lesson-sheet">
     <p><b>Goal</b> · ${rich(c.objective)}</p>
     <div class="row"><button class="pri" data-chquiz="${c.number}">Quiz me on this topic</button>
+      ${skills.filter(s=>s.ch===c.number).map(s=>`<a class="btn" href="${skillRoute(s)}">${s.title}</a>`).join('')}
       ${[6,7].includes(c.number) ? '<a class="btn" href="#/mech/intro">Learn curved arrows</a><a class="btn" href="#/energy">Read an energy diagram</a>' : ''}
       ${c.number === 7 ? '<a class="btn" href="#/mech/intro/compare">Compare SN2 and E2</a>' : ''}
       ${c.number === 4 ? '<a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
@@ -387,21 +390,22 @@ pages.ch = async ([n]) => {
       ${names.some(x => x.ch === c.number) ? `<a class="btn" href="#/name/ch/${c.number}">Naming drill</a><a class="btn" href="#/draw/ch/${c.number}">Drawing drill</a>` : ''}
       ${flagButton('Topic ' + c.number + ': ' + c.title)}
     </div>
+    ${S.read[c.number]?Mix.coverage(TRENDS,c.number):''}
     <p class="row" style="justify-content:space-between;margin-top:1.4rem">
       <span>${prev ? `<a href="#/ch/${prev.number}">← ${prev.number}. ${esc(prev.title)}</a>` : ''}</span>
       <span>${next ? `<a href="#/ch/${next.number}">${next.number}. ${esc(next.title)} →</a>` : ''}</span></p>`;
 };
-pages.ch.after = ([n]) => {
-  app.querySelector('[data-chquiz]')?.addEventListener('click', async e => {
-    const n = Number(e.currentTarget.dataset.chquiz);
+async function quizTopic(button,n) {
     const o = { topics: [n], kinds: PKINDS.map(k => k[0]), filter: 'all', n: 10, mins: 0 };
-    const button = e.currentTarget;
     const pool = await practicePool(o).catch(() => null);
     if (!pool) { toast('Could not load the topic map. Tap Quiz again to retry.'); return; }
     if (!button.isConnected) return;
     if (!pool.length) { toast('No quiz items for this topic yet. Try the chapter questions.'); return; }
     startPractice(o, pool);
-  }); $('#chpad').ontoggle = e => { if (e.target.open && !$('#pad').firstChild) createPad($('#pad')); }; $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
+}
+pages.ch.after = ([n]) => {
+  app.querySelector('[data-chquiz]')?.addEventListener('click',e=>quizTopic(e.currentTarget,Number(n)));
+  $('#chpad').ontoggle = e => { if (e.target.open && !$('#pad').firstChild) createPad($('#pad')); }; $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
 
 // ---- reagents ----
 function reagentTable(list, hl = esc) {
@@ -492,7 +496,7 @@ pages.practice = ([set]) => {
     <label class="tool-query">Find a practice tool <input id="tools-query" type="search" placeholder="Try exam, chair or NMR"></label>
     <span id="tools-found" role="status"></span>
     <div id="tool-groups">
-    <h2>How can I test myself?</h2>${tiles([['#/mock','Mock exam','Try Form A or B under a time limit.'],['#/mix', 'Mixed practice', 'Ten problems across patterns. Miss one and you get a different one like it.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
+    <h2>How can I test myself?</h2>${tiles([['#/workshop','Guided lessons','Worked examples and seven-day checks for formal charge, acids, R/S and carbonyl addition.'],['#/workshop/sheet','Practice on paper','A printable worksheet with four problems and a separate answer key.'],['#/mock','Mock exam','Try Form A or B under a time limit.'],['#/mix', 'Mixed practice', 'Practice patterns from your selected topics, with extra questions after a miss.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
     <h2>How does this reaction work?</h2>${tiles([['#/rxn/predict','Predict the product','Draw the major product from the reagents.'],['#/mech', 'Mechanisms', missing.has('mechanisms') ? 'Temporarily unavailable' : `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
     <h2>What is this structure?</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
@@ -1156,13 +1160,14 @@ pages.stats = () => {
   const nm = Object.values(S.names || {}), nmRight = nm.reduce((a, r) => a + r.right, 0), nmTries = nm.reduce((a, r) => a + r.tries, 0);
   return `<h1>Progress</h1>
     <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">Settings and about</a></div>
+    ${skillProgress(S.workshop,today())}
     ${Mix.progressHTML(mixCtx())}
     <details class="cardstats"><summary>Review card numbers</summary>
     <div class="grid stats">
       <div class="card"><b>${s.total}</b><small>cards started</small></div>
       <div class="card"><b>${s.mature}</b><small>mature (interval 3 weeks or more)</small></div>
       <div class="card"><b>${s.retention == null ? '–' : Math.round(100 * s.retention) + '%'}</b><small>${s.recalled} of ${s.reviews30} repeat reviews rated Hard or higher, ${s.days[0]} through ${s.days.at(-1)} (target ${Math.round(100 * S.retention)}%)</small></div>
-      <div class="card"><b>${s.streak}</b><small>day streak</small></div>
+      <div class="card"><b>${s.streak}</b><small>day card review streak</small></div>
       <div class="card"><b>${nmTries ? Math.round(100 * nmRight / nmTries) + '%' : '–'}</b><small>naming drill · ${nmRight} of ${nmTries} first attempts correct, all saved practice</small></div>
     </div>
     <h2>Card ratings over 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days,'Ratings')}
@@ -1998,8 +2003,10 @@ pages.path = args => Path.render(pathCtx(), args) ?? notFound();
 pages.path.after = args => Path.after(pathCtx(), args);
 // ---- mixed practice (js/mix.js) ----
 let trendIds = null; // card id → problem id, for reading the answer log by pattern
-const mixCtx = () => ({ ...pathCtx(), TRENDS, chapter,
-  answers: () => { trendIds ||= new Map(TRENDS.flatMap(t => t.items.map(x => [cardId(x), x]))); return Log.all().filter(e => trendIds.has(e[1])).map(e => ({ t: e[0], item: trendIds.get(e[1]), ok: !Log.wrong(e) })); } });
+const mixCtx = () => ({ ...pathCtx(), TRENDS, chapter,quiz:quizTopic,
+  flagProblem:item=>flagButton('Mixed practice '+item),
+  recordConcept:(item,grade,got)=>Log.add({id:item,kind:'concept',score:grade>=3,...got}),
+  answers: () => { trendIds ||= new Map(TRENDS.flatMap(t => t.items.map(x => [x.startsWith('concept:')?x:cardId(x), x]))); return Log.all().filter(e => trendIds.has(e[1])).map(e => ({ t: e[0], item: trendIds.get(e[1]), ok: !Log.wrong(e) })); } });
 pages.mix = args => Mix.render(mixCtx(), args) ?? notFound();
 pages.mix.after = args => Mix.after(mixCtx(), args);
 
@@ -2295,6 +2302,18 @@ pages.mo.after = () => {
   const nx = $('#monext'); if (nx) { nx.onclick = () => { mo.i++; mo.cur = null; show(); }; nx.focus(); }
 };
 
+let workshopModule, worksheetModule;
+pages.workshop = async ([id]) => {
+  if (id==='sheet') return (worksheetModule=await import('./worksheet.js')).sheet();
+  workshopModule ||= await import('./workshop.js');
+  if (!id) return workshopModule.overview(S,today());
+  return skills.some(s=>s.id===id)?'<div id="skill-lab"></div>':notFound();
+};
+pages.workshop.after = ([id])=>{
+  if (id==='sheet') return worksheetModule.bindSheet();
+  const skill=skills.find(s=>s.id===id);
+  if (skill) workshopModule.mount($('#skill-lab'),skill,{S,save,day:today,record:Log.add,flag:flagButton});
+};
 let chairModule;
 pages.chairs = async () => (chairModule = await import('./chairs.js')).render();
 pages.chairs.after = () => chairModule.mount();
@@ -2531,6 +2550,8 @@ function describeItem(itemId) {
   if (itemId.startsWith('aa:')) { topic(25); f.push(['deck:amino', 'amino acids drill', 'deck']); return { features: f }; }
   if (itemId.startsWith('spec:')) { const k = itemId.split(':')[1], sk = SPEC_SKILLS[k]; if (sk) { topic(sk[1]); f.push(['deck:spec', 'spectroscopy drills', 'deck'], ['sp:' + k, 'spectroscopy: ' + sk[0], 'specskill']); } return { features: f }; }
   if (itemId.startsWith('mo:')) { topic(16); f.push(['deck:mo', 'MO builder', 'deck']); return { features: f }; }
+  if (itemId.startsWith('concept:')) { const t=TRENDS.find(t=>t.items.includes(itemId)); if(t) topic(t.ch); return {features:f}; }
+  if (itemId.startsWith('skill:')) { const s=skills.find(s=>s.id===itemId.split(':')[1]); if (s) topic(s.ch); return {features:f}; }
   if (itemId.startsWith('en:')) { topic(({barriers:6,sn1:7,sn2:7,hbr:8,hydration:8,eas:12,brabs:6,clabs:6,ionize:7})[itemId.slice(3)] || 16); f.push(['deck:energy', 'energy diagrams', 'deck']); return { features: f }; }
   if (itemId.startsWith('rr:')) { const r = reagents.find(x => reagentId(x.r) === itemId.split(':')[2]); if (r) { topic(r.ch); f.push(['role:' + r.role, `reagent roles: ${r.role.toLowerCase()}`, 'reagrole']); }
     f.push(['deck:rr', 'reagent roles', 'deck']); return { features: f }; }
@@ -2557,6 +2578,8 @@ function itemLabel(itemId) {
   if (itemId.startsWith('aa:')) return 'Amino acids: ' + itemId.slice(3).split(':')[0];
   if (itemId.startsWith('spec:')) { const [, k, id, sub] = itemId.split(':'), m = SPEC?.find(x => x.id === id); return cut(`${SPEC_SKILLS[k]?.[0] || 'Spectra'}: ${m ? m.name : id}${sub ? ' (' + sub + ')' : ''}`); }
   if (itemId.startsWith('mo:')) return 'MO builder: ' + (MOSYS.find(x => x[0] === itemId.slice(3))?.[1] || itemId.slice(3));
+  if (itemId.startsWith('concept:')) return TRENDS.find(t=>t.questions?.[itemId])?.questions[itemId].prompt || 'Mixed practice';
+  if (itemId.startsWith('skill:')) return skills.find(s=>s.id===itemId.split(':')[1])?.title || 'Guided lesson';
   if (itemId.startsWith('en:')) return 'Energy diagram: ' + (NOTES.energy?.find(x => x.id === itemId.slice(3))?.title || itemId.slice(3));
   if (itemId.startsWith('aro:')) return 'Aromatic? ' + (NOTES.aromatic?.find(x => x.id === itemId.slice(4).split(':')[0])?.name || itemId.slice(4));
   if (itemId.startsWith('pka:')) return 'pKa: ' + itemId.slice(4);
@@ -2581,6 +2604,8 @@ function itemHref(itemId) {
   if (itemId.startsWith('aa:')) return '#/amino';
   if (itemId.startsWith('spec:')) return '#/spec/' + (SPEC_SKILLS[itemId.split(':')[1]]?.[2] || '');
   if (itemId.startsWith('mo:')) return '#/mo';
+  if (itemId.startsWith('concept:')) return '#/mix/'+(TRENDS.find(t=>t.items.includes(itemId))?.id || '');
+  if (itemId.startsWith('skill:')) return '#/workshop/'+encodeURIComponent(itemId.split(':')[1]);
   if (itemId.startsWith('en:')) return '#/energy/'+encodeURIComponent(itemId.slice(3));
   const c = cardOf(itemId); if (!c) return null;
   return c.deck === 'pair' ? '#/path/' + c.ch : c.kind === 'mech' ? '#/mech/' + c.m.id : c.kind === 'rank' ? '#/rank/' + encodeURIComponent(c.set.cat) : c.kind === 'rxn' || c.kind === 'synth' ? '#/rxn'
@@ -2705,10 +2730,10 @@ const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this
 let keyHandler = null;
 // Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
 const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
-  '#/practice': 'practice mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy butane chairs roles sugars drawsugar amino',
+  '#/practice': 'practice workshop mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy butane chairs roles sugars drawsugar amino',
   '#/exams': 'exams mock plan course', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'], ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;
@@ -2773,7 +2798,7 @@ async function renderPage(name, args, turn) {
   app.classList.toggle('reading', name === 'ch' || name === 'spec');
   const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
   prefs.markNav(a => a.getAttribute('href') === section);
-  const titles = { '': '', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
+  const titles = { '': '', workshop:args[0]==='sheet'?'Printable worksheet':skills.find(s=>s.id===args[0])?.title || 'Guided lessons', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
     mech: args[0] === 'intro' ? 'First steps with curved arrows' : args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', butane: 'Rotate butane', chairs: 'Flip a chair', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   const active = activityInfo(name,args, {
     reaction: name === 'rxn' && args[0] ? rxq?.list[rxq.i] : null,

@@ -2,7 +2,7 @@
 Usage (from the repo root): python -I -X utf8 tools/build_trends.py   (after build_paths.py)
 
 Each pattern has a question, a rule shown only after an answer, and the problems that test it. Problems are card ids
-before hashing: mech:<id>:<step>, pair:<id>, pick:<id>, rxn:<id>, rank:<id>. A problem belongs to one pattern.
+before hashing: mech:<id>:<step>, pair:<id>, pick:<id>, rxn:<id>, rank:<id>, concept:<id>. A problem belongs to one pattern.
 Pattern ids are used in saved practice sets: never rename one.
 
 Leave out problems that only test a memorized value. The rules were written for this site and haven't been reviewed
@@ -146,6 +146,17 @@ def main():
     loose = [f"{k}:{x['id']}" for k in ('pair', 'pick') for x in paths[k + 's'] if f"{k}:{x['id']}" not in seen]
     assert not loose, ('in no pattern', loose)
     out = [dict(zip(('id', 'ch', 'q', 'rule', 'items'), t)) for t in TRENDS]
+    # Short conceptual checks are used in mixed practice only. Stable question
+    # names survive wording edits and leave existing review queues untouched.
+    for pattern in json.loads((ROOT / 'tools/mix_questions.json').read_text('utf-8')):
+        questions = pattern.pop('questions')
+        items = {}
+        for key, problem in questions.items():
+            item = f"concept:{pattern['id']}-{key}"
+            assert item not in seen and len(set(problem['options'])) == 3
+            items[item] = problem
+            seen[item] = pattern['id']
+        out.append(dict(pattern, items=list(items), questions=items))
     (ROOT / 'data/trends.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(len(out), 'patterns,', len(seen), 'problems; topic 7:', {t[0]: len(t[4]) for t in TRENDS if t[1] == 7})
 

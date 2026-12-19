@@ -4,7 +4,7 @@ export const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 export const chooseLocal = name => globalThis.confirm?.(
   `Another tab changed ${name}. OK keeps this tab’s version. Cancel keeps the version already saved in the other tab.`
 ) === true;
-const maps=new Set(['cards','read','mech','names','draws','path','rank','rxn','display']);
+const maps=new Set(['cards','read','workshop','studio','mech','names','draws','path','rank','rxn','display']);
 const object=x=>x && typeof x==='object' && !Array.isArray(x);
 const keys=(...objects)=>[...new Set(objects.flatMap(o=>Object.keys(o||{})))];
 function mergeMap(base,local,remote,pick) {

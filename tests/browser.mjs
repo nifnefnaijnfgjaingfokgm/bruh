@@ -1,3 +1,4 @@
+import { workshopChecks } from './workshop.mjs';
 import { tabChecks } from './tab-safety.mjs';
 import { teachingChecks } from './teaching.mjs';
 // Checks in a real browser (Chromium, through Playwright), run on GitHub on each upload:
@@ -38,6 +39,7 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   const browser = await chromium.launch();
+  await workshopChecks(browser, BASE);
   await teachingChecks(browser, BASE);
   await tabChecks(browser, BASE);
   await offlineChecks(browser, BASE);

@@ -48,6 +48,32 @@ export function parseBackup(input) {
   }
   if (study.practiceOpts != null) check(list(study.practiceOpts.kinds, str));
   for (const k of ['newLog','path','plan','course','mix','rank','display']) if (study[k] != null) check(record(study[k]));
+  if (study.studio != null) {
+    check(record(study.studio));
+    const values=o=>record(o) && Object.values(o).every(a=>list(a,str));
+    for (const s of Object.values(study.studio)) {
+      check(record(s) && (s.note==null || str(s.note)));
+      if (s.plan!=null) check(record(s.plan) && Object.values(s.plan).every(str));
+      if (s.selected!=null) check(Number.isInteger(s.selected) && s.selected>=0);
+      const b=s.backward;
+      if (b!=null) check(Number.isInteger(b.k) && b.k>=0 && b.k<30 && values(b.picks) && values(b.opts) && finite(b.misses));
+      if (s.draft!=null) {
+        const d=s.draft.route;
+        check(record(s.draft) && (d==null || (Number.isInteger(d.i) && d.i>=0 && ['r','f','s'].includes(d.phase)
+          && list(d.opts,a=>list(a,str)) && d.i<d.opts.length && values(d.tried) && record(d.first) && record(d.hinted)
+          && list(d.oc,a=>a===null || (list(a.f,str) && list(a.s,str))))));
+      }
+    }
+  }
+  if (study.workshop != null) {
+    check(record(study.workshop));
+    for (const s of Object.values(study.workshop)) {
+      check(record(s) && str(s.seen) && (s.due==null || str(s.due)));
+      if (s.draft) check(record(s.draft.values) && Object.values(s.draft.values).every(str));
+      for (const a of [s.compare,s.near,s.far]) if (a!=null)
+        check(record(a) && str(a.day) && typeof a.ok==='boolean' && list(a.errors || [],str));
+    }
+  }
   for (const o of [study.plan,study.mockOpts]) if (o != null) {
     check(record(o) && (o.exam == null || str(o.exam)));
     if (o.topics != null) check(list(o.topics,Number.isInteger));

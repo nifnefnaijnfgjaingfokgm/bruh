@@ -458,7 +458,7 @@ function diastereotopicNote(g) {
   const faces = A.some(a => a.ring && !a.ar && a.nb.every(n => n.o === 1) && (a.h === 1 && out(a).length === 1 || a.h === 0 && out(a).length === 2 && g.cls[out(a)[0].i] !== g.cls[out(a)[1].i]));
   const ringCH2 = faces && A.some(a => a.ring && !a.ar && a.h === 2);
   const ch2 = A.some(a => a.el === 'C' && a.h === 2 && !a.nb.some(n => n.o > 1));
-  if ((stereo && ch2) || ringCH2) return 'Counted by symmetry (topologically). The two H of some CH₂ groups here are diastereotopic and can give separate signals in a real spectrum.';
+  if ((stereo && ch2) || ringCH2) return 'This model groups the two H on each CH₂ by connectivity. A stereocenter or a substituted ring can make them diastereotopic, so some pairs may have different shifts.';
   return '';
 }
 

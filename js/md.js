@@ -18,7 +18,9 @@ export function inline(s) {
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, h) => {
       const r = route(h.replace(/&amp;/g, '&'));
-      const ext = /^https?:/.test(r);
+      const ext = /^https?:/i.test(r);
+      // Imported notes and cards share this renderer with the course.
+      if (!ext && /^[a-z][a-z0-9+.-]*:/i.test(r.replace(/[\x00-\x20]/g,''))) return t;
       return `<a href="${esc(r)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`;
     });
 }
