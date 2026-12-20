@@ -2,6 +2,7 @@
 // The site's modules expect a browser; a small in-memory localStorage (and window) is enough for them here.
 // GitHub runners already provide Python for the static-site build.
 if (process.env.GITHUB_ACTIONS) {
+  await import('../tools/check_keys.mjs');
   const { execFileSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
   execFileSync('python3', ['-I', fileURLToPath(new URL('../tools/editions.py', import.meta.url)), '--check'], { stdio: 'inherit' });

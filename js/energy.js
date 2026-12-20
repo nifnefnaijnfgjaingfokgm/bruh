@@ -1,3 +1,4 @@
+import { diagramKey } from './diagram-key.js';
 // Values are illustrative relative free energies. The horizontal coordinate
 // follows the reaction path. Horizontal distances do not represent time.
 import { esc } from './md.js';
@@ -103,7 +104,7 @@ function chart(pr,pts,current,selected) {
       const top=other ? p.e>other.e : high;
       const dx=other ? (p.pi?-7:0) : 0;
       return `<g class="enpt${selected.includes(p.id)?' pick':''}" data-chart-point="${p.id}" transform="translate(${x(p.j,p.pi)} ${y(p.e)})">
-        ${current===p.id?'<circle r="14" class="enring"/>':''}<circle r="7"/>
+        ${current===p.id?'<circle r="14" class="enring"/>':''}${selected.includes(p.id)?'<rect x="-7" y="-7" width="14" height="14"/>':'<circle r="7"/>'}
         <text class="molab" x="${dx}" y="${top?-20:23}" text-anchor="middle">${p.id.toUpperCase()} · ${p.e}</text></g>`;
     }).join('')}</svg>`;
 }
@@ -131,7 +132,8 @@ export function lesson(host,profiles,mechs,start,record,flag) {
       <div class="energy-grid"><section class="card energy-plot"><h2>${esc(profile.title)}</h2>
       ${chart(profile,pts,inspect || task.mark,selected)}
       <div class="row level-points">${pts.map(p=>`<button data-level="${p.id}" aria-pressed="${selected.includes(p.id)||inspect===p.id}">${p.id.toUpperCase()} · ${p.e}${selected.includes(p.id)?' ✓':''}</button>`).join('')}</div>
-      <p class="note">${profile.paths.length>1?'Path A is solid. Path B is dashed. ':''}${task.ids && !finished?'Choose your answer on the plot or with the point buttons.':'Select any point to inspect it.'}</p></section>
+      <p class="note">${profile.paths.length>1?'Path A is solid. Path B is dashed. ':''}${task.ids && !finished?'Choose your answer on the plot or with the point buttons.':'Select any point to inspect it.'}</p>
+      ${diagramKey('energy',{paths:profile.paths.length>1,open:host.querySelector('.diagram-key')?.open})}</section>
       <section class="card energy-quiz">
       ${point ? `<div class="level-info" role="status"><b>${point.id.toUpperCase()} · ${kindName[point.kind]}</b> ${esc(point.label)}
       ${detail ? `<p>${esc(detail)}</p><div id="step-structure"></div><a href="#/mech/${profile.id}/watch">Watch this mechanism</a>` : ''}</div>` : ''}

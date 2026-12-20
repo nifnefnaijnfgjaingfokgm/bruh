@@ -35,18 +35,26 @@ export async function requestFile(url, text = false, retry = false) {
 
 export const missing = new Set();
 const loaded = {};
-export async function loadCatalog(keys = Object.keys(catalog)) {
-  await Promise.all(keys.map(async key => {
-    const [, path, fallback, valid] = catalog[key];
-    try {
-      const value = await requestFile(path, key === 'cards', missing.has(key));
-      if (!valid(value)) throw new Error('Incomplete data');
-      loaded[key] = value;
-      missing.delete(key);
-    } catch {
-      loaded[key] = fallback;
-      missing.add(key);
-    }
+const inFlight = new Map();
+async function loadEntry(key) {
+  const [, path, fallback, valid] = catalog[key];
+  try {
+    const value = await requestFile(path, key === 'cards', missing.has(key));
+    if (!valid(value)) throw new Error('Incomplete data');
+    loaded[key] = value;
+    missing.delete(key);
+  } catch {
+    loaded[key] = fallback;
+    missing.add(key);
+  }
+}
+export async function loadCatalog(keys = Object.keys(catalog), reuse=false) {
+  await Promise.all(keys.map(key=>{
+    if (inFlight.has(key)) return inFlight.get(key);
+    if (reuse && Object.hasOwn(loaded,key)) return;
+    const pending=loadEntry(key).finally(()=>inFlight.delete(key));
+    inFlight.set(key,pending);
+    return pending;
   }));
   return loaded;
 }

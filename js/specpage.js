@@ -1,3 +1,4 @@
+import { diagramKey, answerMark } from './diagram-key.js';
 import { bindChoices } from './evidence.js';
 // Spectra pages (#/spec): ¹H NMR assignment, signal counting, IR, mass spectrometry and structure-ID puzzles.
 // Loaded only when one of these pages opens (like Insights); RDKit.js loads after that, the first time a page needs it.
@@ -10,6 +11,8 @@ export const CSS = `.sp-tiles{display:grid;grid-template-columns:repeat(auto-fit
 .sp-spec text{fill:var(--ink);font-size:11px;font-family:inherit}.sp-spec .ax{stroke:var(--ink);stroke-width:1;opacity:.6}.sp-spec .grid{stroke:var(--line);stroke-width:1}
 .sp-spec .ln{stroke:var(--ink);stroke-width:1.4}.sp-spec .curve{fill:none;stroke:var(--ink);stroke-width:1.3}
 .sp-spec .hit{fill:transparent;cursor:pointer}.sp-spec .hit:hover,.sp-spec .hit:focus{fill:color-mix(in srgb,var(--acc) 14%,transparent);outline:none}
+.sp-spec .hit:is(.sel,.done,:focus-visible){stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.sp-spec .hit.done{stroke-dasharray:5 3}
 .sp-spec .sel{fill:color-mix(in srgb,var(--acc) 22%,transparent)}.sp-spec .done{fill:color-mix(in srgb,#2a9d5c 16%,transparent)}
 .sp-spec .lab{font-size:10px;opacity:.85}.sp-spec .tagd{fill:var(--acc);font-weight:600}
 .sp-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem;align-items:start}@media (max-width:700px){.sp-two{grid-template-columns:1fr}}
@@ -86,7 +89,7 @@ export function nmrSVG(sig, { pick = null, done = new Set(), max = null, showMul
     const x0 = x(s.shift + span), x1 = x(s.shift - span), peakTop = s.br ? yOf(s.n * 0.35) : Math.min(...ls.map(([, v]) => yOf(v * s.n)));
     body += `<text class="lab" x="${x(s.shift)}" y="${Math.max(top - 2, peakTop - 6)}" text-anchor="middle">${s.n}H${showMult ? ' ' + s.mult : ''}</text>`;
     const cls = pick === k ? 'hit sel' : done.has(k) ? 'hit done' : 'hit';
-    if (id==='nmr') body += `<rect class="${cls}" data-${id}="${k}" tabindex="0" role="button" aria-label="Signal at ${s.shift.toFixed(2)} ppm, ${s.n}H, ${SP.multName(s.mult)}" x="${Math.min(x0, x1)}" y="${top - 16}" width="${Math.max(16, Math.abs(x1 - x0))}" height="${base - top + 16}" rx="4"/>`;
+    if (id==='nmr') body += `<rect class="${cls}" data-${id}="${k}" tabindex="0" role="button" aria-pressed="${pick===k}" aria-label="Signal at ${s.shift.toFixed(2)} ppm, ${s.n}H, ${SP.multName(s.mult)}${done.has(k)?', assigned to '+s.label:''}"  x="${Math.min(x0, x1)}" y="${top - 16}" width="${Math.max(16, Math.abs(x1 - x0))}" height="${base - top + 16}" rx="4"/>`;
   });
   return `<svg class="sp-spec" viewBox="0 0 ${W} ${H}" role="group" aria-label="¹H NMR spectrum, ${sig.length} signals">${body}</svg>`;
 }
@@ -161,7 +164,7 @@ function signalList(st) {
   const buttons = sig.map((s, k) => {
     const parts = signalText(s).split(' · ');
     return `<button type="button" data-signal="${k}" aria-pressed="${sel === k}"${candidates && !candidates.includes(k) ? ' hidden' : ''}>
-      <strong>${parts.slice(0, 2).join(' · ')}${done.has(k) ? ' ✓ ' + s.label : ''}</strong>
+      <strong>${parts.slice(0, 2).join(' · ')}${done.has(k) ? ' ✓ ' + s.label : ''}${sel===k?' · Selected':''}</strong>
       <small>${parts.slice(2).join(' · ')}</small></button>`;
   });
   const overlap = sig.some((s, k) => sig.some((t, j) => k !== j && s.shift === t.shift));
@@ -201,6 +204,7 @@ function nmrPage(site, id) {
     <div>${sel != null ? '<div tabindex="0" role="group" aria-label="Signal close-up">' + zoomSVG(sig[sel]) + '</div>' : '<p class="muted ins-small">Select a peak or use the signal list to see it close up.</p>'}</div></div>
     ${nmrSVG(sig, { pick: sel, done: new Set(done.keys()), id: 'nmr' })}${LABEL}
     ${signalList(state.nmr)}
+    ${diagramKey('nmr',{open:state.nmr.keyOpen})}
     <div role="status" id="nstatus">${msg}</div>
     ${sel != null ? `<div class="row"><button id="nprev">Previous signal</button><button id="nforward">Next signal</button></div>` : ''}
     ${sel != null && !done.has(sel) ? `<p id="nquestion">Which H produce ${signalText(sig[sel])}?</p><div class="sp-chips" role="group" aria-labelledby="nquestion">${letters.map(l => {
@@ -220,6 +224,8 @@ function nmrWhy(sig, k, l) {
 const nmrSkill = s => s.kind === 'ArH' ? 'ar' : s.kind === 'vinyl' ? 'vinyl' : ['COOH', 'OH', 'ArOH', 'NH', 'NHamide'].includes(s.kind) ? 'xh' : s.kind === 'CHO' ? 'cho' : s.shift >= 3 ? 'hetero' : 'alkyl';
 function nmrAfter(site) {
   const st = state.nmr, app = site.app;
+  const key = app.querySelector('.diagram-key');
+  if (key) key.ontoggle = () => { st.keyOpen = key.open; };
   const redraw = async selector => {
     await site.show();
     if (state.nmr === st) app.querySelector(selector)?.focus();
@@ -322,7 +328,7 @@ function countPage(site, mode) {
     st = state.count = { m, c: SP.signalCount(gr), h: null, cc: null, score: st?.score || [0, 0] };
   }
   const { m, c, h, cc } = st, answered = h != null && cc != null;
-  const btns = (key, val, right) => Array.from({ length: 10 }, (_, k) => k + 1).map(v => `<button data-${key}="${v}"${val != null ? ' disabled' : ''} class="${val != null && v === right ? 'right' : val === v ? 'wrong' : ''}">${v}</button>`).join('');
+  const btns = (key, val, right) => Array.from({ length: 10 }, (_, k) => k + 1).map(v => `<button data-${key}="${v}"${val != null ? ' disabled' : ''} class="${val != null && v === right ? 'right' : val === v ? 'wrong' : ''}">${v}${val!=null?answerMark(v===right,val===v):''}</button>`).join('');
   let pic = structureSVG(m.smiles, { alt: `Structure of ${m.name}` });
   const sig=answered ? SP.protonNMR(g(m)) : [];
   if (answered) {
@@ -480,7 +486,7 @@ function msPage(site) {
   const { q, given } = st, done = given != null;
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · Mass spec ${st.score[1] ? `· ${st.score[0]} / ${st.score[1]}` : ''}</p>
     <h1>Mass spectrometry</h1><p>${q.q}</p>${q.svg || ''}
-    <div class="sp-chips">${q.opts.map(o => `<button data-ms="${esc(o)}"${done ? ' disabled' : ''} class="${done && o === q.want ? 'right' : done && o === given ? 'wrong' : ''}">${esc(q.labels?.[o] || o)}</button>`).join('')}</div>
+    <div class="sp-chips">${q.opts.map(o => `<button data-ms="${esc(o)}"${done ? ' disabled' : ''} class="${done && o === q.want ? 'right' : done && o === given ? 'wrong' : ''}">${esc(q.labels?.[o] || o)}${done?answerMark(o===q.want,o===given):''}</button>`).join('')}</div>
     ${done ? `<p class="${given === q.want ? 'ok' : 'no'}">${given === q.want ? '✓' : '✗'} ${q.why}</p><div class="row"><button class="pri" id="msnext">Next →</button>${site.flagButton('Spectra MS ' + q.kind + ' ' + q.id)}</div>` : ''}
     <p class="sp-label">Nominal masses from the most common isotopes (C 12, H 1, N 14, O 16, ³⁵Cl, ⁷⁹Br). Fragment peaks are drawn for teaching, not measured.</p>`;
 }

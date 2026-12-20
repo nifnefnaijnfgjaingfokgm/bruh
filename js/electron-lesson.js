@@ -1,3 +1,4 @@
+import { diagramKey } from './diagram-key.js';
 import { createMech } from './mech.js';
 import { explainCheck } from './why.js';
 
@@ -33,6 +34,7 @@ export function intro(mode) {
         ${tryIt ? `<div class="row"><button id="check-transfer" class="pri">Check arrows</button><button id="restart-transfer">Start over</button></div>` :
         `<div class="row"><button id="before-transfer">Before</button><button id="both-transfer" class="pri">Show both arrows</button><button id="after-transfer">Products</button></div>`}
         <p id="transfer-response" role="status"></p>
+        ${tryIt ? diagramKey('mech') : ''}
       </section>
       <section class="card">
       ${tryIt ? `<span class="tag">Guided practice</span><h2>One arrow is in place</h2>

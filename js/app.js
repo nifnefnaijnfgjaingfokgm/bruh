@@ -1,3 +1,9 @@
+import { readSummary } from './today.js';
+import { diagramKey, answerMark } from './diagram-key.js';
+import { changeFor, priorItems, correctionsPage, notice, revisionNotice } from './corrections.js';
+import { makeCards,mechanismCards,rankingCards,mechCardId,rankCardId,rxnCardId,sidCardId } from './course-cards.js';
+import { createRegister, keyDetails } from './key-records.js';
+import {band,placed,rankCorrect,rankText,rankScope,tieNote,markPosition,direction,distractors,reasonQuestion} from './rank-policy.js';
 import { markChemistry, notationSample } from './notation.js';
 import { icon, arrowCue } from './study-controls.js';
 import { createTrail } from './trail.js';
@@ -149,29 +155,14 @@ let guide, cards, reagents, names, fun;
 const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', pair: 'Compare and choose', sid: 'Structure ID', evidence: 'Spectral evidence', own: 'My cards' };
 // Interactive decks join your reviews once you have tried an item on its own page (or reviewed that deck on purpose).
 const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth', 'sid', 'pair', 'evidence']);
+let register, summary, loading;
+const keysForCourse=()=>register ||= createRegister(cards,TRENDS,NOTES,PATHS);
 function buildCards() {
-  const list = [], have = new Set();
-  const add = (front, back, ch, deck) => { if (have.has(front)) return; have.add(front); list.push({ id: cardId(front), front, back, ch, deck }); };
-  for (const line of guide.tsv) { const [front, back, tags = ''] = line.split('\t'); add(front, back, Number((tags.match(/ch-(\d+)/) || [])[1]) || 0, 'guide'); }
-  for (const c of guide.chapters) for (const q of c.questions || []) add(q.prompt, q.answer, c.number, 'guide');
-  for (const [ch, q, a] of guide.practice) add(q, a, ch, 'guide');
-  for (const r of reagents) add(`What does this reagent do? ${r.r}`, r.does, r.ch, 'reagent');
-  for (const o of S.own) add(o.front, o.back, o.ch || 0, 'own');
-  for (const m of MECHS || []) m.steps.forEach((st, i) => { if (!st.arrows.length) return;
-    list.push({ id: mechCardId(m.id, i), front: `${m.title}: ${st.note}`, back: st.after, ch: m.ch || 0, deck: 'mech', kind: 'mech', m, i }); });
-  for (const x of RXN?.predict || []) list.push({ id: rxnCardId(x.id), front: `Product of ${x.sname} with ${x.reagents}`, back: x.why, ch: x.ch, deck: 'rxn', kind: 'rxn', x });
-  for (const x of RXN?.synth || []) list.push({ id: rxnCardId(x.id), front: `Synthesis: ${x.sname} to ${x.tname}`, back: x.why, ch: x.ch, deck: 'synth', kind: 'synth', x });
-  // Pairs and pathway questions from the topic paths (js/path.js).
-  for (const x of PATHS.pairs) list.push({ id: cardId('pair:' + x.id), front: `Compare: ${[...new Set(x.m.map(m => PATHS.mols[m].n))].join(' and ')} with ${[...new Set(x.r)].join(' and ')}`, back: `${x.w.join(' ')} What made the difference: ${x.k[0]}.`, ch: x.ch, deck: 'pair', kind: 'pair', x });
-  for (const x of PATHS.picks) list.push({ id: cardId('pick:' + x.id), front: `${x.q || 'Main pathway:'} ${PATHS.mols[x.m].n} with ${x.r}`, back: `${x.a}. ${x.w}`, ch: x.ch, deck: 'pair', kind: 'pick', x });
-  for (const set of RANKS || []) list.push({ id: rankCardId(set.id), front: set.q, back: set.why, ch: 0, deck: 'rank', kind: 'rank', set });
-  (SPEC || []).filter(x => x.use === 'puzzle').forEach((x, k) => list.push({ id: sidCardId(x.id), front: `Structure ID puzzle ${k + 1}`, back: x.name, ch: 15, deck: 'sid', kind: 'sid', x }));
-  list.push(...Evidence.cardsFor(cardId));
-  // Topic order: new cards arrive topic by topic, foundations first.
-  cards = list.sort((a, b) => (a.ch || 99) - (b.ch || 99));
+  cards=makeCards({guide,reagents,MECHS,RXN,PATHS,RANKS,SPEC,own:S.own});
+  register=null;
 }
-async function loadData(keys) {
-  const data = await loadCatalog(keys);
+async function loadData(keys,reuse=false) {
+  const data = await loadCatalog(keys,reuse);
   if (!data.guide) return;
   ({ guide, reagents, names, fun, mechanisms: MECHS, rankings: RANKS, reactions: RXN,
      notes: NOTES, spectra: SPEC, paths: PATHS, trends: TRENDS } = data);
@@ -179,6 +170,47 @@ async function loadData(keys) {
   guide.tsv = data.cards.replace(/\r/g, '').split('\n').filter(Boolean);
   guide.practice = data.practice;
   buildCards(); moveAliased(data.aliases); updateDue();
+}
+// These routes only read topic metadata, due IDs and saved attempt headers.
+const menuPages=new Set(['','learn','exams']);
+// Standalone drills don't need the practice banks or the full study guide.
+const drillFiles=new Map([
+  ['mech',['mechanisms','notes']], ['energy',['mechanisms','notes']],
+  ['rank',['rankings','notes']], ['corrections',['rankings','notes']]
+]);
+async function startCourse() {
+  const page=location.hash.replace(/^#\/?/,'').split('/')[0];
+  if (!menuPages.has(page) && !drillFiles.has(page)) return loadData();
+  const [file,menu]=await Promise.all([
+    requestFile('data/today.json').catch(()=>null),
+    loadCatalog(['aliases','fun',...(drillFiles.get(page) || [])])
+  ]);
+  try { summary=readSummary(file,S.own); }
+  catch { return loadData(undefined,true); } // Old or incomplete offline release
+  guide=summary.guide;
+  cards=summary.cards;
+  fun=menu.fun;
+  moveAliased(menu.aliases);
+  updateDue();
+}
+async function ensureCourse(page) {
+  if (!summary || loading) return loading;
+  const files=drillFiles.get(page);
+  if (files) {
+    const data=await loadCatalog(files,true);
+    if (!summary) return; // Finder may already have loaded everything.
+    if (MECHS===data.mechanisms && RANKS===data.rankings && NOTES===data.notes) return;
+    MECHS=data.mechanisms;
+    RANKS=data.rankings;
+    NOTES=data.notes;
+    const byId=new Map([...mechanismCards(MECHS),...rankingCards(RANKS)].map(c=>[c.id,c]));
+    cards=summary.cards.map(c=>byId.get(c.id) || c);
+    register=null;
+    return;
+  }
+  // Finder, a route change and optional Insights can share this request.
+  loading=loadData(undefined,true).then(()=>{summary=null;}).finally(()=>{loading=null;});
+  return loading;
 }
 const fileNotice = keys => `<section class="card recovery" aria-label="Unavailable study material">
   <p role="status">Some study material is unavailable. Counts may be incomplete.</p>
@@ -197,7 +229,10 @@ app.addEventListener('click', async e => {
   if (!button || button.disabled) return;
   const key = button.dataset.retry;
   button.disabled = true; button.textContent = 'Retrying…';
-  if (key) await loadData([key]);
+  if (key) {
+    if (summary) await ensureCourse();
+    await loadData([key]);
+  }
   if (!button.isConnected) return;
   await show();
   const retry = app.querySelector(`[data-retry="${key}"]`);
@@ -234,8 +269,9 @@ function todayHTML(due, left) {
   }
   const items = [];
   for (const s of dueSkills(S.workshop,today())) items.push([skillRoute(s),s.title,'new seven-day check']);
-  for (const p of Path.dueReturns(PATHS.paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
-  const mix = requiredMissing('mix', []).length ? {state:'unavailable',topics:[]} : Mix.status(mixCtx());
+  const paths=summary?.paths || PATHS.paths;
+  for (const p of Path.dueReturns(paths, S.path, today())) items.push([`#/path/${p.ch}/back`, `Come back to ${p.title.toLowerCase()}`, 'about 8 questions']);
+  const mix = requiredMissing('mix', []).length ? {state:'unavailable',topics:[]} : Mix.status(summary ? {S,today,TRENDS:summary.trends,itemCard:summary.hasQuestion} : mixCtx());
   const canMix = mix.state!=='unavailable', mixItem = ['#/mix', { new: 'Start a practice set', going: 'Continue your practice set', done: 'Do another practice set' }[mix.state],
     { new: `10 problems from topic${mix.topics.length > 1 ? 's' : ''} ${mix.topics.join(', ')}`, going: mix.repair ? `follow-up · ${mix.done}/${mix.n} initial questions complete` : `question ${mix.at} of ${mix.n}`, done: `initial ${mix.ok}/${mix.n}${mix.repairs?.n ? ' · follow-ups ' + mix.repairs.ok + '/' + mix.repairs.n : ''}` }[mix.state]];
   const started = Log.all().length > 0;
@@ -246,12 +282,12 @@ function todayHTML(due, left) {
   if (lvOpen) items.push([lv.h, `Continue: ${lv.t}`, 'where you left off']);
   const exDays = S.plan?.date ? Math.round((new Date(S.plan.date + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : -1;
   if (exDays >= 0 || S.studyGoal === 'exam') items.push(['#/plan', `Today's study plan`, exDays < 0 ? 'choose an exam date' : exDays === 0 ? 'exam day' : `${exDays} day${exDays > 1 ? 's' : ''} to the exam`]);
-  const newPath = PATHS.paths.find(p => !Object.keys(S.path?.[p.ch]?.first || {}).length);
+  const newPath = paths.find(p => !Object.keys(S.path?.[p.ch]?.first || {}).length);
   if (newPath && lname !== 'path') items.push([`#/path/${newPath.ch}`, `Work through ${newPath.title.toLowerCase()}`, 'draw, compare, check']);
   if (canMix && (!started || mix.state === 'done')) items.push(mixItem);
   const unread = guide.chapters.find(c => !S.read[c.number]);
   if (unread) items.push([`#/ch/${unread.number}`, `Read topic ${unread.number}: ${unread.title}`, unread.objective || '']);
-  const untried = MECHS?.find(m => !mechTried(m));
+  const untried = (summary?.mechanisms || MECHS)?.find(m => !mechTried(m));
   if (untried) items.push([`#/mech/${untried.id}`, `Push arrows: ${untried.title}`, 'a mechanism you haven\'t tried']);
   if (!due && left && S.cardsOnToday) items.push(['#/review', `Learn new cards`, `${left} left today`]);
   if (!items.length) items.push(['#/play/daily', 'Today\'s daily challenge', 'five questions, about three minutes']);
@@ -269,9 +305,12 @@ function todayHTML(due, left) {
 // The strongest Insights pattern, if the log is big enough for one. Loaded after the page shows.
 async function todayWeakSpot() {
   const host = $('#todayweak'); if (!host) return;
+  if (!Log.all().length) return;
   const I = await import('./insights.js');
   const answers = I.prepare(Log.all(), Log.wrong);
-  if (!I.readiness(answers).ready) return;
+  if (!I.readiness(answers).ready || !host.isConnected) return;
+  if (summary) await ensureCourse();
+  if (!host.isConnected || missing.has('guide')) return;
   const top = I.patterns(answers, describeItem).filter(t => t.sig && t.z > 0 && !t.overlap && t.family !== 'time' && t.family !== 'session')
     .sort((a, b) => a.p - b.p)[0];
   if (!top || !$('#todayweak')) return;
@@ -290,6 +329,7 @@ pages[''] = () => {
     ${todayHTML(due, left)}
     ${S.lastVisit || S.plan || started ? `<details><summary>Change study goal</summary>${goalLinks(S.studyGoal)}</details>` : ''}
     </div></section>
+    ${notice(S,Log.all())}
     <div class="home-row">
       <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span>${namedFigure(mName,120)}<b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
       <div class="card">${hySays(esc(hyTip()), 'happy', 56)}
@@ -316,7 +356,7 @@ pages.learn = () => {
   return `<h1>Learn</h1>
     <nav class="lookup" aria-label="Quick lookup"><a href="#/mol">Molecules</a><a href="#/reagents">Reagents</a>
       <a href="#/ref">Quick reference</a><a href="#/glossary">Glossary</a><a href="#/build">Build a molecule</a></nav>${mods}
-    <h2>Reference tools</h2><p><a href="organic-chemistry-study-pack.zip" download>Download the study guide and flashcards</a> · 18 December 2026</p>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${reagents.length} reagents and what they do.`],
+    <h2>Reference tools</h2><p><a href="organic-chemistry-study-pack.zip" download>Download the study guide and flashcards</a> · 18 December 2026</p>${tiles([['#/mol', 'Molecules', 'Type a name or draw a structure, and turn it in 3D.'], ['#/reagents', 'Reagents', `${summary?.reagents ?? reagents.length} reagents and what they do.`],
       ['#/ref', 'Quick reference', 'The rules and trends on one page.'], ['#/glossary', 'Glossary', 'What the words mean.'], ['#/build', 'Build a molecule', 'Start with a parent chain and add groups.']])}`;
 };
 pages.exams = () => `<h1>Exams</h1>${tiles([['#/mock', 'Mock exams', 'Full-length, timed, in two forms.'], ['#/plan', 'Study plan', S.plan?.date ? 'Your day-by-day plan up to the exam.' : 'Enter your exam date and get a day-by-day plan.'],
@@ -606,6 +646,7 @@ function runSet(queue, { label, mins = 0, exam = !!mins, mock = null } = {}) {
   clearReviewHistory();
   session = { key: 'practice:', queue: [...queue], done: 0, scopeOk: c => !exam && set.has(c.id),
     practice: newAttempt([...set], { label, mins, exam, mock }) };
+  session.practice.keyVersions=Object.fromEntries([...set].map(id=>[id,keysForCourse().get(id)?.version || '']));
   checkpoint(session.practice);
   if (location.hash === '#/review/practice') show(); else location.hash = '#/review/practice';
 }
@@ -685,11 +726,13 @@ function practiceResults(pr = session.practice) {
     const a = first.get(c.id), result = a?.result === 'self' && a.selfRight == null ? 'Awaiting your mark'
       : a?.result === 'self' ? (a.selfRight ? 'Self-assessed · correct' : 'Self-assessed · revisit')
       : (!a && pr.mock?.simulation) ? 'Omitted' : outcomes[a?.result || 'skipped'];
-    const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
-    const solution = c.kind === 'evidence' ? `<figure>${molImg(c.x.candidates[c.x.answer][1],c.x.candidates[c.x.answer][0],145)}<figcaption>${esc(c.x.candidates[c.x.answer][0])}</figcaption></figure>
+    const answer = c.kind === 'rank' ? esc(rankText(c.set)) + '. ' + esc(c.back) : rich(c.back);
+    const solution = c.kind === 'rank' ? tieNote(c.set) : c.kind === 'evidence' ? `<figure>${molImg(c.x.candidates[c.x.answer][1],c.x.candidates[c.x.answer][0],145)}<figcaption>${esc(c.x.candidates[c.x.answer][0])}</figcaption></figure>
       <a href="#/ch/${c.ch}">Review Topic ${c.ch}</a>` : c.kind === 'rxn' ? `<div class="row">${molImg(c.x.geometry === 'Z' ? 'CC/C=C\\CC' : c.x.geometry === 'E' ? 'CC/C=C/CC' : c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
       : c.kind === 'synth' ? `<p>${esc(c.x.steps.map(st => st.r).join(' → '))}</p>`
       : c.kind === 'mech' ? `<p>${esc(c.m.steps[c.i].arrows.map(arrow => describeArrow(c.m.steps[c.i], arrow)).join(' · '))}</p>` : '';
+    const record=keysForCourse().get(c.id);
+    const previous=(pr.keyVersions || pr.report?.keyVersions)?.[c.id];
     const variant = counterpart(c, cards, pr.ids);
     const retry = id => `#/review/item/${id}/${encodeURIComponent(pr.attemptId)}`;
     const watch = c.kind === 'mech' ? `<a href="#/mech/${c.m.id}/watch">Watch the mechanism</a>` : '';
@@ -698,7 +741,8 @@ function practiceResults(pr = session.practice) {
     return `<li><strong>${esc(result)}</strong> · ${rich(c.front)}
       ${a?.given ? `<p>Your first answer · ${esc(a.given)}</p>` : ''}
       ${a?.note ? `<p class="correction">${esc(a.note)}</p>` : ''}
-      <p class="muted">${answer}</p>${solution}${link}</li>`;
+      ${revisionNotice(record,previous)}
+      <p class="muted">${answer}</p>${solution}${keyDetails(record)}${link}</li>`;
   };
   const unmarked = written.filter(c => first.get(c.id)?.result === 'self' && first.get(c.id).selfRight == null);
   const rubric = !unmarked.length ? '' : `<section id="markWritten" tabindex="-1"><h2>Check your written responses</h2>
@@ -835,9 +879,9 @@ function arrowCount(step) {
 }
 function cardBody(c) {
   if (c.kind === 'rxn') return predictHTML(c.x);
-  if (c.kind === 'rank') return `<p class="crumbs">${esc(c.set.cat)}</p><p class="q">${esc(c.set.q)}</p>
+  if (c.kind === 'rank') return `<p class="crumbs">${esc(c.set.cat)}</p><p class="q">${esc(c.set.q)}</p>${rankScope(c.set)}
     <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
-    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder" id="rorder"></ol></div></div>
+    <div><h3>Your order <small class="muted">${direction(c.set)}</small></h3><ol class="rorder" id="rorder"></ol></div></div>
     <div class="row"><button class="pri" id="rcheck" disabled>Check</button><button id="rreset">Reset</button><button id="rshow" class="ghost">I don't know</button></div>
     <div id="rfb" aria-live="polite"></div>`;
   if (c.kind !== 'mech') return '<div id="cmp"></div>';
@@ -846,7 +890,7 @@ function cardBody(c) {
       <p class="mnote">${esc(st.note)} <span class="tag">${arrowCount(st)}</span></p>
       <div id="mech"></div>
       <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">${icon('hint')} Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">${icon('answer')} Show answer</button></div>
-      <div id="mfb" aria-live="polite"></div>`;
+      <div id="mfb" aria-live="polite"></div>${diagramKey("mech")}`;
 }
 const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step ${c.i + 1}` : c.kind === 'rxn' ? 'Predict ' + c.x.id : c.kind === 'rank' ? 'Ranking ' + c.set.id : `Comparison ${c.kind}:${c.x.id}`);
 const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', 'Easy'].map((n, k) => `<button class="${k === 0 ? 'again' : ''}${k + 1 === sugg ? ' pri' : ''}" data-g="${k + 1}">${n}<small>${p[k]}</small></button>`).join('')}</div>`;
@@ -909,20 +953,20 @@ function mountInteractive(c, done, work) {
   const draw = (checked) => {
     if (work && !checked) { work.draft.shown = indexes; work.draft.order = order; work.save(); }
     $('#rpool').innerHTML = shown.map(it => order.includes(it.k) ? '' : `<button data-rk="${it.k}"${checked ? ' disabled' : ''}>${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>';
-    $('#rorder').innerHTML = order.map((k, pos) => `<li><button data-rb="${k}" class="${checked ? (k === pos ? 'right' : 'wrong') : ''}">${esc(set.items[k][0])}${checked && set.items[k][1] ? `<small>${esc(set.items[k][1])}</small>` : ''}</button></li>`).join('') + Array(set.items.length - order.length).fill('<li class="slot"></li>').join('');
+    $('#rorder').innerHTML = order.map((k, pos) => `<li><button data-rb="${k}" class="${checked ? (placed(set,k,pos) ? 'right' : 'wrong') : ''}">${esc(set.items[k][0])}${checked ? markPosition(set,k,pos) : ''}${checked && set.items[k][1] ? `<small>${esc(set.items[k][1])}</small>` : ''}</button></li>`).join('') + Array(set.items.length - order.length).fill('<li class="slot"></li>').join('');
     $('#rcheck').disabled = checked || order.length < set.items.length;
     if (checked) return;
     app.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { order.push(Number(b.dataset.rk)); draw(); });
     app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { order = order.filter(k => k !== Number(b.dataset.rb)); draw(); });
   };
   const finish = (ok, gave) => {
-    work?.record(gave ? 'revealed' : ok ? 'right' : 'miss', order.map(k => set.items[k][0]).join(' > '), gave ? '' : rankingNote(set, order));
+    work?.record(gave ? 'revealed' : ok ? 'right' : 'miss', rankText(set,order), gave ? '' : rankingNote(set, order));
     draw(true); $('#rreset').hidden = $('#rshow').hidden = $('#rcheck').hidden = true;
     $('#rfb').innerHTML = rankFeedback(set, { order }, { buttons: false, gaveUp: gave });
     done(ok ? 3 : 1, ok ? 'All in order, so Good is suggested.' : 'Not in order, so Again is suggested: it comes back soon.');
   };
   $('#rreset').onclick = () => { order = []; draw(); };
-  $('#rcheck').onclick = () => finish(order.every((k, pos) => k === pos));
+  $('#rcheck').onclick = () => finish(rankCorrect(set,order));
   $('#rshow').onclick = () => finish(false, true);
   draw();
 }
@@ -1286,6 +1330,7 @@ pages.about = () => `<h1>About Isomentor</h1>
     <li><b>Motion and color.</b> Animations follow your device’s reduced-motion setting (or the choice under Customize). A color-blind-safe palette for arrows and answers, with dashed wrong arrows, is under Chemistry display.</li>
     <li><b>Feedback.</b> Right-or-wrong messages are announced to screen readers.</li></ul>
   <p>Known gaps: free rotation and repositioning a drawn atom use a pointer. The model also has keyboard controls for turning, axis views and zoom. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
+  <p><a href="#/corrections">Answer key corrections and unscored retries</a></p>
   ${reportPanel(S.flags)}
   ${offlineControls}
   <details id="offline-tools"><summary>Which tools work offline?</summary>
@@ -1448,7 +1493,12 @@ function bindMcq(q, done) {
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     const ok = b.dataset.o === q.right;
     Log.add({ id: reagentId(q.right), kind: 'reagent', score: ok, ms: Date.now() - t0, given: b.dataset.o, want: q.right });
-    app.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right'); });
+    app.querySelectorAll('[data-o]').forEach(x => {
+      x.disabled = true;
+      const correct = x.dataset.o === q.right;
+      if (correct) x.classList.add('right');
+      x.insertAdjacentHTML('beforeend',answerMark(correct,x===b));
+    });
     if (!ok) b.classList.add('wrong');
     done(ok);
   });
@@ -1612,8 +1662,9 @@ function matchPage() {
       ${match?.over ? `<p>Time: <b>${match.time} s</b> with ${match.miss} miss${match.miss === 1 ? '' : 'es'}${match.time <= (S.best?.match || Infinity) ? ' · new best!' : ` · best ${S.best.match} s`}</p>` : ''}
       <button class="pri" id="mgo">${match?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play/study">Untimed practice</a> <a class="btn" href="#/play">All games</a></div>`;
   }
-  return `<h1>🧩 Reagent Match</h1><p class="row" style="justify-content:space-between"><span class="timer" id="mt">0s</span><span>Misses: ${match.miss}</span></p>
-    <div class="matchgrid">${match.left.map((r, i) => `<button data-l="${i}" class="${match.gone.has(r.r) ? 'gone' : ''}">${esc(r.r)}</button><button data-r="${i}" class="${match.gone.has(match.right[i].r) ? 'gone' : ''}">${esc(shortDoes(match.right[i]))}</button>`).join('')}</div>`;
+  return `<h1>🧩 Reagent Match</h1><p class="row" style="justify-content:space-between"><span class="timer" id="mt">0s</span><span id="match-misses">Misses: ${match.miss}</span></p>
+    <p id="match-status" role="status">Choose a reagent or a reaction to start a pair.</p>
+    <div class="matchgrid">${match.left.map((r, i) => `<button data-l="${i}" aria-pressed="false" class="${match.gone.has(r.r) ? 'gone' : ''}">${esc(r.r)}</button><button data-r="${i}" aria-pressed="false" class="${match.gone.has(match.right[i].r) ? 'gone' : ''}">${esc(shortDoes(match.right[i]))}</button>`).join('')}</div>`;
 }
 function matchAfter() {
   const go = $('#mgo');
@@ -1622,12 +1673,26 @@ function matchAfter() {
   let sel = null;
   app.querySelectorAll('[data-l],[data-r]').forEach(b => b.onclick = () => {
     const side = b.dataset.l != null ? 'l' : 'r', r = side === 'l' ? match.left[b.dataset.l] : match.right[b.dataset.r];
-    if (!sel || sel.side === side) { app.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); sel = { side, r, b }; b.classList.add('sel'); return; }
+    const status = $('#match-status');
+    if (sel) {
+      sel.b.classList.remove('sel');
+      sel.b.setAttribute('aria-pressed','false');
+    }
+    if (!sel || sel.side === side) {
+      sel = { side, r, b };
+      b.classList.add('sel'); b.setAttribute('aria-pressed','true');
+      status.textContent = side==='l' ? 'Reagent selected. Choose its reaction.' : 'Reaction selected. Choose its reagent.';
+      return;
+    }
     if (sel.r === r) {
+      status.textContent = `Matched ${r.r}. ${5-match.gone.size} pairs left.`;
       match.gone.add(r.r); sel.b.classList.add('gone'); b.classList.add('gone'); sel = null;
       if (match.gone.size === 6) { clearInterval(tick); match.over = true; match.time = Math.round((Date.now() - match.start) / 1000) + match.miss * 2; S.best ||= {}; if (!S.best.match || match.time < S.best.match) S.best.match = match.time; save(); show(); }
     } else {
-      match.miss++; [sel.b, b].forEach(x => { x.classList.remove('sel'); x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 300); }); sel = null;
+      match.miss++;
+      $('#match-misses').textContent = 'Misses: '+match.miss;
+      status.textContent = 'That reagent gives a different reaction. Try another pair. Two seconds added.';
+      [sel.b, b].forEach(x => { x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 300); }); sel = null;
     }
   });
 }
@@ -1695,8 +1760,19 @@ function seekAfter() {
     if ($('#snext')) return;
     const picked = [...app.querySelectorAll('.checks input:checked')].map(x => x.value), want = seek.q[1];
     const ok = picked.length === want.length && want.every(g => picked.includes(g));
-    app.querySelectorAll('.checks label').forEach(l => { const v = l.querySelector('input').value, w = want.includes(v), p = picked.includes(v); l.className = w && p ? 'right' : w ? 'missed' : p ? 'wrong' : ''; });
-    $('#sfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Found them all.' : 'Not quite: green were right, orange you missed, red aren\'t there.'}</p><button class="pri" id="snext">${ok ? 'Next molecule' : 'See result'}</button>`;
+    app.querySelectorAll('.checks label').forEach(l => {
+      const input = l.querySelector('input'), present = want.includes(input.value);
+      l.className = present ? (input.checked ? 'right' : 'missed') : input.checked ? 'wrong' : '';
+      const tag = {right:'Found', missed:'Missed', wrong:'Absent'}[l.className];
+      if (tag) {
+        const text = document.createElement('b');
+        text.textContent = ' · ' + tag;
+        l.append(text);
+      }
+      input.disabled = true;
+    });
+    $('#scheck').disabled = true;
+    $('#sfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Found them all.' : `Check the labels. ${want.filter(g=>!picked.includes(g)).length} missed, ${picked.filter(g=>!want.includes(g)).length} absent.`}</p><button class="pri" id="snext">${ok ? 'Next molecule' : 'See result'}</button>`;
     $('#snext').onclick = () => {
       if (ok) { seek.score++; seek.i = (seek.i + 1) % seek.order.length; seek.q = seek.order[seek.i]; }
       else { seek.over = true; S.best ||= {}; seek.best = seek.score > (S.best.seek || 0); if (seek.best) S.best.seek = seek.score; save(); }
@@ -1724,7 +1800,11 @@ function pkaAfter() {
     if ($('#pnext')) return;
     const [a, c] = duel.q, strong = a[2] < c[2] ? 0 : 1, ok = Number(b.dataset.d) === strong;
     Log.add({ id: 'pka:' + duel.q[strong][0], kind: 'pka', score: ok, given: duel.q[Number(b.dataset.d)][0], want: duel.q[strong][0] });
-    app.querySelectorAll('[data-d]').forEach((x, i) => { x.classList.add(i === strong ? 'right' : 'wrong'); x.querySelector('small').textContent += ` · pKa ≈ ${duel.q[i][2]}`; });
+    app.querySelectorAll('[data-d]').forEach((x, i) => {
+      x.disabled = true;
+      x.classList.add(i === strong ? 'right' : 'wrong');
+      x.querySelector('small').textContent += ` · pKa ≈ ${duel.q[i][2]} · ${i===strong?'Stronger':'Weaker'} acid`;
+    });
     $('#pfb').innerHTML = `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(duel.q[strong][1])} is stronger by about ${Math.round(Math.abs(a[2] - c[2]))} pKa units (a factor of 10${String(Math.round(Math.abs(a[2] - c[2]))).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}).</p><button class="pri" id="pnext">${ok ? 'Next duel' : 'See result'}</button>`;
     $('#pnext').onclick = () => { if (ok) { duel.score++; duel.q = duelQ(); } else { duel.over = true; S.best ||= {}; duel.best = duel.score > (S.best.pka || 0); if (duel.best) S.best.pka = duel.score; save(); } show(); };
     $('#pnext').focus();
@@ -1768,7 +1848,6 @@ function deckDue(deck, wrap = true) {
   const b = n ? `<a class="btn${wrap ? ' pri' : ''}" href="#/review/deck/${deck}">Review ${n} due</a>` : seen ? `<span class="muted">Nothing due · ${seen} in your reviews</span>` : '';
   return wrap && b ? `<div class="row">${b}</div>` : b;
 }
-const mechCardId = (mid, i) => cardId(`mech:${mid}:${i}`), rankCardId = rid => cardId(`rank:${rid}`), rxnCardId = rid => cardId(`rxn:${rid}`);
 // First attempts on the Mechanisms and Rank pages also schedule the item, so it comes back for review.
 // Clean solve → Good, solved after a hint or a wrong check → Hard, answer shown or wrong order → Again.
 function scheduleFirst(id, g) { if (S.cards[id]?.reps) return; grade(id, g); updateDue(); }
@@ -1780,7 +1859,12 @@ function arrowFeedback(r, m, i) {
 }
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
-const mechTried = m => !!S.mech?.[m.id] || m.steps.some((_, i) => S.cards[mechCardId(m.id, i)]);
+function mechTried(m) {
+  if (S.mech?.[m.id]) return true;
+  const count=m.count ?? m.steps.length;
+  for (let i=0;i<count;i++) if (S.cards[mechCardId(m.id,i)]) return true;
+  return false;
+}
 const mechTabs = (m, mode) => `<nav class="mtabs" aria-label="Mode"><a class="btn" href="#/mech/${m.id}"${mode === 'try' ? ' aria-current="page"' : ''}>${icon('edit')} Try it</a><a class="btn" href="#/mech/${m.id}/watch"${mode === 'watch' ? ' aria-current="page"' : ''}>${icon('play')} Watch it</a></nav>`;
 
 // ---- Watch mode: the answer's arrows drawn one at a time, each with a caption ----
@@ -1993,7 +2077,7 @@ pages.mech = ([id, mode]) => {
       <div class="term-list" data-term-list="lone pair,nucleophile,electrophile,leaving group"><small>Look up</small></div>
       <div id="mech"></div>
       ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">${icon('hint')} Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">${icon('answer')} Show answer</button></div>
-      <div id="mfb" aria-live="polite"></div>`
+      <div id="mfb" aria-live="polite"></div>${diagramKey("mech")}`
       : `<p class="ok">🎉 ${esc(m.summary)}</p>${NOTES.mech[m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[m.id].whynot)}</p>` : ''}${hySays(mcur.revealed ? 'Try it again without peeking. Arrows stick better the second time.' : 'Nice pushing. Every mechanism is just these same few moves in a new order.', mcur.revealed ? 'happy' : 'wow', 56)}
          <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech/${m.id}/watch">${icon('play')} Watch it</a><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
     </div>`;
@@ -2069,7 +2153,7 @@ pages.path = args => Path.render(pathCtx(), args) ?? notFound();
 pages.path.after = args => Path.after(pathCtx(), args);
 // ---- mixed practice (js/mix.js) ----
 let trendIds = null; // card id → problem id, for reading the answer log by pattern
-const mixCtx = () => ({ ...pathCtx(), TRENDS, chapter,quiz:quizTopic,
+const mixCtx = () => ({ ...pathCtx(), sourceFor:id=>keyDetails(keysForCourse().mixed(id)), TRENDS, chapter,quiz:quizTopic,
   flagProblem:item=>flagButton('Mixed practice '+item),
   recordConcept:(item,grade,got)=>Log.add({id:item,kind:'concept',score:grade>=3,...got,extra:{result:grade>=3?"right":"miss"}}),
   answers: () => { trendIds ||= new Map(TRENDS.flatMap(t => t.items.map(x => [x.startsWith('concept:')?x:cardId(x), x]))); return Log.all().filter(e => trendIds.has(e[1])).map(e => ({ t: e[0], item: trendIds.get(e[1]), ok: !Log.wrong(e) })); } });
@@ -2079,42 +2163,49 @@ pages.mix.after = args => Mix.after(mixCtx(), args);
 // ---- ranking drills ----
 let rk = null; // { list, i, order:[], checked }
 const rankCats = () => [...new Set(RANKS.map(x => x.cat))];
-pages.rank = ([cat]) => {
+pages.corrections = ([filter]) => correctionsPage(filter,keysForCourse(),priorItems(S,Log.all()));
+let retryRun=null;
+pages.rank = ([cat,id]) => {
   if (!RANKS) return `<h1>⇅ Rank it</h1><p class="muted">Loading…</p>`;
   if (!cat) {
     return `<h1>⇅ Rank it</h1>${hySays('Acidity, nucleophilicity, carbocation stability… these trends run all of organic chemistry. Put them in order!', 'happy', 64)}
-      <div class="card"><p>Tap the compounds in order, from the one that has <b>the most</b> of the property to the one with the least. Tap a placed item to take it back.</p>
+      <div class="card"><p>Tap the choices in the direction stated. Some comparisons allow a tied pair. The question tells you when that applies. Tap a placed item to take it back.</p>
       <p class="muted">${Object.values(S.rank || {}).filter(Boolean).length} of ${RANKS.length} sets right on the first try.</p>
       <div class="row"><a class="btn pri" href="#/rank/all">Mixed practice</a>${deckDue('rank', false)}</div>
-      <p class="note">Sets you try are also saved as review cards, under Practice.</p></div>
+      <p class="note">Sets you try are also saved as review cards, under Practice. <a href="#/corrections">Answer key corrections</a> include unscored retries.</p></div>
       <div class="grid">${rankCats().map(c => { const sets = RANKS.filter(x => x.cat === c), ok = sets.filter(x => S.rank?.[x.id]).length;
         return `<a class="tile" href="#/rank/${encodeURIComponent(c)}"><b>${esc(c)}</b><small>${ok} / ${sets.length} mastered</small><div class="bar"><i style="width:${(100 * ok / sets.length).toFixed(0)}%"></i></div></a>`; }).join('')}</div>`;
   }
   const c = decodeURIComponent(cat);
-  if (!rk || rk.cat !== c) {
+  if (c==='retry') {
+    const item=RANKS.find(x=>x.id===id);
+    if (!item || !changeFor(id)) return notFound();
+    if (retryRun?.list[0]!==item) retryRun={list:[item],i:0,score:0,unscored:true};
+  } else if (!rk || rk.cat !== c) {
     const pool = c === 'all' ? RANKS : RANKS.filter(x => x.cat === c);
     if (!pool.length) return notFound();
     // Unmastered sets first, each group shuffled.
     rk = { cat: c, list: [...shuffle(pool.filter(x => !S.rank?.[x.id])), ...shuffle(pool.filter(x => S.rank?.[x.id]))], i: 0, score: 0 };
   }
-  if (rk.i >= rk.list.length) {
-    return `<h1>⇅ ${esc(c === 'all' ? 'Mixed practice' : c)}</h1>${hySays(`You ranked ${rk.score} of ${rk.list.length} sets right on the first try.`, rk.score === rk.list.length ? 'wow' : 'happy', 64)}
+  const run=c==='retry'?retryRun:rk;
+  if (run.i >= run.list.length) {
+    return `<h1>⇅ ${esc(c === 'all' ? 'Mixed practice' : c)}</h1>${hySays(`You ranked ${run.score} of ${run.list.length} sets right on the first try.`, run.score === run.list.length ? 'wow' : 'happy', 64)}
       <div class="row"><button class="pri" id="ragain">Go again</button><a class="btn" href="#/rank">All categories</a></div>`;
   }
-  const set = rk.list[rk.i];
-  if (!rk.cur || rk.cur.id !== set.id) rk.cur = { id: set.id, shown: shuffle(set.items.map((x, k) => ({ ...x, k }))), order: [], checked: false, tries: 0 };
-  const cur = rk.cur;
-  const pair=cur.checked && !cur.repair && firstInversion(cur.order);
+  const set = run.list[run.i];
+  if (!run.cur || run.cur.id !== set.id) run.cur = { id: set.id, shown: shuffle(set.items.map((x, k) => ({ ...x, k }))), order: [], checked: false, tries: 0 };
+  const cur = run.cur;
+  const pair=cur.checked && !cur.repair && firstInversion(cur.order,set);
   const wait=pair || (cur.checked && whyPending(set,cur));
-  return `<p class="crumbs"><a href="#/rank">Rank it</a> · ${esc(set.cat)} · ${rk.i + 1} of ${rk.list.length}</p>
-    <h1 class="rq">${esc(set.q)}</h1>
-    <div class="rankwrap"><div><h3>Choices</h3><div class="rpool">${cur.shown.map(it => cur.order.includes(it.k) ? '' : `<button data-rk="${it.k}">${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>'}</div></div>
-    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder">${cur.order.map((k, pos) => { const it = set.items[k]; const compare=pair && [pair.start,pair.start+1].includes(pos);
-      const st = compare ? 'rank-pair' : cur.checked && !wait ? (k === pos ? 'right' : 'wrong') : '';
-      return `<li><button data-rb="${k}" class="${st}" ${cur.checked?'disabled':''}>${compare?'<b>Compare · </b>':''}${esc(it[0])}${cur.checked && !wait && it[1] ? `<small>${esc(it[1])}</small>` : ''}</button></li>`; }).join('')}${Array(set.items.length - cur.order.length).fill('<li class="slot"></li>').join('')}</ol></div></div>
-    <div class="row"><button class="pri" id="rcheck" ${cur.order.length < set.items.length || cur.checked ? 'disabled' : ''}>Check</button>${cur.checked ? '' : '<button id="rreset">Reset</button>'}</div>
+  return `<p class="crumbs"><a href="#/rank">Rank it</a> · ${esc(set.cat)} · ${run.unscored?`<a href="#/corrections/${set.id}">Unscored retry</a>`:`${run.i + 1} of ${run.list.length}`}</p>
+    <h1 class="rq">${esc(set.q)}</h1>${rankScope(set)}
+    <div class="rankwrap${cur.checked?' submitted':''}"><div><h3>Choices</h3><div class="rpool">${cur.shown.map(it => cur.order.includes(it.k) ? '' : `<button data-rk="${it.k}">${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>'}</div></div>
+    <div><h3>Your order <small class="muted">${direction(set)}</small></h3><ol class="rorder">${cur.order.map((k, pos) => { const it = set.items[k]; const compare=pair && [pair.start,pair.start+1].includes(pos);
+      const st = compare ? 'rank-pair' : cur.checked && !wait ? (placed(set,k,pos) ? 'right' : 'wrong') : '';
+      return `<li><button data-rb="${k}" class="${st}" ${cur.checked?'disabled':''}>${compare?'<b>Compare · </b>':''}${esc(it[0])}${cur.checked && !wait?markPosition(set,k,pos):''}${cur.checked && !wait && it[1] ? `<small>${esc(it[1])}</small>` : ''}</button></li>`; }).join('')}${Array(set.items.length - cur.order.length).fill('<li class="slot"></li>').join('')}</ol></div></div>
+    <div class="row" ${cur.checked?'hidden':''}><button class="pri" id="rcheck" ${cur.order.length < set.items.length || cur.checked ? 'disabled' : ''}>Check</button>${cur.checked ? '' : '<button id="rreset">Reset</button>'}</div>
     <div id="rfb">${cur.checked ? (pair ? repairHTML(set,pair) : repairResult(set,cur)+
-      (whyPending(set,cur) ? whyHTML(set,cur) : whyResult(set,cur)+rankFeedback(set,cur))) : ''}</div>
+      (whyPending(set,cur) ? whyHTML(set,cur) : whyResult(set,cur)+rankFeedback(set,cur,{unscored:run.unscored}))) : ''}</div>
     ${flagButton('Ranking '+set.id)}`;
 };
 function repairHTML(set,pair) {
@@ -2142,44 +2233,47 @@ function repairResult(set,cur) {
   return `<section class="card pair-repair"><h2 tabindex="-1">Just this pair</h2>
     <p>In the key, ${item(after)} comes before ${item(before)}.</p>
     ${text?`<p><b>Your reasoning</b> · ${esc(text)}</p>`:
-      '<p>The key gives a strict order under the stated assumptions. Similar measurements or different conditions can make a pair hard to separate. If the prompt leaves out a deciding condition, flag this ranking for review.</p>'}
+      '<p>These two entries are in different groups under the stated assumptions. Similar measurements or different conditions can make a pair hard to separate. If the prompt leaves out a deciding condition, flag this ranking for review.</p>'}
     ${!whyPending(set,cur) && good?`<p><b>Factors in this set</b> · ${good.map(id=>esc(NOTES.factors[id])).join(' · ')}</p>`:''}
     </section>`;
 }
 // Rank and justify: after the first check, pick what mainly decides the order (before the explanation shows).
 const whyPending = (set, cur) => NOTES.rankwhy?.[set.id] && cur.tries === 1 && cur.why == null;
 function whyHTML(set, cur) {
-  const ok = cur.order.every((k, pos) => k === pos), good = NOTES.rankwhy[set.id];
-  // Near-synonyms of a right answer would be arguable, so they're never the wrong options.
-  const CLOSE = { inductive: ['electroneg'], electroneg: ['inductive', 'conj'], size: ['imf'], imf: ['size', 'solvent'], solvent: ['imf'], strain: ['steric'], steric: ['strain'], conj: ['electroneg'], aromatic: ['resonance'], resonance: ['aromatic'] };
-  const near = new Set(good.flatMap(f => CLOSE[f] || []));
-  cur.whyOpts ||= shuffle([good[0], ...shuffle(Object.keys(NOTES.factors).filter(f => !good.includes(f) && !near.has(f))).slice(0, 4)]);
-  return `<div class="card justify"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Order right.' : 'Not quite.'} <b>Which factor helps explain the full set?</b></p>
+  const ok = rankCorrect(set,cur.order), good = NOTES.rankwhy[set.id];
+  const others=distractors(set).filter(f=>!good.includes(f) && NOTES.factors[f]);
+  cur.whyOpts ||= shuffle([good[0], ...shuffle(others).slice(0,3)]);
+  return `<div class="card justify"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Order right.' : 'Not quite.'} <b>${esc(reasonQuestion(set))}</b></p>
     <div class="choices col">${cur.whyOpts.map(f => `<button data-why="${f}">${esc(NOTES.factors[f])}</button>`).join('')}</div></div>`;
 }
 function whyResult(set, cur) {
   if (cur.why == null || !NOTES.rankwhy?.[set.id]) return '';
   const good = NOTES.rankwhy[set.id], ok = good.includes(cur.why);
-  return `<p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right reason' : '✗ Not the main reason'}: ${esc(NOTES.factors[cur.why])}.${ok ? '' : ` Mainly: ${esc(NOTES.factors[good[0]])}.`}</p>`;
+  const sentence=id=>esc(NOTES.factors[id].replace(/[.]+$/,''))+'.';
+  return `<p class="${ok ? 'ok' : 'no'}"><b>${ok ? '✓ Correct reason' : 'Review your reasoning'}</b> · ${sentence(cur.why)}${ok?'':`<br>Look for this factor · ${sentence(good[0])}`}</p>`;
 }
-function rankFeedback(set, cur, { buttons = true, gaveUp = false } = {}) {
-  const ok = !gaveUp && cur.order.every((k, pos) => k === pos);
-  return `<div class="card"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Exactly right.' : gaveUp ? 'Here is the order, from most to least.' : `Not quite: ${cur.order.filter((k, p) => k === p).length} of ${set.items.length} in the right place.`}</p>
-    ${ok ? '' : `<p><b>Correct order:</b></p><ol class="rcorrect">${set.items.map(it => `<li>${esc(it[0])}${it[1] ? ` <small class="muted">${esc(it[1])}</small>` : ''}</li>`).join('')}</ol>`}
-    <p>${esc(set.why)}</p>
-    ${buttons ? `<div class="row">${ok ? '' : '<button id="rretry">Try again</button>'}<button class="pri" id="rnext">Next →</button></div>` : ''}</div>`;
+function rankFeedback(set, cur, { buttons = true, gaveUp = false, unscored = false } = {}) {
+  const ok = !gaveUp && rankCorrect(set,cur.order);
+  return `<div class="card"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Correct order.' : gaveUp ? 'Compare your attempt with the reference order.' : `Not quite: ${cur.order.filter((k, p) => placed(set,k,p)).length} of ${set.items.length} in the right place.`}</p>
+    ${ok ? '' : `<p><b>Reference order</b></p><ol class="rcorrect">${set.items.map(it => `<li>${esc(it[0])}${it[1] ? ` <small class="muted">${esc(it[1])}</small>` : ''}</li>`).join('')}</ol>`}
+    ${tieNote(set)}<p>${esc(set.why)}</p>
+    ${buttons?keyDetails(keysForCourse().get(rankCardId(set.id))):''}
+    ${unscored?'<p class="note">This retry leaves your score and review dates unchanged.</p>':''}
+    ${buttons ? `<div class="row">${ok ? '' : '<button id="rretry">Try again</button>'}${unscored?`<a class="btn pri" id="rreturn" href="#/corrections/${set.id}">Back to the correction</a>`:'<button class="pri" id="rnext">Next →</button>'}</div>` : ''}</div>`;
 }
 pages.rank.after = async ([cat]) => {
   if (!RANKS) { RANKS = await getJSON('data/rankings.json'); show(); return; }
   if (!cat) return;
   const a = $('#ragain'); if (a) { a.onclick = () => { rk = null; show(); }; return; }
-  const set = rk.list[rk.i], cur = rk.cur;
+  const run=cat==='retry'?retryRun:rk;
+  if (!run || !$('#rcheck')) return;
+  const set = run.list[run.i], cur = run.cur;
   app.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { cur.order.push(Number(b.dataset.rk)); show(); });
   app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { if (cur.checked) return; cur.order = cur.order.filter(k => k !== Number(b.dataset.rb)); show(); });
   const r = $('#rreset'); if (r) r.onclick = () => { cur.order = []; show(); };
   if ($('#rank-repair')) {
     const repair=text=>{
-      cur.repair={...firstInversion(cur.order),text};
+      cur.repair={...firstInversion(cur.order,set),text};
       show();
     };
     const box=$('#rank-thought');
@@ -2195,19 +2289,21 @@ pages.rank.after = async ([cat]) => {
   app.querySelectorAll('[data-why]').forEach(b => b.onclick = () => {
     cur.why = b.dataset.why;
     const good = NOTES.rankwhy[set.id];
-    Log.add({ id: 'why:' + set.id, kind: 'rankwhy', score: good.includes(cur.why), given: cur.why, want: good[0] });
+    if (!run.unscored) Log.add({ id: 'why:' + set.id, kind: 'rankwhy', score: good.includes(cur.why), given: cur.why, want: good[0] });
     show();
   });
   if ($('[data-why]')) { ($('.pair-repair h2') || $('[data-why]')).focus(); return; }
   $('#rcheck').onclick = () => {
     cur.checked = true; cur.tries++;
-    const ok = cur.order.every((k, pos) => k === pos);
+    const ok = rankCorrect(set,cur.order);
+    if (run.unscored) { show(); return; }
     S.rank ||= {};
     if (cur.tries === 1) Log.add({ id: rankCardId(set.id), kind: 'rank', score: ok, extra:{result:ok?'right':'miss'}, given: cur.order.join(','), want: set.items.map((_, i) => i).join(',') });
     if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); scheduleFirst(rankCardId(set.id), ok ? 3 : 1); }
     show();
   };
   const rt = $('#rretry'); if (rt) rt.onclick = () => { cur.checked = false; cur.order = []; delete cur.repair; show(); };
+  $('#rreturn')?.focus();
   const n = $('#rnext'); if (n) { n.onclick = () => { rk.i++; rk.cur = null; show(); }; n.focus(); }
 };
 
@@ -2288,7 +2384,7 @@ pages.roles = () => {
   const prompt = q.m === 'role' ? `What role does <b>${esc(r.r)}</b> play?` : q.m === 'pick' ? `Which reagent does this? <span class="rrdoes">${esc(r.does)}</span>` : `What does <b>${esc(r.r)}</b> do?`;
   return `<p class="crumbs"><a href="#/reagents">Reagents</a> · Reagent roles · ${rr.i + 1} of ${rr.qs.length} · ${RRMODES.find(x => x[0] === q.m)[1]}</p>
     <div class="card"><p class="q">${prompt}</p>
-      <div class="choices rrchoices">${q.opts.map((o, k) => `<button data-rr="${k}"${done ? ' disabled' : ''} class="${done && o === q.right ? 'right' : done && o === rr.pick ? 'wrong' : ''}">${esc(o)}</button>`).join('')}</div>
+      <div class="choices rrchoices">${q.opts.map((o, k) => `<button data-rr="${k}"${done ? ' disabled' : ''} class="${done && o === q.right ? 'right' : done && o === rr.pick ? 'wrong' : ''}">${esc(o)}${done?answerMark(o===q.right,o===rr.pick):''}</button>`).join('')}</div>
       ${done ? `<p id="rrres" class="${ok ? 'ok' : 'no'}">${ok ? '✓ Right.' : '✗ Not quite.'} <b>${esc(r.r)}</b>: ${esc(r.role.toLowerCase())}. ${esc(r.does)}</p>
         <p class="ins-small">Conditions: ${esc(r.conditions)} <a href="#/ch/${r.ch}">Topic ${r.ch}</a></p>
         <div class="row"><button class="pri" id="rrnext" aria-describedby="rrres">Next →</button>${flagButton('Reagent roles: ' + r.r)}</div>` : ''}</div>`;
@@ -2465,6 +2561,8 @@ customElements.define('mol-figure', class extends HTMLElement {
       let svg=(await drawing(smiles).catch(()=>null))?.svg;
       if (!this.isConnected) return;
       if (!svg) {
+        // Keep the text alternative on Today if a drawing chunk is unavailable.
+        if (this.closest('.motd')) return;
         const sp=await import('./spec.js'),rd=await sp.loadRDKit();
         if (!this.isConnected) return;
         mol=rd.get_mol(smiles);
@@ -2753,7 +2851,7 @@ function rankSwaps(answers) {
     if (a.kind !== 'rank' || !a.wrong || !a.given) continue;
     const set = cardOf(a.id)?.set, order = a.given.split(',').map(Number); if (!set || order.length !== set.items.length) continue;
     n++;
-    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) if (order[i] > order[j]) {
+    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) if (band(set,order[i]) > band(set,order[j])) {
       const hi = set.items[order[j]][0], lo = set.items[order[i]][0], k = set.id + '|' + hi + '|' + lo, b = m.get(k) || { set, hi, lo, n: 0 }; b.n++; m.set(k, b);
     }
   }
@@ -2799,7 +2897,6 @@ pages.drawsugar.after = () => bioMod?.afterDraw(BIO, bioCtx());
 // Spectra: ¹H NMR, signal counts, IR, mass spec and structure-ID puzzles (js/specpage.js and js/spec.js; RDKit.js loads
 // from vendor/ only on these pages).
 let specMod = null, SPEC = null;
-const sidCardId = id => cardId('sid:' + id);
 const specSite = () => ({ spectra: SPEC, app, show, S, save, Log, hySays, flagButton, createSketcher, scheduleFirst: (id, g) => scheduleFirst(sidCardId(id), g) });
 pages.spec = async args => { if (args[0]==='evidence') return Evidence.indexHTML(cards); specMod ||= await import('./specpage.js'); return specMod.render(specSite(), args); };
 pages.spec.after = args => args[0]==='evidence'?undefined: specMod?.after(specSite(), args);
@@ -2831,7 +2928,7 @@ const CHECKS = {
   Predict: 'Machine-checked: the drawing is checked locally against the connectivity block of each accepted InChIKey. The two 3-hexyne reductions also require a separate E/Z choice. The chemistry itself has not been reviewed by a chemist.',
   Synthesis: 'Machine-checked: each step leads to the next, the last one is the target, the wrong reagent choices differ from the right one, every step has a mechanism family and a stereochemistry from fixed lists with wrong choices that differ from the answer, and backward decoys are never a real precursor of that product in any route. The families, stereochemistry, reasons and disconnections were written for this site and have not been reviewed by a chemist. Your own reasons are self-graded.',
   Retrosynthesis: 'Machine-checked: every intermediate in the key has an InChIKey, every starting material meets the constraint, every route ends at the target and uses only the cards on offer. Your drawings are compared by InChIKey; a route not in our key is never marked wrong. The routes were written for this site and have not been reviewed by a chemist.',
-  Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. The values are approximate and not individually sourced yet.',
+  Ranking: 'Machine-checked: where numbers are shown, they run in the order of the answer. Use the stated reference conditions. Some pairs are graded as equivalent. Approximate values still need independent chemical review.',
   Name: 'Machine-checked: the name and the structure give the same InChIKey (through OPSIN and PubChem).',
   Draw: 'RDKit checks connectivity locally. Drawing the correct connectivity does not demonstrate stereochemical accuracy.',
   Energy: 'Machine-checked: every answer is computed from the diagram itself (highest peak, valleys, lower barrier, lower product). The energies are illustrative.',
@@ -2864,11 +2961,13 @@ document.addEventListener('click', e => {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'],['#/corrections','Answer key corrections · errata and unscored retries'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/play/study', 'Untimed reagent practice by course or topic'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;
 async function getIndex() {
+  if (summary) await ensureCourse();
+  if (missing.has("guide")) return {entries:[],words:new Set()};
   if (index && indexedCards === cards && glossary) return index;
   glossary ||= await requestFile('guide/glossary.md',true).catch(()=>'');
   indexedCards = cards;
@@ -2890,6 +2989,13 @@ async function show() {
   const [name, ...args] = location.hash.replace(/^#\/?/, '').split('/');
   keyHandler = null;
   if (viewer) { try { viewer.clear(); } catch {} viewer = null; }
+  if (summary && !menuPages.has(name)) {
+    app.setAttribute('aria-busy','true');
+    try { await ensureCourse(name); }
+    catch { if (turn===showTurn) pageFailure(); return; }
+    finally { app.removeAttribute('aria-busy'); }
+    if (turn!==showTurn) return;
+  }
   // A fixed set whose entire roster is here can run even if another deck is offline.
   const runnable = name === 'review' && args[0] === 'practice' && guide && (session?.practice || savedExam());
   const blocked = runnable ? [] : requiredMissing(name, args);
@@ -2969,6 +3075,7 @@ const trail=createTrail(app,{
   }
 });
 addEventListener('hashchange', event=>{
+  retryRun=null;
   if (!location.hash.startsWith('#/review')) session=null;
   if (!location.hash.startsWith('#/play/rush')) rush=rush?.over?rush:null;
   if (!location.hash.startsWith('#/play/match')) match=match?.over?match:null;
@@ -2981,5 +3088,5 @@ addEventListener('hashchange', event=>{
   });
   scrollTo(0,0);
 });
-loadData().then(() => { starting = false; return show(); }).catch(() => { starting = false; pageFailure(); });
+startCourse().then(() => { starting = false; return show(); }).catch(() => { starting = false; pageFailure(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

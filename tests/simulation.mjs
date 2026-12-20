@@ -18,6 +18,7 @@ export async function simulationChecks(browser, base) {
     for (const [index, item] of initial.mock.items.entries()) {
       await p.waitForSelector('#simSubmit:enabled');
       const section = item.sec;
+      assert.equal(await p.locator('.key-record,.tie-note').count(),0);
       assert.equal((await read()).index, index);
       assert.equal(await p.locator('#mhint,#mshow,#rshow,#reveal,#pkhint,#pkshow,#syhint,#ans,[data-g]').count(), 0);
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), section + ' overflows');
@@ -80,6 +81,9 @@ export async function simulationChecks(browser, base) {
     await p.waitForSelector('#markWritten');
     const history = () => p.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-1')).practiceHist.at(-1));
     const first = await history();
+    const fullKey = p.locator('.exam-results details').filter({has: p.locator('summary', {hasText: 'Full key'})});
+    assert.deepEqual(await fullKey.locator('.key-record').evaluateAll(nodes => nodes.map(n => n.dataset.key)), initial.ids);
+    assert.deepEqual(first.report.keyVersions,initial.keyVersions);
     assert.equal(first.report.answers[initial.ids[0]].result, 'right');
     assert.equal(first.mock.max, 76); assert.equal(first.mock.selfMax, 24);
     assert.equal(first.mock.selfScore, 0);

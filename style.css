@@ -167,7 +167,13 @@ h2::before{content:"⌬ ";color:var(--acc2);font-weight:400}
 .duel button b{font-size:1.4rem;font-family:var(--head)}
 .duel button small{color:var(--muted)}
 .duel button.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--card))}
-.duel button.wrong{opacity:.6}
+.duel button.wrong{border-style:dashed}
+.duel button:disabled{opacity:1;color:var(--ink)}
+.duel button,.checks label{min-width:0;overflow-wrap:anywhere}
+.checks label.wrong{border-style:dashed;border-width:2px}
+.checks label.missed{border-style:double;border-width:3px;border-color:var(--ink)}
+.checks label.right{border-width:2px}
+@media(max-width:475px){.duel{grid-template-columns:minmax(0,1fr);justify-items:stretch;text-align:center}.duel button{padding:.65rem}}
 .vs{font-family:var(--hand);font-size:1.3rem;color:var(--acc2)}
 .memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
 @media (max-width:520px){.memgrid{grid-template-columns:repeat(3,1fr)}}
@@ -198,12 +204,13 @@ svg.mech circle.lphit:hover{stroke-width:0}
 svg.mech .arrow path:first-child{stroke:var(--acc)}svg.mech .arrow path:last-child{fill:var(--acc)}
 svg.mech .arrow{cursor:pointer}
 svg.mech .arrow.good path:first-child{stroke:var(--good)}svg.mech .arrow.good path:last-child{fill:var(--good)}
-svg.mech .arrow.bad path:first-child{stroke:var(--bad)}svg.mech .arrow.bad path:last-child{fill:var(--bad)}
+/* Arrow paths use pathLength=1, including the preview. */
+svg.mech .arrow.bad path:first-child{stroke:var(--bad);stroke-dasharray:.11 .065}svg.mech .arrow.bad path:last-child{fill:var(--bad)}
 svg.mech .anum{fill:var(--bg);stroke:var(--bad);stroke-width:1.6}svg.mech .anumt{font:700 12px/1 sans-serif;fill:var(--bad)}
 .whyarrows{margin:.3rem 0;padding:0;list-style:none;counter-reset:w}.whyarrows li{counter-increment:w;position:relative;padding:.15rem 0 .35rem 2rem;max-width:68ch}
 .whyarrows li::before{content:attr(data-number);position:absolute;left:0;top:.2rem;width:1.35rem;height:1.35rem;border-radius:50%;border:1.6px solid var(--bad);color:var(--bad);font:700 .8rem/1.25rem sans-serif;text-align:center}
 svg.mech .arrow.preview{pointer-events:none;opacity:.7}
-svg.mech .arrow.preview path:first-child{stroke:var(--acc2);stroke-dasharray:5 4}svg.mech .arrow.preview path:last-child{fill:var(--acc2)}
+svg.mech .arrow.preview path:first-child{stroke:var(--acc2);stroke-dasharray:.02 .065;stroke-linecap:round}svg.mech .arrow.preview path:last-child{fill:var(--acc2)}
 svg.mech .hintring{fill:none;stroke:var(--acc2);stroke-width:3;animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{stroke-width:7;opacity:.5}}
 .mechcard .row{margin-top:.6rem}
@@ -213,6 +220,11 @@ button.ghost{background:transparent;border-style:dashed}
 .rq{font-size:1.35rem}
 .rankwrap{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 @media (max-width:620px){.rankwrap{grid-template-columns:1fr}}
+.rankwrap.submitted{grid-template-columns:minmax(0,1fr);margin-bottom:.9rem}
+.rankwrap.submitted>div:first-child{display:none}
+.rankwrap.submitted .rorder button:has(.position-label){display:grid;grid-template-columns:1fr auto;column-gap:.8rem;align-items:center}
+.rankwrap.submitted .rorder button small:not(.position-label){grid-column:1 / -1}
+@media(max-width:620px){.rankwrap.submitted .rorder button:has(.position-label){display:block}}
 .rankwrap h3{margin:.2rem 0 .4rem;font-size:.95rem}
 .rpool{display:flex;flex-direction:column;gap:.35rem}
 .rpool button,.rorder button{text-align:left;width:100%}
@@ -329,9 +341,9 @@ dialog.finder li small{color:var(--muted);margin-left:.4rem}
 .ensvg .enaxis{fill:none;stroke:var(--muted)}
 .ensvg .encurve{fill:none;stroke:var(--acc);stroke-width:3}
 .ensvg .encurve.b{stroke:var(--acc2);stroke-dasharray:7 5}
-.ensvg .enpt circle{fill:var(--card);stroke:var(--ink);stroke-width:2}
-.ensvg .enpt circle[data-pt]{cursor:pointer}
-.ensvg .enpt.pick circle{fill:var(--acc2)}
+.ensvg .enpt :is(circle,rect){fill:var(--card);stroke:var(--ink);stroke-width:2}
+.ensvg [data-chart-point]{cursor:pointer}
+.ensvg .enpt.pick rect{fill:var(--acc2)}
 .ensvg .enpt.right circle{fill:var(--acc);stroke:var(--acc)}
 .ensvg .enring{fill:none!important;stroke:var(--acc2)!important;stroke-dasharray:3 3}
 /* Reagent roles drill: long answers read as a list. */
@@ -362,7 +374,6 @@ svg.mech .chgring{display:none;fill:none;stroke:var(--acc2);stroke-width:1.4}
 .lp-off svg.mech .lp{display:none}
 .cb-safe{--good:#0060a0;--bad:#a84300}
 .cb-safe.dark{--good:#56b4e9;--bad:#e69f00}
-.cb-safe svg.mech .arrow.bad path:first-child{stroke-dasharray:6 4}
 .lessons,.plandays{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
 .lesson .ltitle{flex:1;min-width:12rem;font:inherit;font-weight:600;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 .lesson input[type=date],.exams input[type=date],.settings input[type=date]{font:inherit;padding:.2rem .3rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
@@ -782,8 +793,8 @@ main:has(.lesson-sheet,.mechcard) :where(p,li),.mechcard :is(.mcap,.mnote),#ener
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(forced-colors:active){
   :focus-visible{outline:3px solid Highlight!important}
-  .ensvg :is(.encurve,.enaxis,.enpt circle),svg.mech .bond{stroke:CanvasText}
-  .ensvg .enpt.pick circle,.ensvg .enring{stroke:Highlight!important}
+  .ensvg :is(.encurve,.enaxis,.enpt circle,.enpt rect),svg.mech .bond{stroke:CanvasText}
+  .ensvg .enpt.pick rect,.ensvg .enring{stroke:Highlight!important}
   .ensvg .molab,svg.mech :is(.atom,.lp,.chg),svg.mech .arrow path:last-child{fill:CanvasText}
   svg.mech .arrow path:first-child{stroke:CanvasText}
   .bars i,.bar i{background:Highlight}
@@ -1040,3 +1051,57 @@ main:has(.evidence){max-width:1080px}
 #reagent-study .choices .wrong{border:2px dashed var(--bad);background:color-mix(in srgb,var(--bad) 6%,var(--card))}
 #rs-feedback:not(:empty){border-top:1px solid var(--line);margin-top:1rem}
 #rs-feedback h3{scroll-margin-top:6rem}
+
+/* Question assumptions, grading precision and corrections */
+.rank-scope,.tie-note,.revision-notice,.key-question{border-inline-start:.22rem solid var(--acc);padding:.65rem .9rem;margin:.8rem 0;background:var(--card);overflow-wrap:anywhere}
+.card .rank-scope,.tie-note,.key-question{background:var(--bg)}
+.rank-scope{font-size:.95rem;line-height:1.5}
+.rank-scope p,.tie-note p{margin:.4rem 0 0}
+.tie-note p{font-weight:600;margin-bottom:.5rem}
+.rorder button .position-label{display:block;font-weight:700;font-size:.84rem;color:var(--ink)}
+.rorder button.wrong{border-style:dashed}
+.rorder button.right{border-style:solid}
+.rorder button:has(.position-label){border-width:2px;white-space:normal;overflow-wrap:anywhere}
+.revision-filter{margin-bottom:.8rem}
+.revision-filter .btn[aria-current=page]{background:var(--acc);color:var(--on-acc);font-weight:700}
+.erratum{margin:1.2rem 0}
+.erratum h2{margin-top:.45rem}
+.erratum .tag{margin:0}
+.erratum .row{margin:.75rem 0}
+#app .key-record{margin:.85rem 0;padding:.1rem .9rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+#app .key-record summary{font-size:.97rem;font-weight:650;min-height:44px;padding:.6rem 0;cursor:pointer;text-align:start}
+.key-record dl{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:.6rem 1rem;margin:.3rem 0 .9rem;font-size:.95rem}
+.key-record dt{font-weight:700}
+.key-record dd{margin:0}
+.key-record a{overflow-wrap:anywhere;text-underline-offset:.18em}
+.key-record .key-question{border-inline-start-color:var(--acc2)}
+@media(max-width:640px){
+ .key-record dl{grid-template-columns:minmax(0,1fr);gap:.15rem}
+ .key-record dd{margin:0 0 .65rem}
+ .revision-filter .btn{white-space:normal}
+}
+.rankwrap>div,.rorder li{min-width:0}
+.rankwrap button,.justify [data-why]{overflow-wrap:anywhere;white-space:normal}
+.justify .choices{display:grid;gap:.5rem}
+.justify [data-why]{min-width:0;text-align:start}
+.rorder:has(.position-label) button:disabled{color:var(--ink)}
+
+/* Samples use the same strokes and shapes as the diagrams. */
+#app .diagram-key{padding:0;border:0;border-top:1px solid var(--line);margin-top:.8rem;text-align:start}
+#app .diagram-key summary{cursor:pointer;min-height:44px;font-weight:650;padding:.65rem 0;font-size:.96rem}
+.diagram-key ul{display:grid;gap:.65rem;margin:.2rem 0 .7rem;padding:0;list-style:none}
+.diagram-key li{display:grid;grid-template-columns:2.6rem minmax(0,1fr);gap:.6rem;align-items:center;font-size:.95rem;line-height:1.4}
+.key-sample{display:grid;place-content:center;justify-self:center;width:2.2rem;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.key-sample:is(.preview,.solid,.dash,.repair){border-top:3px solid}
+.key-sample.preview{border-top-style:dotted}
+.key-sample:is(.dash,.repair){border-top-style:dashed}
+.key-sample.repair{font-size:.8rem;line-height:1.1}
+.key-sample:is(.box,.assigned,.point,.ring,.inspect,.square){width:1.15rem;height:1.15rem;border:2px solid}
+.key-sample:is(.point,.inspect,.ring){border-radius:50%}
+.key-sample:is(.box,.assigned){width:1.55rem;border-radius:3px}
+.key-sample:is(.assigned,.inspect){border-style:dashed}
+.key-sample.square{background:currentColor}
+.key-sample.point{width:.85rem;height:.85rem}
+:is(.choices,.sp-chips) button:disabled:is(.right,.wrong){opacity:1;color:var(--ink);border:2px solid var(--good)}
+:is(.choices,.sp-chips) button:disabled.wrong{border-color:var(--bad);border-style:dashed}
+.option-mark{font-weight:750;white-space:nowrap}

@@ -1,3 +1,4 @@
+import {rankScope,rankCorrect,rankText,direction} from './rank-policy.js';
 import { promptHTML, mountEvidence } from './evidence.js';
 // Independent mock exams. All sections submit once. No solution, hint,
 // correctness styling or difficulty rating is mounted before the exam ends.
@@ -17,7 +18,7 @@ export function simulationHTML(c, scope, remaining, { molImg, rich }) {
     body = `<h2>Draw the electron movement</h2><p>${esc(st.note)}</p><div id="mech"></div>
       <div class="row"><button id="mundo">Undo arrow</button><button id="mclear">Clear arrows</button></div>`;
   } else if (c.kind === 'rank') {
-    body = `<h2>${esc(c.set.q)}</h2><p>Choose in order, most to least. Select a placed item to remove it.</p>
+    body = `<h2>${esc(c.set.q)}</h2><p>Choose in order (${direction(c.set)}). Select a placed item to remove it.</p>${rankScope(c.set)}
       <div class="rankwrap"><div><h3>Choices</h3><div class="rpool" id="rpool"></div></div>
       <div><h3>Your order</h3><ol class="rorder" id="rorder"></ol></div></div>`;
   } else if (c.kind === 'rxn') {
@@ -111,8 +112,8 @@ export async function mountSimulation(c, { draft, save, submit, shuffle, notes }
     };
     draw();
     collect = () => order.length !== set.items.length ? { error: 'Place each compound once.' }
-      : { result: order.every((k, i) => i === k) ? 'right' : 'miss',
-        given: order.map(k => set.items[k][0]).join(' > '), note: rankingNote(set, order) };
+      : { result: rankCorrect(set,order) ? 'right' : 'miss',
+        given: rankText(set,order), note: rankingNote(set, order) };
   } else if (c.kind === 'rxn') {
     const sk = createSketcher($('#pksk'), graph => { draft.graph = graph; save(); }, draft.graph);
     for (const r of root.querySelectorAll('[name=geometry]')) {

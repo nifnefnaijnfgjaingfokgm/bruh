@@ -158,6 +158,30 @@ See [the implementation checklist](tools/implementation-plan.md) for task status
 - **Practice → Build a practice set** keeps detailed keys for the latest three sets on this device. Keys include written submissions and travel with the progress export. Exact-item retries leave the completed score untouched.
 - **About → Your data** previews imports and can restore the profile from before the last replacement. Imports replace the whole study profile. Finish an active exam first. Failed progress, log and notebook writes trigger a retry and export notice. Keep that tab open until recovery.
 
+## Answer keys and corrections
+
+Open **Practice → Rank it → Answer key corrections** (`#/corrections`). The personal filter uses attempts saved on this device. A retry on that page is unscored. In an answer key, the regular review link still schedules cards. The original result is preserved in both cases.
+
+- All 77 rankings state their assumptions. Five questions intentionally accept either order within a specified pair. Edit `tools/build_rank.py` and `tools/build_notes.py` together when a comparison or its deciding factor changes. The scoring, first mismatch and pair feedback use `js/rank-policy.js`.
+- Each submitted mock key and mixed question has a source and explanation. The review record checks the version of the question, accepted answers, conditions and supporting material. Structural checks cannot establish chemical accuracy. Read the unresolved questions in `js/review-ledger.js` before using these keys to assess students.
+- Run `node tools/check_keys.mjs` after changes. Use `node tools/check_keys.mjs --list` to inspect computed versions. Review the affected entries individually before updating their records. Record relevant changes in `js/corrections.js` and retain the original card IDs so that existing schedules still work.
+
+## Menu performance
+
+Today, Learn and Exams read `data/today.json` to recover topic totals, due items and saved attempt headers. Mechanisms, rankings, corrections and energy drills can request only their associated files. Finder, review, detailed analysis and other activities load the rest of the course when needed. The daily structure keeps its text alternative if the drawing cannot load.
+
+After changing the course data, rebuild the compact index before rebuilding the offline release. The unit suite verifies the index against the complete roster.
+
+```sh
+node tools/build_today.mjs
+node tools/check_keys.mjs
+python3 -I tools/offline.py
+node tests/run.mjs
+node tests/browser.mjs
+```
+
+With Playwright Chromium installed, `node tools/measure_today.mjs ../previous .` compares two local site directories. Each run measures an empty cache, a warm reload and the first SN2 diagram from that warm menu. The [implementation checklist](tools/implementation-plan.md) records the conditions and results.
+
 ## Offline structure collection
 
 The saved release is about 12.1 MB before compression. Pages fetch drawings and models in groups of up to 16 records. The viewer loads 3Dmol on demand. The collection contains 550 SVGs, 296 names and aliases and 268 model records. Some names describe the same compound. Atom IDs follow the file order and do not imply IUPAC numbering.

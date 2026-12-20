@@ -2,9 +2,31 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**103 implemented · 4 partial · 6 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**108 implemented · 4 partial · 1 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 20 December 2026 · Branch 09
+
+- **Corrections.** Practice → Rank it → Answer key corrections lists 13 changes, including five grading changes. Filter by your own practice, open one correction and retry it without changing your score, review dates, history or streak. The previous result stays in saved reports. If an older report has no version for a corrected item, it labels the explanation as current.
+- **Rankings.** All 77 sets now state what to compare, and all have a follow-up reason. Five pairs can be placed in either order under the stated assumptions. Grading, mismatch feedback, review and simulation use the same comparison. The link to another ranking requires a different set of compounds. Automated tests check all 5,466 answer orders. A correct order and the choice of explanation are separate observations.
+- **Sources and review.** Expand Reasoning, sources and review after a ranking, in mixed practice or in the submitted exam key. The 807 mock-eligible items, 376 mixed entries and 42 shared rules carry separate version checks. Edits invalidate the affected checks. No instructor approval is implied. The four explicit questions concern the solvent model for halide attack, illustrative nitration yields, solvent-dependent substitution rates and a common reference scale for C–H acidities. Treat their quantitative details as provisional.
+- **Diagrams.** The controls explain selection, assignment and answer states with shape and text in addition to color. In a mechanism, a numbered dashed arrow matches an entry in the repair list. On an energy plot, squares show selected points before checking and the key afterward. On the NMR plot, solid and dashed boxes distinguish selection and assignment. The molecular model links the selected atom to the drawing. Group Seek, pKa Duel and Reagent Match give feedback in words.
+- **Startup.** Today, Learn and Exams use a 24,905-byte index of 882 course cards plus the learner’s personal cards. An unreadable index falls back to the course data. Standalone mechanisms, rankings, corrections and energy plots load their own data. A full search, review, or an eligible Insights analysis can still request the complete banks. The offline bundle contains 183 files, about 12.17 MB before compression.
+
+#### Local timing comparison
+
+Five runs per revision in headless Chromium, alternating order. Each run starts with a new browser context. The server uses uncompressed files and permits caching. The viewport is 375 × 812, CPU slowdown 4×, latency 60 ms, download 6 Mbit/s. Today is ready when the suggested actions enter the document. The first drill starts after the warm reload and ends when the SN2 diagram appears. These are local medians. Live hosting and physical phones can differ.
+
+| Measure | Branch 08 | Branch 09 |
+| --- | ---: | ---: |
+| Today, empty cache | 2,191 ms | 1,666 ms |
+| Today, warm reload | 335 ms | 324 ms |
+| First visit to SN2 from the warm menu | 56 ms | 384 ms |
+| Resource body bytes through the daily structure, excluding HTML | 1,254,530 | 820,333 |
+
+The first mechanism visit waits for its bank. The initial implementation fetched every bank at this point and took 847 ms. Loading just the mechanism data and explanations reduced that wait. A browser check compares all 27 topic counts and saved due items before and after the full banks load. It also resumes a timed attempt and verifies that a missing daily drawing keeps its text alternative without requesting RDKit.
+
 
 ### 20 December 2026 · Branch 08
 
@@ -88,12 +110,14 @@ This implementation starts at `cb110887`. The original review covered 113 items 
 Run from the repository root with a current Node runtime, Python 3 and Playwright Chromium.
 
 ```sh
+node tools/check_keys.mjs
 node tests/run.mjs
 python3 -I tools/editions.py --check
 python3 -I tools/build_static.py
 python3 -I tools/build_trends.py
+node tools/build_today.mjs
 python3 -I tools/offline.py
-git diff --exit-code -- p sitemap.xml data/trends.json offline.json offline-v2.json
+git diff --exit-code -- p sitemap.xml data/trends.json data/today.json offline.json offline-v2.json
 node tests/browser.mjs
 ```
 
@@ -105,9 +129,16 @@ Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date w
 2. Test simultaneous offline edits under memory pressure on physical devices. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
 4. Pilot the four guided lessons and seven-day problems with students. Compare results on first attempts and ask which prompts revealed an answer too soon. Review the [seven-day protocol](learning-pilot.md) and preflight the Lewis structures. Verify the spectroscopy items independently, especially the idealized signals and the spectra required for excluding each candidate.
-5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
+5. For measured spectra, obtain trace-level permission and document compound, acquisition conditions, processing, source and limitations. Keep the idealized spectrum visible for comparison. For mock calibration, compare first attempts on matched sections using consenting learners.
 
 ## Reference material
+
+- [OpenStax on alcohol and water acidity](https://openstax.org/books/organic-chemistry/pages/17-2-properties-of-alcohols-and-phenols)
+- [OpenStax on leaving groups and SN2](https://openstax.org/books/organic-chemistry/pages/11-3-characteristics-of-the-sn2-reaction)
+- [OpenStax on acyl substitution](https://openstax.org/books/organic-chemistry/pages/21-2-nucleophilic-acyl-substitution-reactions)
+- [OpenStax on conjugated dienes](https://openstax.org/books/organic-chemistry/pages/14-1-stability-of-conjugated-dienes-molecular-orbital-theory)
+- [LibreTexts on the preferred protonation site of an amide](https://chem.libretexts.org/Courses/Sonoma_State_University/SSU_Chem_335B/Material_for_Exam_2/Chapter_25%3A_Amines/25.10_Relative_Basicity_of_Amines_and_Other_Compounds)
+
 
 - [OpenStax on alkane naming](https://openstax.org/books/organic-chemistry/pages/3-4-naming-alkanes)
 - [RDKit on structure generation and conformations](https://www.rdkit.org/docs/GettingStartedInPython.html)
@@ -205,10 +236,10 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **B08 · P1 · Qualify aromatic substitution rules** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_trends.py#L100)
   - Limit the claim to the illustrated substrates. Explain stabilization by suitable electron-withdrawing groups and the separate requirements for benzyne.
   - Verify — Reviewers can classify an activated non-nitro example without being forced into the benzyne explanation.
-- [ ] **B09 · P1 · Make review status specific to each item** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L836)
+- [x] **B09 · P1 · Make review status specific to each item** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L836)
   - Track source, assumptions, reviewed version, reviewer scope and open disputes. Start with rules repeated in mixed practice, then mock keys.
   - Verify — Editing an answer resets its review status. Every released mock item links to its rationale and source.
-- [ ] **B10 · P1 · Check rankings for conditions and ties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_notes.py)
+- [x] **B10 · P1 · Check rankings for conditions and ties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_notes.py)
   - Check acidity10 and sn1sn2e17 for a missing deciding-factor prompt. State medium, reference convention and whether ties are defensible.
   - Verify — A close pair either names the conditions that resolve it or accepts a justified tie. Every rationale is reviewed.
 
@@ -298,7 +329,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **E07 · P2 · Clarify the icon language** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L1)
   - Replace ambiguous glyphs with consistent icons and visible tool names where room permits. Keep accessible names and shortcut hints.
   - Verify — Search, watch, hint, answer and settings are identifiable in a monochrome printout and by accessible name.
-- [ ] **E08 · P2 · Create a consistent diagram legend** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L187)
+- [x] **E08 · P2 · Create a consistent diagram legend** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L187)
   - Use line style, shape and text for state. Separate atom colors from selection and answer status. Extend the existing color-safe arrows.
   - Verify — Every feedback state remains distinguishable in grayscale, both light and dark, without relying on red or green.
 
@@ -486,7 +517,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **L06 · P1 · Make core drawing tasks independent of third parties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mol.js#L1)
   - Prebuild curated SVGs and use the local checker when loaded. Show a per-tool offline capability list and an explicit network fallback.
   - Verify — Airplane mode after saving supports core diagrams and chosen prediction tasks. New name lookups clearly state network requirements.
-- [ ] **L07 · P2 · Defer nonessential startup work** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
+- [x] **L07 · P2 · Defer nonessential startup work** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
   - Create a lightweight manifest for counts, topic links and due items. Load heavy question content when needed. Preserve fast resume.
   - Verify — Compare cold and warm route timings under the same throttle. No RDKit or 3Dmol download on Today. Saved due counts still agree.
 - [x] **L08 · P2 · Explain optional downloads and recovery** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L9)
@@ -526,7 +557,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Compare a revised worked example against the current flow on unfamiliar matched items at 7 days. Report uncertainty and baseline experience.
   - Verify — Write the scoring rubric and stopping rule first. Keep descriptive pilot findings separate from claims of learning gains.
   - **Partial.** A matched seven-day pilot protocol defines scoring, stopping rules and missing follow-ups. An instructor must review the materials and volunteers must complete the study before results can be reported.
-- [ ] **M09 · P2 · Close the loop on corrected content** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2139)
+- [x] **M09 · P2 · Close the loop on corrected content** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2139)
   - Publish concise errata with item, revision, correction and reason. Offer a fresh retry when a graded rule changes.
   - Verify — A prior learner can identify that an answer changed and retry without losing unrelated progress.
 

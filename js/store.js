@@ -50,11 +50,7 @@ export function replaceAll(obj) {
 export const today = () => new Date().toLocaleDateString('en-CA');
 const DAY = 864e5, MIN = 6e4;
 
-export function cardId(text) {
-  let h = 2166136261;
-  for (const c of text) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(36);
-}
+export {cardId} from './card-id.js';
 
 // ---- FSRS ----
 const W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925,

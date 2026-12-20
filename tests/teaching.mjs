@@ -20,6 +20,8 @@ export async function teachingChecks(browser,base) {
   }
   await p.click('[data-level=a2]');await p.click('#check-points');
   assert.match(await p.innerText('.energy-quiz'),/All correct/);
+  assert.equal(await p.locator('.enpt.pick rect').count(),1);
+  assert.equal(await p.locator('.enpt.pick circle:not(.enring)').count(),0);
   await p.selectOption('#diagram-select','sn1');await p.fill('#rise','100');
   await p.click('[data-level=a2]');await p.waitForSelector('#step-structure svg');
   assert.match(await p.innerText('.level-info'),/carbocation/);
@@ -40,6 +42,10 @@ export async function teachingChecks(browser,base) {
   };
   await add('b:Cl-H','H'); assert.match(await p.innerText('#transfer-response'),/Arrow 2.*change the destination/);
   assert.equal(await p.textContent('#transfer .arrow.bad text'),'2');
+  const badDash=await p.locator('#transfer .arrow.bad path:first-child').evaluate(n=>
+    getComputedStyle(n).strokeDasharray.split(',').map(v=>parseFloat(v)/n.pathLength.baseVal));
+  assert.ok(badDash.length===2 && badDash[0]>0 && badDash[1]>0 && badDash[0]+badDash[1]<.5);
+  assert.equal(await p.locator('#transfer .arrow.good path:first-child').first().evaluate(n=>getComputedStyle(n).strokeDasharray),'none');
   await p.click('#transfer ol li:last-child button');
   await add('b:Cl-H','Cl'); await p.click('[data-charge="0"]');assert.ok(await p.isHidden('#transfer-next'));
   await p.click('[data-charge="1"]');await p.click('#transfer-next a'); await p.waitForSelector('#mech [data-from]',{state:'attached'});

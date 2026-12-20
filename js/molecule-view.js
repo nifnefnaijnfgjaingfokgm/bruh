@@ -1,3 +1,4 @@
+import { diagramKey } from './diagram-key.js';
 import { esc } from './md.js';
 import { load3D, STYLES, formula } from './mol.js';
 import { svgURL } from './collection.js';
@@ -78,6 +79,7 @@ export async function mount(out,r,what,{no3d=false}={}) {
         </div>
       </div>
       <div id="atom-detail" role="status" aria-live="polite"></div>
+      ${picture ? diagramKey('model') : ''}
       <p class="note">This model shows one calculated conformation. Other shapes may be lower in energy. ${r.unspecified?'Unspecified stereochemistry is illustrated by one possible arrangement. ':''}The axes belong to this model. They do not set chemical numbering.</p>
       <details><summary>Formula and source</summary>${properties(r)}</details></section>${what}`;
     try {

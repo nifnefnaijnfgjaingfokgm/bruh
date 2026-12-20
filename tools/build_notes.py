@@ -166,8 +166,12 @@ PREDICT = {
 
 
 # Rank-and-justify: what mainly decides each ranking. The first factor is the main one; any listed factor counts
-# as right. Sets left out (acidity10, sn1sn2e17) mix several ideas and get no justify step.
+# as right. Multi-factor sets have an explicit comparison question.
 FACTORS = {
+  'acidscale': 'Lower pKa means a stronger acid. Proton transfer favors formation of the weaker acid.',
+  'basepath': 'A good nucleophile can be a weak base. Strong bases can remove a β hydrogen instead.',
+  'branch': 'A branch on the adjacent carbon can obstruct backside attack even at a primary site.',
+  'competition': 'More crowding at carbon suppresses SN2 more than it suppresses β proton removal.',
   'resonance': 'Resonance: the charge or electrons are spread over several atoms',
   'inductive': 'Inductive effect: electronegative atoms pull density through σ bonds',
   'electroneg': 'Electronegativity of the atom holding the charge or lone pair',
@@ -183,6 +187,7 @@ FACTORS = {
   'aromatic': 'Aromaticity: 4n + 2 π electrons around a flat ring (or 4n, antiaromatic)',
 }
 RANKWHY = {
+  'acidity10': ['acidscale','conj'], 'sn1sn2e17': ['basepath','steric','solvent'],
   'acidity1': ['resonance', 'electroneg'], 'acidity2': ['inductive'], 'acidity3': ['inductive'], 'acidity4': ['resonance', 'inductive'],
   'acidity5': ['size'], 'acidity6': ['electroneg'], 'acidity7': ['hybrid'], 'acidity8': ['resonance'], 'acidity9': ['inductive', 'solvent'],
   'acidity11': ['resonance', 'inductive'], 'acidity12': ['conj'],
@@ -195,7 +200,7 @@ RANKWHY = {
   'radicals1': ['resonance', 'hyper'], 'radicals2': ['hybrid', 'resonance', 'hyper'],
   'stabilit1': ['hyper', 'steric'], 'stabilit2': ['resonance'], 'stabilit3': ['hyper', 'steric'], 'stabilit4': ['strain'], 'stabilit5': ['steric'],
   'stabilit6': ['strain', 'steric'], 'stabilit7': ['resonance', 'imf'],
-  'sn1sn2e11': ['steric'], 'sn1sn2e12': ['steric'], 'sn1sn2e13': ['size', 'conj'], 'sn1sn2e14': ['hyper'], 'sn1sn2e15': ['solvent'], 'sn1sn2e16': ['hyper'],
+  'sn1sn2e11': ['steric'], 'sn1sn2e12': ['branch','steric'], 'sn1sn2e13': ['size', 'conj'], 'sn1sn2e14': ['hyper'], 'sn1sn2e15': ['solvent'], 'sn1sn2e16': ['competition','steric'],
   'carbonyl1': ['steric', 'hyper', 'resonance'], 'carbonyl2': ['resonance'], 'carbonyl3': ['inductive'], 'carbonyl4': ['electroneg', 'inductive'],
   'aromatic1': ['resonance', 'inductive'], 'aromatic2': ['resonance'], 'aromatic3': ['resonance', 'inductive'],
   'physical1': ['imf'], 'physical2': ['imf'], 'physical3': ['size', 'imf'], 'physical4': ['imf'], 'physical5': ['imf'],
@@ -502,7 +507,7 @@ if __name__ == '__main__':
     assert set(MECH) == mech_ids, (mech_ids ^ set(MECH))
     assert set(PREDICT) == pred_ids, (pred_ids ^ set(PREDICT))
     rank_ids = {r['id'] for r in rd('data/rankings.json')}
-    assert set(RANKWHY) <= rank_ids, set(RANKWHY) - rank_ids
+    assert set(RANKWHY) == rank_ids, set(RANKWHY) ^ rank_ids
     assert all(f in FACTORS for fs in RANKWHY.values() for f in fs)
     assert len({a[0] for a in AROMATIC}) == len(AROMATIC) and all(a[3] in ('aromatic', 'antiaromatic', 'nonaromatic') for a in AROMATIC)
     assert set(ARROWS) <= mech_ids, set(ARROWS) - mech_ids

@@ -1,3 +1,4 @@
+import { landingChecks, diagramChecks, revisionChecks } from './revisions.mjs';
 import { collectionChecks } from './collection.mjs';
 import { discoveryChecks } from './discovery.mjs';
 import { evidenceChecks } from './evidence.mjs';
@@ -42,6 +43,9 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   const browser = await chromium.launch();
+  await landingChecks(browser, BASE);
+  await revisionChecks(browser, BASE);
+  await diagramChecks(browser, BASE);
   await collectionChecks(browser, BASE);
   await evidenceChecks(browser, BASE);
   await discoveryChecks(browser, BASE);

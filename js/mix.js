@@ -197,7 +197,7 @@ export function after(c, [id]) {
     if (problem) c.recordConcept(item,grade,got); else c.record(item,grade,got);
     const added = answerSet(set, c.TRENDS, stats, grade); c.save();
     const box = c.$('#pnext');
-    box.innerHTML = `${t ? `<div class="mixrule"><p><b>${esc(t.q)}</b> ${esc(t.rule)}</p>${added ? '<p class="muted">A different question on this pattern is coming up. Follow-ups are scored separately.</p>' : ''}</div>` : ''}<button class="pri" id="pgo">${isOver(set) ? 'See how you did' : 'Next'}</button>`;
+    box.innerHTML = `${t ? `<div class="mixrule"><p><b>${esc(t.q)}</b> ${esc(t.rule)}</p>${added ? '<p class="muted">A different question on this pattern is coming up. Follow-ups are scored separately.</p>' : ''}</div>` : ''}${c.sourceFor(item)}<button class="pri" id="pgo">${isOver(set) ? 'See how you did' : 'Next'}</button>`;
     c.$('#pgo').onclick = () => { scrollTo(0, 0); c.show(); };
     c.$('#pgo').focus({ preventScroll: true }); c.$('#pgo').scrollIntoView({ block: 'nearest' });
   };

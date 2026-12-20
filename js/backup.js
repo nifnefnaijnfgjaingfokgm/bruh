@@ -43,6 +43,8 @@ export function parseBackup(input) {
       const { ids, answers, sections } = entry.report;
       check(str(entry.attemptId) && list(ids, str) && ids.length === entry.n && new Set(ids).size === ids.length && record(answers));
       check(Object.entries(answers).every(([id,a]) => ids.includes(id) && record(a) && str(a.result) && str(a.given)));
+      const versions=entry.report.keyVersions;
+      if (versions!=null) check(record(versions) && Object.entries(versions).every(([id,v])=>ids.includes(id) && typeof v==='string' && /^[a-z0-9]{0,10}$/.test(v)));
       if (entry.mock) check(list(sections, s => ['mech','prod','rank','synth','reag','concept','spectra'].includes(s)) && sections.length === ids.length);
     }
   }
