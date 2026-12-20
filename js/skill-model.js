@@ -25,7 +25,18 @@ export function statusText(st,day) {
   if (st?.near) return 'First check complete';
   return st?.seen?'Continue lesson':'Start lesson';
 }
+// Count one opening per skill. Incomplete work may still be resumed.
+// A completed delayed check clears due, so it stays in the denominator.
+export function followUp(states,day) {
+  const rows=skills.map(s=>states?.[s.ch]).filter(s=>s?.seen);
+  const near=rows.filter(s=>s.near), eligible=near.filter(s=>s.far || (s.due && s.due<=day));
+  const returned=eligible.filter(s=>s.far);
+  return {opened:rows.length,compared:rows.filter(s=>s.compare).length,submitted:near.length,
+    eligible:eligible.length,returned:returned.length,waiting:near.length-eligible.length,
+    unfinished:rows.length-near.length,outstanding:eligible.length-returned.length};
+}
 export function progress(states,day) {
+  const flow=followUp(states,day);
   const rows=skills.filter(s=>states?.[s.ch]?.seen);
   if (!rows.length) return `<p><a href="#/workshop">Try a guided lesson</a> to compare a first attempt with another example seven days later.</p>`;
   const summary=stage=>{
@@ -37,6 +48,11 @@ export function progress(states,day) {
     <p>${rows.length} of ${skills.length} worked examples opened. Only the first answer on each new problem counts below. Corrections and card ratings stay separate.</p>
     <div class="skill-totals"><div><strong>Immediate practice</strong><br>${summary('near')}</div>
     <div><strong>New example after 7 days</strong><br>${summary('far')}</div></div>
+    <details class="follow-up"><summary>Lesson completion and return visits</summary>
+      <p>Of ${flow.opened} lessons opened, ${flow.compared} reached a comparison answer and ${flow.submitted} reached a first independent answer. ${flow.unfinished} still have no independent answer.</p>
+      <p>${flow.eligible?`You completed ${flow.returned} of ${flow.eligible} delayed checks available to you. ${flow.outstanding} remain open.`:'No delayed checks have come due.'} ${flow.waiting} more are waiting for the seven-day interval.</p>
+      <small>One entry per lesson on this device. Unfinished lessons can be resumed. Different problems can have different difficulty.</small>
+    </details>
     <details><summary>Results and dates by skill</summary>${rows.map(skill=>{
       const s=states[skill.ch];
       return `<article><h3><a href="${route(skill)}">${skill.title}</a></h3><p>Opened ${esc(s.seen)} · ${statusText(s,day)}</p>

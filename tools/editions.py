@@ -56,6 +56,7 @@ def check():
     for i, (_, _, labels) in enumerate(cards, 1):
         require(len(tags.intersection(labels.split())) == 1,
                 f'guide/flashcards.tsv row {i} requires one topic ID')
+    titles, descriptions = set(), set()
     total, questions, fault_tested = 0, 0, False
     for n, c in lessons.items():
         name, page = 'guide/' + c['markdown'], 'p/topic/' + c['slug'] + '.html'
@@ -79,6 +80,13 @@ def check():
                 f'{page} should contain {expected} practice and flashcard answers')
         questions += expected
         require(f'href="../../#/ch/{n}"' in content, f'{page} missing topic link')
+        require(f'href="../../#/ch/{n}/quiz">Try this lesson' in content, f'{page} missing quiz link')
+        require(content.count('id="example"') == 1 and 'href="#example"' in content, f'{page} missing practice example')
+        require(c['objective'].strip() and prompts, f'{page} needs an objective and an example')
+        for values, pattern in [(titles, r'<title>([^<]+)</title>'), (descriptions, r'<meta name="description" content="([^"]+)"')]:
+            match = re.search(pattern, content)
+            require(match and match[1] not in values, f'{page} missing or duplicate metadata')
+            values.add(match[1])
         require('href="#/' not in content, f'{page} has an app link pointing inside the static page')
         for m in (m for m in mechs if m['ch'] == n):
             require(f'href="../../#/mech/{m["id"]}"' in content, f'{page} missing {m["id"]}')

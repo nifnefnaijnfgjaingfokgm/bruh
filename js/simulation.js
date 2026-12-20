@@ -1,4 +1,5 @@
-// Independent mock exams. All six sections submit once. No solution, hint,
+import { promptHTML, mountEvidence } from './evidence.js';
+// Independent mock exams. All sections submit once. No solution, hint,
 // correctness styling or difficulty rating is mounted before the exam ends.
 import { esc } from './md.js';
 import { createMech, describeArrow, arrowKey } from './mech.js';
@@ -10,7 +11,8 @@ import { rankingNote } from './answer-key.js';
 
 export function simulationHTML(c, scope, remaining, { molImg, rich }) {
   let body;
-  if (c.kind === 'mech') {
+  if (c.kind === 'evidence') body=promptHTML(c.x,molImg);
+  else if (c.kind === 'mech') {
     const st = c.m.steps[c.i];
     body = `<h2>Draw the electron movement</h2><p>${esc(st.note)}</p><div id="mech"></div>
       <div class="row"><button id="mundo">Undo arrow</button><button id="mclear">Clear arrows</button></div>`;
@@ -85,7 +87,8 @@ export async function mountSimulation(c, { draft, save, submit, shuffle, notes }
   const go = $('#simSubmit'), skip = $('#simSkip'), status = $('#simStatus');
   skip.onclick = () => { if (confirm('Skip this question for zero points? You cannot return until the exam ends.')) submit(null); };
   let collect;
-  if (c.kind === 'mech') {
+  if (c.kind === 'evidence') collect=mountEvidence(root,c.x,{draft,save,shuffle});
+  else if (c.kind === 'mech') {
     const step = c.m.steps[c.i];
     const sim = createMech($('#mech'), step, { initial: draft.arrows, onEdit(items) { draft.arrows = items; save(); } });
     $('#mundo').onclick = () => sim.undo(); $('#mclear').onclick = () => sim.clear();

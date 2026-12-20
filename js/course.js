@@ -70,6 +70,11 @@ export const BLUEPRINT = [
   { id: 'reag', deck: 'reagent', n: 4, pts: 2, title: 'Reagents: what does it do?', note: 'self-graded' },
   { id: 'concept', deck: 'guide', n: 4, pts: 4, title: 'Concepts and short answers', note: 'self-graded' },
 ];
+// A spectral task takes the place of one four-point product question.
+const spectrum={id:'spectra',deck:'evidence',n:1,pts:4,title:'Interpret spectral evidence',note:'structure and three supporting choices'};
+export const spectralBlueprint=BLUEPRINT.flatMap(s=>s.id==='prod'?[{...s,n:s.n-1},spectrum]:[s]);
+export const blueprintFor=r=>r.chapters.has(14) || r.chapters.has(15)?spectralBlueprint:BLUEPRINT;
+const scoringFor=items=>items.some(x=>x.sec==='spectra')?spectralBlueprint:BLUEPRINT;
 export const blueprintMax = (bp = BLUEPRINT) => bp.reduce((s, x) => s + x.n * x.pts, 0);
 export function seeded(seed) {
   let a = 2166136261; for (const c of String(seed)) { a ^= c.codePointAt(0); a = Math.imul(a, 16777619); }
@@ -103,7 +108,7 @@ export function buildForms(pools, seed, bp = BLUEPRINT) {
   return { A, B };
 }
 /** Score per question type from the first answer to each item. first: Map id → log entry; wrong(entry) → boolean. */
-export function mockScore(items, first, wrong, bp = BLUEPRINT) {
+export function mockScore(items, first, wrong, bp = scoringFor(items)) {
   const by = bp.map(s => ({ id: s.id, title: s.title, n: 0, right: 0, missed: 0, skipped: 0, pts: 0, max: 0 }));
   for (const it of items) {
     const sec = bp.find(s => s.id === it.sec), row = by.find(r => r.id === it.sec), e = first.get(it.id);
@@ -453,7 +458,7 @@ const band = x => x.deck === 'mech' ? 'arrows-' + x.m.steps[x.i].arrows.length
   : x.deck === 'rxn' ? (x.x.geometry ? 'geometry' : 'connectivity')
   : x.deck === 'rank' ? x.set.cat + '-' + x.set.items.length
   : x.deck === 'synth' ? 'steps-' + x.x.steps.length : 'topic-' + x.ch;
-export function sectionPreview(forms, byId, bp = BLUEPRINT) {
+export function sectionPreview(forms, byId, bp = scoringFor([...forms.A,...forms.B])) {
   const summary = form => {
     const total = form.reduce((sum, it) => sum + bp.find(s => s.id === it.sec).pts, 0);
     return bp.map(s => {
@@ -469,11 +474,12 @@ export function sectionPreview(forms, byId, bp = BLUEPRINT) {
 }
 function mockPools(c, r) {
   const pools = {};
-  for (const sec of BLUEPRINT) pools[sec.id] = c.cards.filter(x => x.deck === sec.deck && inRange(r, x)).map(x => ({
+  for (const sec of blueprintFor(r)) pools[sec.id] = c.cards.filter(x => x.deck === sec.deck && inRange(r, x)
+    && (x.deck!=='evidence' || x.ch===(r.chapters.has(15)?15:14))).map(x => ({
     id: x.id, band: band(x), group: x.deck === 'mech' ? x.m.id : x.id, pri: x.deck === 'rxn' ? !!x.x.geometry : x.deck === 'mech' ? x.m.steps.length >= 3 : false }));
   return pools;
 }
-const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters].sort((a, b) => a - b).join(',') + '|' + [...r.mechs].sort().join(',') + '|' + [...r.cats].sort().join(','));
+export const formsFor = (c, r) => buildForms(mockPools(c, r), 'mock:' + [...r.chapters].sort((a, b) => a - b).join(',') + '|' + [...r.mechs].sort().join(',') + '|' + [...r.cats].sort().join(','),blueprintFor(r));
 // Select across the full form in proportion to its available sections.
 // Never redraw the pair. A timed subset therefore cannot leak onto the other form.
 export function shortForm(items, minutes) {
@@ -481,7 +487,7 @@ export function shortForm(items, minutes) {
   const count = Math.max(1, Math.floor(23 * minutes / 75));
   if (items.length <= count) return items;
   const groups = Object.values(Object.groupBy(items, it => it.sec));
-  const picks = groups.flatMap(g => g.map((item, i) => ({ item, pos: (i + .5) / g.length })));
+  const picks = groups.flatMap(g => g.map((item, i) => ({ item, pos: item.sec==='spectra' ? 0 : (i + .5) / g.length })));
   const selected = new Set(picks.sort((a,b) => a.pos - b.pos).slice(0,count).map(x => x.item));
   return items.filter(x => selected.has(x));
 }
@@ -519,17 +525,18 @@ function mockAfter(c, [exIdx]) {
     const f = { A: shortForm(all.A,minutes), B: shortForm(all.B,minutes) };
     const cnt = (form, id) => f[form].filter(x => x.sec === id).length;
     const summary = form => {
-      const pts = written => BLUEPRINT.filter(s => selfSection(s.id) === written).reduce((n,s) => n + cnt(form, s.id) * s.pts, 0);
-      return `Form ${form} · ${f[form].length} items · ${pts(false)} independent + ${pts(true)} self-assessed points`;
+      const pts = written => blueprintFor(r).filter(s => selfSection(s.id) === written).reduce((n,s) => n + cnt(form, s.id) * s.pts, 0);
+      return `Form ${form} · ${f[form].length} items · ${pts(false)} independent + ${pts(true)} self-assessed points · ${pts(false)+pts(true)} total`;
     };
     const form = c.app.querySelector('[name=mkform]:checked').value;
-    const rows = sectionPreview(f, new Map(c.cards.map(card => [card.id, card])));
+    const rows = sectionPreview(f, new Map(c.cards.map(card => [card.id, card])),blueprintFor(r));
     const short = rows.filter(x => x[form.toLowerCase()].short).length;
     const note = minutes > 0 && minutes < 75 ? `Short form · ${minutes} minutes. Up to ${Math.floor(23 * minutes / 75)} of 23 questions, scaled to your time. ${all[form].length} available in the full form. ` : '';
     $('#mkTotals').textContent = note + summary(form) + (short ? ` · ${short} of ${rows.length} sections short. See the blueprint below.` : '');
-    const cell = (d, s) => `<td>${d.count} of ${s.n}${d.short ? ' · short' : ''}<br>${d.points} pts · ${d.share}%</td>`;
+    const cell = (d, s) => !d.count?'<td>Unavailable · 0 pts</td>':`<td>${d.count} of ${s.n}${d.short ? ' · short' : ''}<br>${d.points} pts · ${d.share}%</td>`;
     $('#mkbp').innerHTML = `<table class="ins-tbl"><thead><tr><th>Section</th><th>Form A</th><th>Form B</th></tr></thead>
       <tbody>${rows.map(s => `<tr><td>${c.esc(s.title)}<br><span class="muted ins-small">${s.pts} pts each · ${selfSection(s.id) ? 'self-assessed' : 'independent'}<br>${s.matched ? 'Matched format' : 'Compare separately'}</span></td>${cell(s.a,s)}${cell(s.b,s)}</tr>`).join('')}</tbody></table>
+      ${blueprintFor(r)===spectralBlueprint?`<p class="mock-evidence"><b>Spectral evidence</b> · Each form includes one ${r.chapters.has(15)?'IR and ¹H NMR':'IR'} item in place of one product slot. All four choices must agree for four points. Mass-spectrum interpretation and freehand structure ID are outside this exam.</p>`:''}
       <p class="muted ins-small">${c.esc(r.label)} · Percentages are rounded shares of all available points on each form.
       A matched format requires full sections with the same mix of arrow counts, geometry checks, ranking categories and lengths, route lengths or written topics.
       Difficulty has not been calibrated with student data. Compare matched sections only.</p>
@@ -544,7 +551,7 @@ function mockAfter(c, [exIdx]) {
     const r = rangeOf(c, o), items = shortForm(formsFor(c, r)[o.form],o.timed), byId = new Map(c.cards.map(x => [x.id, x]));
     if (!items.length) { $('#mkmsg').textContent = 'Nothing in this range yet. Choose more topics.'; return; }
     c.S.mockOpts = { ...o, scope: snapshot(r) }; c.save();
-    const order = BLUEPRINT.flatMap(s => items.filter(x => x.sec === s.id));
+    const order = blueprintFor(r).flatMap(s => items.filter(x => x.sec === s.id));
     c.runSet(order.map(x => byId.get(x.id)), { label: `Mock exam, form ${o.form} · ${o.simulation ? 'simulation' : 'coached'} · ${r.label}`, mins: o.timed, exam: true, mock: { simulation: o.simulation, form: o.form, range: r.label, items: order } });
   };
 }

@@ -43,15 +43,8 @@ addEventListener('afterprint', () => {
   for (const e of openedForPrint) e.open = false;
   openedForPrint = [];
 });
-// Anonymous visit counts (GoatCounter: no cookies). Sends the section only, never which page in it; off on localhost.
-(function () {
-  if (/^(localhost|127\\.|\\[::1\\]$)/.test(location.hostname)) return;
-  var section = location.pathname.replace(/[^/]*$/, '');
-  window.goatcounter = { path: section, title: section, referrer: function (r) { return r.indexOf(location.origin) === 0 ? '' : r; } };
-  var e = document.createElement('script');
-  e.async = true; e.dataset.goatcounter = 'https://mendbej.goatcounter.com/count'; e.src = 'https://gc.zgo.at/count.js';
-  document.head.appendChild(e);
-})();
+// Match the app's local preference. Static pages all use the same category.
+import('../js/visits.js').then(m => m.countVisit('#/learn')).catch(() => {});
 """
 urls = []
 
@@ -140,10 +133,20 @@ def main():
         asked = {q for q, _ in qs}
         cards = [(f[0], f[1]) for f in flash if f'ch-{n:02d}' in f[2].split() and f[0] not in asked]
         ms, rs = [m for m in mechs if m['ch'] == n], [r for r in reagents if r['ch'] == n]
+        action = {
+            1: ('workshop/charge', 'Work through formal charge'),
+            2: ('changes', 'Compare drawings of one molecule'), 3: ('workshop/acid', 'Predict a proton transfer'),
+            4: ('butane', 'Rotate butane'), 5: ('workshop/stereo', 'Assign R and S'),
+            6: ('mech/intro', 'Draw your first curved arrows'), 11: ('studio', 'Work backwards from a target'),
+            14: ('spec/evidence', 'Compare infrared spectra'), 15: ('spec/evidence', 'Interpret proton NMR'),
+            17: ('aromatic', 'Decide whether a ring is aromatic'), 19: ('workshop/carbonyl', 'Compare two carbonyls')
+        }.get(n)
+        lab = f' · <a href="../../#/{action[0]}">{action[1]}</a>' if action else ''
         body = f"""<p class="muted">{E(c['module'])} · topic {n} of {len(chapters)}</p><h1>{E(c['title'])}</h1><p><b>Goal:</b> {inline(c['objective'])}</p>"""
         if c['prerequisites']: body += '<p class="muted">Review first if needed: ' + ' · '.join(to(chapters[p]) for p in c['prerequisites']) + '</p>'
         body += f"""<div class="box"><h2>What to learn</h2><ul>{''.join(f'<li>{inline(t)}</li>' for t in c['takeaways'])}</ul></div>
-<p><a class="cta" href="../../#/ch/{n}">Study this topic in Isomentor</a></p>"""
+<p><a class="cta" href="../../#/ch/{n}/quiz">Try this lesson</a> <a href="#example">Preview a question</a>{lab}</p>
+<p class="muted">Free, untimed practice for this topic. <a href="../../#/ch/{n}">Open the lesson in Isomentor</a></p>"""
         # The introduction, overview and practice section already have structured templates.
         md = (SITE / 'guide' / c['markdown']).read_text('utf-8')
         for section in re.split(r'(?m)^## ', md)[1:]:
@@ -151,7 +154,7 @@ def main():
             if title.strip() in ('What to learn', 'Practice'): continue
             body += '<div class="box">' + render_lesson('## ' + section) + '</div>'
         if ms:
-            body += '<div class="box"><h2>Mechanisms</h2>'
+            body += '<div class="box" id="mechanisms"><h2>Mechanisms</h2><p>Draw curved arrows to track electrons from one step to the next. Check each source and destination before continuing.</p>'
             for m in ms:
                 x = notes.get(m['id'], {})
                 body += f'<h3>{E(m["title"])}</h3><p>{inline(m["summary"])}</p>'
@@ -159,11 +162,11 @@ def main():
                 body += f'<p><a href="../../#/mech/{m["id"]}">Draw the arrows yourself</a></p>'
             body += '</div>'
         if rs: body += '<div class="box"><h2>Reagents</h2><table><tr><th>Reagent</th><th>What it does</th></tr>' + ''.join(f'<tr><td><b>{E(r["r"])}</b></td><td>{inline(r["does"])}</td></tr>' for r in rs) + '</table></div>'
-        body += f'<div class="box"><h2>Practice questions</h2><p class="muted">Answer from memory before you look.</p><ol>{qa(qs, inline)}</ol></div>'
+        body += f'<div class="box" id="example"><h2>Practice questions</h2><p class="muted">Answer from memory before you look.</p><ol>{qa(qs, inline)}</ol></div>'
         if cards: body += f'<div class="box"><h2>More quick questions</h2><ul>{qa(cards, inline)}</ul></div>'
         prev, nxt = chapters.get(n - 1), chapters.get(n + 1)
         body += f'<p class="nav"><span>{"← " + to(prev) if prev else ""}</span><span>{to(nxt) + " →" if nxt else ""}</span></p>'
-        page(f'p/topic/{c["slug"]}.html', f'{c["title"]}: organic chemistry notes and practice | Isomentor', clip(c['objective'], 100) + ' Key ideas and practice questions with answers.', body)
+        page(f'p/topic/{c["slug"]}.html', f'{c["title"]}: organic chemistry notes and practice | Isomentor', clip(c['objective'], 99) + (' Try curved arrows with step-by-step feedback.' if ms else ' Try a free quiz and check your answers.'), body)
 
     inline, render = make_render(chapters, '')
     ref = render((SITE / 'guide/quick-reference.md').read_text('utf-8'))

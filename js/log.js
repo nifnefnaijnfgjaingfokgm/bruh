@@ -85,3 +85,32 @@ export function importAll(x) {
 }
 /** Erase the log (with "reset everything"). */
 export function clear() { entries = []; dirty = wiped = true; dropped.clear(); flush(); }
+
+// Only tagged attempts have enough information to separate help from a
+// difficulty rating. Guided variants and simulations have their own reports.
+export function firstOutcomes(entries,now=Date.now()) {
+  const counts={right:0,miss:0,assisted:0,revealed:0}, since=now-30*86400000;
+  let rated=0;
+  for (const e of entries) {
+    const key=e[7]?.result;
+    if (e[0]<since || e[0]>now || e[2]==='guided' || !Object.hasOwn(counts,key)) continue;
+    counts[key]++;
+    if (e[2].length===1) rated++;
+  }
+  return {...counts,rated,total:Object.values(counts).reduce((sum,n)=>sum+n,0)};
+}
+
+export function practiceSummary(entries,history) {
+  const x=firstOutcomes(entries);
+  const reports=(history || []).filter(h=>h.report);
+  const items=reports.reduce((sum,h)=>sum+h.report.ids.length,0);
+  const skipped=reports.reduce((sum,h)=>sum+h.report.ids.filter(id=>!h.report.answers[id]).length,0);
+  if (!items && !x.total) return '';
+  return `<section class="skill-progress first-outcomes"><h2>First attempts</h2>
+    ${x.total?`<p><strong>${x.right} of ${x.total} correct without help</strong> in the last 30 days.</p>
+    <p>${x.miss} missed on the first try · ${x.assisted} used a hint first · ${x.revealed} showed the answer first</p>
+    <p class="note">Your ${x.rated} review ratings on these attempts only set the next review date. Trying again keeps the first result above.</p>`:''}
+    ${items?`<p>${skipped} of ${items} questions unanswered across ${reports.length} recent saved sets, including any simulations. See <a href="#/practice/set">recent sets</a> for individual results.</p>`:''}
+    <details><summary>Which attempts count?</summary><p>The first action on each completed, automatically checked drill or rated exercise counts once when it has a recorded outcome. A hint followed by a reveal counts as a hint. Older entries without this information, self-checks, guided lessons and exam simulations are excluded from this calculation.</p>
+    <p>The unanswered count is separate. It covers the last three saved answer keys, including written items, skips and timeouts. Both summaries stay on this device.</p></details></section>`;
+}

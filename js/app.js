@@ -1,7 +1,10 @@
+import { sectionFor, titleFor } from './routes.js';
+import { countVisit, bindConsent, consentPanel } from './visits.js';
+import * as Evidence from './evidence.js';
 import { reportPanel, bindReports, erasePanel, bindErase } from './privacy.js';
 import { bindOffline, offlineControls } from './offline.js';
 import { simulationHTML, mountSimulation } from './simulation.js';
-import { keepReport, rankingNote, counterpart } from './answer-key.js';
+import { keepReport, rankingNote, counterpart, firstInversion } from './answer-key.js';
 import { bindBackup, currentProfile, clearImportSnapshot } from './backup.js';
 import { onPending, retryPending, hasPending } from './persistence.js';
 import * as Notebook from './notebook.js';
@@ -123,9 +126,9 @@ const dayPick = (list, salt = '') => { let h = 0; for (const c of salt + new Dat
 
 // ---- data ----
 let guide, cards, reagents, names, fun;
-const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', pair: 'Compare and choose', sid: 'Structure ID', own: 'My cards' };
+const DECKS = { guide: 'Topic questions', reagent: 'Reagents', mech: 'Arrow pushing', rank: 'Rankings', rxn: 'Predict the product', synth: 'Synthesis', pair: 'Compare and choose', sid: 'Structure ID', evidence: 'Spectral evidence', own: 'My cards' };
 // Interactive decks join your reviews once you have tried an item on its own page (or reviewed that deck on purpose).
-const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth', 'sid', 'pair']);
+const ACTIVE = new Set(['mech', 'rank', 'rxn', 'synth', 'sid', 'pair', 'evidence']);
 function buildCards() {
   const list = [], have = new Set();
   const add = (front, back, ch, deck) => { if (have.has(front)) return; have.add(front); list.push({ id: cardId(front), front, back, ch, deck }); };
@@ -143,6 +146,7 @@ function buildCards() {
   for (const x of PATHS.picks) list.push({ id: cardId('pick:' + x.id), front: `${x.q || 'Main pathway:'} ${PATHS.mols[x.m].n} with ${x.r}`, back: `${x.a}. ${x.w}`, ch: x.ch, deck: 'pair', kind: 'pick', x });
   for (const set of RANKS || []) list.push({ id: rankCardId(set.id), front: set.q, back: set.why, ch: 0, deck: 'rank', kind: 'rank', set });
   (SPEC || []).filter(x => x.use === 'puzzle').forEach((x, k) => list.push({ id: sidCardId(x.id), front: `Structure ID puzzle ${k + 1}`, back: x.name, ch: 15, deck: 'sid', kind: 'sid', x }));
+  list.push(...Evidence.cardsFor(cardId));
   // Topic order: new cards arrive topic by topic, foundations first.
   cards = list.sort((a, b) => (a.ch || 99) - (b.ch || 99));
 }
@@ -319,7 +323,7 @@ function chPracticeRow(n) {
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a><a class="btn" href="#/studio/${sy[0].id}">🧭 Route view</a>` : '',
     n === 14 ? `<a class="btn" href="#/spec/ir">🔬 IR: find the band</a><a class="btn" href="#/spec/ms">🔬 Mass spec</a>` : '',
     n === 15 ? `<a class="btn" href="#/spec/nmr">🔬 ¹H NMR: assign the peaks</a><a class="btn" href="#/spec/count">🔬 How many signals?</a>` : '',
-    n === 14 || n === 15 ? `<a class="btn" href="#/spec/sid">🧩 Structure ID puzzles</a>` : '',
+    n === 14 || n === 15 ? `<a class="btn" href="#/spec/evidence">Rule out a structure</a><a class="btn" href="#/spec/sid">🧩 Structure ID puzzles</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
     n === 19 || n === 20 ? `<a class="btn" href="#/roles">⚗ Reagent roles</a>` : '',
     n === 24 ? `<a class="btn" href="#/sugars">🍬 Sugars drill</a> <a class="btn" href="#/drawsugar">✏️ Draw sugars</a>` : '',
@@ -367,6 +371,7 @@ pages.ch = async ([n]) => {
     <p><b>Goal</b> · ${rich(c.objective)}</p>
     <div class="row"><button class="pri" data-chquiz="${c.number}">Quiz me on this topic</button>
       ${skills.filter(s=>s.ch===c.number).map(s=>`<a class="btn" href="${skillRoute(s)}">${s.title}</a>`).join('')}
+      ${[1,2,3,4,6].includes(c.number)?'<a class="btn" href="#/changes">Resonance, rotation or reaction?</a>':''}
       ${[6,7].includes(c.number) ? '<a class="btn" href="#/mech/intro">Learn curved arrows</a><a class="btn" href="#/energy">Read an energy diagram</a>' : ''}
       ${c.number === 7 ? '<a class="btn" href="#/mech/intro/compare">Compare SN2 and E2</a>' : ''}
       ${c.number === 4 ? '<a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
@@ -403,8 +408,14 @@ async function quizTopic(button,n) {
     if (!pool.length) { toast('No quiz items for this topic yet. Try the chapter questions.'); return; }
     startPractice(o, pool);
 }
-pages.ch.after = ([n]) => {
-  app.querySelector('[data-chquiz]')?.addEventListener('click',e=>quizTopic(e.currentTarget,Number(n)));
+pages.ch.after = ([n,action]) => {
+  const button=app.querySelector('[data-chquiz]');
+  if (action==='quiz' && button) {
+    // A return to the lesson via Back must not start another set.
+    history.replaceState(history.state,'','#/ch/'+Number(n));
+    quizTopic(button,Number(n));
+  }
+  button?.addEventListener('click',e=>quizTopic(e.currentTarget,Number(n)));
   $('#chpad').ontoggle = e => { if (e.target.open && !$('#pad').firstChild) createPad($('#pad')); }; $('#markread').onclick = () => { S.read[n] = !S.read[n]; if (!S.read[n]) delete S.read[n]; save(); show(); }; };
 
 // ---- reagents ----
@@ -423,7 +434,7 @@ pages.reagents.after = () => {
 // ---- review ----
 let session = null;
 // Review answers go in the answer log (log.js) for Insights; the kind is the deck's letter.
-const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's', pair: 'p' };
+const KIND_OF = { guide: 'q', reagent: 'g', own: 'o', mech: 'm', rank: 'k', rxn: 'x', synth: 's', pair: 'p', evidence:'v', sid:'i' };
 const logStack = []; let shownAt = 0, interrupted = false, lastActive = 0;
 // Exclude a review from pace estimates if the tab was hidden or left idle.
 document.addEventListener('visibilitychange', () => { if (document.hidden) interrupted = true; });
@@ -452,7 +463,7 @@ function buildQueue(kind, arg) {
 // ---- Practice and exam sets: a slice of everything, by topic, kind and history ----
 // A set runs through the normal review screen (answers are graded and scheduled as usual). An exam has a timer,
 // shows each item once (no relearning within the set), and ends on a results page.
-const PKINDS = [['guide', 'Topic questions'], ['reagent', 'Reagents'], ['mech', 'Arrow pushing'], ['rxn', 'Predict the product'], ['synth', 'Synthesis'], ['pair', 'Compare and choose'], ['rank', 'Rankings']];
+const PKINDS = [['guide', 'Topic questions'], ['reagent', 'Reagents'], ['mech', 'Arrow pushing'], ['rxn', 'Predict the product'], ['synth', 'Synthesis'], ['pair', 'Compare and choose'], ['rank', 'Rankings'], ['evidence','Spectral evidence']];
 const PFILTERS = [['all', 'Everything'], ['unseen', 'Not seen yet'], ['missed', 'Missed before'], ['weak', 'Insights weak spots'], ['flagged', 'Flagged by me']];
 function flaggedIds() {
   const ids = new Set();
@@ -462,6 +473,7 @@ function flaggedIds() {
     else if ((m = f.where.match(/^Mechanism (\S+) step (\d+)/))) ids.add(mechCardId(m[1], Number(m[2]) - 1));
     else if ((m = f.where.match(/^(?:Predict|Synthesis) (\S+)$/))) ids.add(rxnCardId(m[1]));
     else if ((m = f.where.match(/^Ranking (\S+)$/))) ids.add(rankCardId(m[1]));
+    else if ((m = f.where.match(/^Spectral evidence (\S+)$/))) ids.add(cardId('evidence:'+m[1]));
     else if ((m = f.where.match(/^Comparison (\S+)$/))) ids.add(cardId(m[1]));
   }
   return ids;
@@ -496,8 +508,8 @@ pages.practice = ([set]) => {
     <label class="tool-query">Find a practice tool <input id="tools-query" type="search" placeholder="Try exam, chair or NMR"></label>
     <span id="tools-found" role="status"></span>
     <div id="tool-groups">
-    <h2>How can I test myself?</h2>${tiles([['#/workshop','Guided lessons','Worked examples and seven-day checks for formal charge, acids, R/S and carbonyl addition.'],['#/workshop/sheet','Practice on paper','A printable worksheet with four problems and a separate answer key.'],['#/mock','Mock exam','Try Form A or B under a time limit.'],['#/mix', 'Mixed practice', 'Practice patterns from your selected topics, with extra questions after a miss.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
-    <h2>How does this reaction work?</h2>${tiles([['#/rxn/predict','Predict the product','Draw the major product from the reagents.'],['#/mech', 'Mechanisms', missing.has('mechanisms') ? 'Temporarily unavailable' : `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
+    <h2>How can I test myself?</h2>${tiles([['#/spec/evidence','Rule out a structure','Read the IR and proton NMR data. Defend one candidate and eliminate the other.'],['#/workshop','Guided lessons','Worked examples and seven-day checks for formal charge, acids, R/S and carbonyl addition.'],['#/workshop/sheet','Practice on paper','A printable worksheet with four problems and a separate answer key.'],['#/mock','Mock exam','Try Form A or B under a time limit.'],['#/mix', 'Mixed practice', 'Practice patterns from your selected topics, with extra questions after a miss.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
+    <h2>How does this reaction work?</h2>${tiles([['#/changes','What changed?','Compare resonance, rotation and proton transfer.'],['#/rxn/predict','Predict the product','Draw the major product from the reagents.'],['#/mech', 'Mechanisms', missing.has('mechanisms') ? 'Temporarily unavailable' : `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
     <h2>What is this structure?</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
       ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/drawsugar', 'Draw sugars', 'Chairs, furanoses and disaccharides on paper.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
@@ -642,7 +654,8 @@ function practiceResults(pr = session.practice) {
       : a?.result === 'self' ? (a.selfRight ? 'Self-assessed · correct' : 'Self-assessed · revisit')
       : (!a && pr.mock?.simulation) ? 'Omitted' : outcomes[a?.result || 'skipped'];
     const answer = c.kind === 'rank' ? esc(c.set.items.map(x => x[0]).join(' > ')) + '. ' + esc(c.back) : rich(c.back);
-    const solution = c.kind === 'rxn' ? `<div class="row">${molImg(c.x.geometry === 'Z' ? 'CC/C=C\\CC' : c.x.geometry === 'E' ? 'CC/C=C/CC' : c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
+    const solution = c.kind === 'evidence' ? `<figure>${molImg(c.x.candidates[c.x.answer][1],c.x.candidates[c.x.answer][0],145)}<figcaption>${esc(c.x.candidates[c.x.answer][0])}</figcaption></figure>
+      <a href="#/ch/${c.ch}">Review Topic ${c.ch}</a>` : c.kind === 'rxn' ? `<div class="row">${molImg(c.x.geometry === 'Z' ? 'CC/C=C\\CC' : c.x.geometry === 'E' ? 'CC/C=C/CC' : c.x.product, 'Expected product', 135)}${c.x.geometry ? geometryFeedback(c.x.geometry) : ''}</div>`
       : c.kind === 'synth' ? `<p>${esc(c.x.steps.map(st => st.r).join(' → '))}</p>`
       : c.kind === 'mech' ? `<p>${esc(c.m.steps[c.i].arrows.map(arrow => describeArrow(c.m.steps[c.i], arrow)).join(' · '))}</p>` : '';
     const variant = counterpart(c, cards, pr.ids);
@@ -808,6 +821,10 @@ const gradeRow = (p, sugg) => `<div class="grades">${['Again', 'Hard', 'Good', '
 function interactiveCard(c, scope, isNew, p) {
   const head = `<p class="tag">Reviewing ${scope} · ${session.queue.length} left${isNew ? ' · <b>new card</b>' : ''} · ${DECKS[c.deck]}</p>`;
   const foot = session?.practice ? '<p class="note">After checking, rate difficulty for future reviews. First responses are locked.</p>' : `<p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows the answer, /, 'Keys: once you have checked, ')}</p>`;
+  if (c.kind === 'evidence') return `${head}<div class="card" id="ev-host">${Evidence.promptHTML(c.x,molImg)}
+      <button class="pri" id="ev-check">Check structure and evidence</button>
+      <div id="ans" hidden><p id="sugg"></p><div id="grow"></div></div>
+      <div class="row"><a href="#/spec/evidence">All spectral comparisons</a>${flagButton('Spectral evidence '+c.x.id)}</div></div>${foot}`;
   if (c.kind === 'sid') return `${head}<div class="card"><p class="crumbs">${esc(c.front)}: what is this compound?</p><div id="sidhost"><p class="muted">Loading the spectra…</p></div>
       <div id="ans" class="ans" hidden><p id="sugg" class="muted"></p><div id="grow"></div><div class="row" style="margin-top:.4rem"><a href="#/spec/sid">All puzzles</a>${flagButton('Spectra puzzle ' + c.x.id)}</div></div></div>${foot}`;
   if (c.kind === 'rxn' || c.kind === 'synth') return `${head}<div class="card">${(c.kind === 'rxn' ? predictHTML : synthHTML)(c.x)}
@@ -826,7 +843,8 @@ function interactiveCard(c, scope, isNew, p) {
 }
 // Mounts the interactive part of a mechanism or ranking card; calls done(suggestedGrade, message) when the learner has answered.
 function mountInteractive(c, done, work) {
-  if (c.kind === 'sid') return (async () => { specMod ||= await import('./specpage.js'); const host = $('#sidhost'); if (host) specMod.mountPuzzle(specSite(), host, c.x, done, { log: false }); })();
+  if (c.kind==='evidence') return Evidence.coach($('#ev-host'),c.x,done,work,shuffle);
+  if (c.kind === 'sid') return (async () => { specMod ||= await import('./specpage.js'); const host = $('#sidhost'); if (host) specMod.mountPuzzle(specSite(), host, c.x, done, { log: false,work }); })();
   if (c.kind === 'rxn') return mountPredict(c.x, done, work);
   if (c.kind === 'synth') return mountSynth(c.x, done, work);
   if (c.kind === 'pair' || c.kind === 'pick') return Path.mountCompare($('#cmp'), c, PATHS.mols, done, work);
@@ -921,10 +939,12 @@ pages.review.after = () => {
   if ($('#undo')) $('#undo').onclick = doUndo;
   if (!c) { if (owner && !pr) keyHandler = e => { if (prefs.is(e, 'undo')) doUndo(); }; return; }
   shownAt = lastActive = Date.now(); interrupted = document.hidden;
+  let firstResult=pr?.answers[c.id]?.result;
   const work = {
     draft: pr?.draft || {},
     save() { if (pr && current() && !pr.pending) checkpoint(pr); },
     record(result, given, note) {
+      if (c.kind) firstResult ??= result;
       if (pr && active() && commitAnswer(pr, c.id, result, given)) {
         if (note) pr.answers[c.id].note = note;
         checkpoint(pr);
@@ -937,7 +957,7 @@ pages.review.after = () => {
     if (a?.result === 'self' && a.selfRight == null) {
       $('#selfCheck')?.focus(); return;
     }
-    logReview(c, g, a?.result); grade(c.id, g);
+    logReview(c, g, a?.result || firstResult); grade(c.id, g);
     owner.queue.shift(); owner.done++;
     if (pr) {
       pr.index = owner.done; pr.draft = {}; pr.pending = null;
@@ -947,9 +967,10 @@ pages.review.after = () => {
   };
   const ready = (sugg, why, detail) => {
     if (!active()) return;
+    if (c.kind) firstResult ??= detail?.result || (sugg===3 ? "right" : "miss");
     if (pr) {
       // Only the exercise can commit an independent result. Rating buttons never do.
-      work.record(detail?.result || (sugg === 3 ? 'right' : 'miss'), detail?.given);
+      work.record(firstResult || detail?.result || 'miss', detail?.given);
       if (!current() || !pr.answers[c.id]) return;
       pr.pending = { sugg, why };
       checkpoint(pr);
@@ -957,9 +978,9 @@ pages.review.after = () => {
     const a = pr?.answers[c.id];
     $('#ans').hidden = false;
     if ($('#grow')) $('#grow').innerHTML = gradeRow(preview(c.id), sugg);
-    const instructions = pr ? outcomes[a.result] + '. Rate difficulty for future reviews only.' : '';
+    const instructions = firstResult || a ? outcomes[firstResult || a.result] + '. Rate difficulty for future reviews only.' : '';
     if ($('#sugg')) $('#sugg').textContent = [instructions, why].filter(Boolean).join(' ');
-    else if (pr) $('#ans .grades').insertAdjacentHTML('beforebegin', '<p class="note">' + esc(instructions) + '</p>');
+    else if (instructions) $('#ans .grades').insertAdjacentHTML('beforebegin', '<p class="note">' + esc(instructions) + '</p>');
     app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => rate(Number(b.dataset.g)));
     if (a?.result === 'self' && a.selfRight == null) {
       const row = $('#ans .grades'); row.hidden = true;
@@ -1161,6 +1182,7 @@ pages.stats = () => {
   return `<h1>Progress</h1>
     <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">Settings and about</a></div>
     ${skillProgress(S.workshop,today())}
+    ${Log.practiceSummary(Log.all(),S.practiceHist)}
     ${Mix.progressHTML(mixCtx())}
     <details class="cardstats"><summary>Review card numbers</summary>
     <div class="grid stats">
@@ -1250,7 +1272,8 @@ pages.about = () => `<h1>About Isomentor</h1>
   <ul><li><b>Works with the download</b> · lessons, mock exams, spectrum puzzles and the local structure toolkit, including drawing checks and diagrams for products, isomers and synthesis routes.</li>
   <li><b>Needs a connection</b> · parsing a typed name in the naming drill, new molecule searches and new 3D models. Opening a molecule lookup sends its name or structure to the lookup services. Grading a drawing stays on this device.</li></ul>
   <h2>Your data</h2>
-  <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Moving to another device: export here, then import there.</p>
+  <p>Progress is stored in this browser. To switch devices, export your progress here and import it on the other device.</p>
+  ${consentPanel()}
   <div class="row"><button id="export">Export progress</button><button id="pickBackup">Import progress</button><input type="file" id="import" accept="application/json" hidden>
     <button id="undoImport" hidden>Undo last import</button></div>
   ${erasePanel}
@@ -1265,6 +1288,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   <li>3D models for structures PubChem doesn't have: <a href="https://cactus.nci.nih.gov/chemical/structure" target="_blank" rel="noopener">NCI/CADD Chemical Identifier Resolver</a>.</li>
   <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li></ul>`;
 pages.about.after = ([part]) => {
+  bindConsent(app);
   if (part === 'checks') document.getElementById('checks')?.scrollIntoView();
   prefs.bindPanel(show, TKEY);
   app.querySelectorAll('[data-disp]').forEach(sel => sel.onchange = () => { S.display = { ...(S.display || {}), [sel.dataset.disp]: sel.value || undefined }; save(); applyDisplay(); });
@@ -1948,11 +1972,11 @@ pages.mech.after = async ([id, mode]) => {
   if (!id || !mcur) return;
   const m = mcur.m, st = m.steps[mcur.i];
   const fb = $('#mfb');
-  const tally = { help: false };
+  const tally = {};
   const sim = createMech($('#mech'), st, {
     onSolved: () => {
       $('#mctl').hidden = true;
-      if (st.arrows.length) { Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: !tally.help }); scheduleFirst(mechCardId(m.id, mcur.i), tally.help ? 2 : 3); }
+      if (st.arrows.length) { Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: !tally.first, extra:{result:tally.first || 'right'} }); scheduleFirst(mechCardId(m.id, mcur.i), tally.first ? 2 : 3); }
       fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
       $('#mnext').onclick = advance; $('#mnext').focus();
     }
@@ -1966,18 +1990,18 @@ pages.mech.after = async ([id, mode]) => {
   $('#mcheck').onclick = () => {
     const r = sim.check();
     if (!r.wrong && !r.missing) return;
-    if (r.items.length) tally.help = true; // Check with nothing drawn isn't a mistake
+    if (r.items.length) tally.first ||= 'miss'; // Check with nothing drawn isn't a mistake
     fb.innerHTML = arrowFeedback(r, m, mcur.i);
   };
   $('#mhint').onclick = () => {
-    const h = sim.hint(); tally.help = true;
+    const h = sim.hint(); tally.first ||= 'assisted';
     fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}. Where do those electrons want to go?</p>` : '<p class="muted">Every arrow is there. Press Check.</p>';
   };
   $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
   $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
   $('#mshow').onclick = () => {
     $('#mctl').hidden = true;
-    mcur.revealed = true; sim.reveal(); Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: 0 }); scheduleFirst(mechCardId(m.id, mcur.i), 1);
+    mcur.revealed = true; sim.reveal(); Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: 0, extra:{result:tally.first || 'revealed'} }); scheduleFirst(mechCardId(m.id, mcur.i), 1);
     fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
     $('#mnext').onclick = advance;
   };
@@ -1988,11 +2012,20 @@ pages.mech.after = async ([id, mode]) => {
 // practice bring the same patterns back with different problems.
 const itemCard = item => { const id = cardId(item); return cards.find(c => c.id === id); };
 const LOGKIND = { mech: 'mech', rxn: 'predict', rank: 'rank' };
-const pathCtx = () => ({ $, S, save, show, today, DATA: PATHS, itemCard, cardBody, mount: mountInteractive, flag: cardFlag,
+// A drill can finish after a retry or a hint. Keep its earliest outcome
+// even when the last interaction was a correct solution.
+function mountDrill(c,done) {
+  let first;
+  const work={draft:{},save(){},record(r){first ||= r;}};
+  return mountInteractive(c,(g,why,got)=>done(g,why,{
+    ...got,result:first || got?.result || (g>=3?'right':'miss')
+  }),work);
+}
+const pathCtx = () => ({ $, S, save, show, today, DATA: PATHS, itemCard, cardBody, mount: mountDrill, flag: cardFlag,
   afterNote: c => c.kind === 'mech' && !c.m.steps[c.i + 1]?.arrows.length && NOTES.mech[c.m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[c.m.id].whynot)}</p>` : '',
   record(item, g, got) {
     const c = itemCard(item);
-    Log.add({ id: c.id, kind: LOGKIND[c.kind] || 'pair', score: g >= 3, ...got });
+    Log.add({ id: c.id, kind: LOGKIND[c.kind] || 'pair', score: got.result === "right", ...got, extra:{result:got.result} });
     // Every step drawn without being shown: the mechanism counts as finished on its own page too.
     if (c.kind === 'mech' && !S.mech?.[c.m.id]) {
       const last = Object.assign({}, ...Object.values(S.path || {}).map(x => x.last), { [item]: g });
@@ -2005,7 +2038,7 @@ pages.path.after = args => Path.after(pathCtx(), args);
 let trendIds = null; // card id → problem id, for reading the answer log by pattern
 const mixCtx = () => ({ ...pathCtx(), TRENDS, chapter,quiz:quizTopic,
   flagProblem:item=>flagButton('Mixed practice '+item),
-  recordConcept:(item,grade,got)=>Log.add({id:item,kind:'concept',score:grade>=3,...got}),
+  recordConcept:(item,grade,got)=>Log.add({id:item,kind:'concept',score:grade>=3,...got,extra:{result:grade>=3?"right":"miss"}}),
   answers: () => { trendIds ||= new Map(TRENDS.flatMap(t => t.items.map(x => [x.startsWith('concept:')?x:cardId(x), x]))); return Log.all().filter(e => trendIds.has(e[1])).map(e => ({ t: e[0], item: trendIds.get(e[1]), ok: !Log.wrong(e) })); } });
 pages.mix = args => Mix.render(mixCtx(), args) ?? notFound();
 pages.mix.after = args => Mix.after(mixCtx(), args);
@@ -2038,14 +2071,43 @@ pages.rank = ([cat]) => {
   const set = rk.list[rk.i];
   if (!rk.cur || rk.cur.id !== set.id) rk.cur = { id: set.id, shown: shuffle(set.items.map((x, k) => ({ ...x, k }))), order: [], checked: false, tries: 0 };
   const cur = rk.cur;
+  const pair=cur.checked && !cur.repair && firstInversion(cur.order);
+  const wait=pair || (cur.checked && whyPending(set,cur));
   return `<p class="crumbs"><a href="#/rank">Rank it</a> · ${esc(set.cat)} · ${rk.i + 1} of ${rk.list.length}</p>
     <h1 class="rq">${esc(set.q)}</h1>
     <div class="rankwrap"><div><h3>Choices</h3><div class="rpool">${cur.shown.map(it => cur.order.includes(it.k) ? '' : `<button data-rk="${it.k}">${esc(it[0])}</button>`).join('') || '<p class="muted">All placed.</p>'}</div></div>
-    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder">${cur.order.map((k, pos) => { const it = set.items[k]; const st = cur.checked ? (k === pos ? 'right' : 'wrong') : '';
-      return `<li><button data-rb="${k}" class="${st}">${esc(it[0])}${cur.checked && it[1] ? `<small>${esc(it[1])}</small>` : ''}</button></li>`; }).join('')}${Array(set.items.length - cur.order.length).fill('<li class="slot"></li>').join('')}</ol></div></div>
+    <div><h3>Your order <small class="muted">most → least</small></h3><ol class="rorder">${cur.order.map((k, pos) => { const it = set.items[k]; const compare=pair && [pair.start,pair.start+1].includes(pos);
+      const st = compare ? 'rank-pair' : cur.checked && !wait ? (k === pos ? 'right' : 'wrong') : '';
+      return `<li><button data-rb="${k}" class="${st}" ${cur.checked?'disabled':''}>${compare?'<b>Compare · </b>':''}${esc(it[0])}${cur.checked && !wait && it[1] ? `<small>${esc(it[1])}</small>` : ''}</button></li>`; }).join('')}${Array(set.items.length - cur.order.length).fill('<li class="slot"></li>').join('')}</ol></div></div>
     <div class="row"><button class="pri" id="rcheck" ${cur.order.length < set.items.length || cur.checked ? 'disabled' : ''}>Check</button>${cur.checked ? '' : '<button id="rreset">Reset</button>'}</div>
-    <div id="rfb" aria-live="polite">${cur.checked ? (whyPending(set, cur) ? whyHTML(set, cur) : whyResult(set, cur) + rankFeedback(set, cur)) : ''}</div>`;
+    <div id="rfb">${cur.checked ? (pair ? repairHTML(set,pair) : repairResult(set,cur)+
+      (whyPending(set,cur) ? whyHTML(set,cur) : whyResult(set,cur)+rankFeedback(set,cur))) : ''}</div>
+    ${flagButton('Ranking '+set.id)}`;
 };
+function repairHTML(set,pair) {
+  const a=set.items[pair.before][0],b=set.items[pair.after][0];
+  return `<section class="card pair-repair"><h2 tabindex="-1">Compare positions ${pair.start+1} and ${pair.start+2}</h2>
+    <p>You placed <b>${esc(a)}</b> before <b>${esc(b)}</b>. The key reverses this pair. Leave the other positions aside for now.</p>
+    <form id="rank-repair">
+      <label for="rank-thought">Which structural difference could put ${esc(b)} first? Explain how it affects the property in the question.</label>
+      <textarea id="rank-thought" rows="3" required maxlength="360" aria-describedby="rank-private"></textarea>
+      <p id="rank-private" class="note">Self-check only. This note disappears when you retry or move on.</p>
+      <div class="row"><button class="pri">Compare my reasoning</button>
+        <button type="button" id="rank-unsure">Too close to tell or missing conditions</button></div>
+    </form></section>`;
+}
+function repairResult(set,cur) {
+  if (!cur.repair) return '';
+  const {after,before,text}=cur.repair;
+  const item=i=>`<b>${esc(set.items[i][0])}</b>${set.items[i][1]?' · '+esc(set.items[i][1]):''}`;
+  const good=NOTES.rankwhy?.[set.id];
+  return `<section class="card pair-repair"><h2 tabindex="-1">Just this pair</h2>
+    <p>In the key, ${item(after)} comes before ${item(before)}.</p>
+    ${text?`<p><b>Your reasoning</b> · ${esc(text)}</p>`:
+      '<p>The key gives a strict order under the stated assumptions. Similar measurements or different conditions can make a pair hard to separate. If the prompt leaves out a deciding condition, flag this ranking for review.</p>'}
+    ${!whyPending(set,cur) && good?`<p><b>Factors in this set</b> · ${good.map(id=>esc(NOTES.factors[id])).join(' · ')}</p>`:''}
+    </section>`;
+}
 // Rank and justify: after the first check, pick what mainly decides the order (before the explanation shows).
 const whyPending = (set, cur) => NOTES.rankwhy?.[set.id] && cur.tries === 1 && cur.why == null;
 function whyHTML(set, cur) {
@@ -2054,7 +2116,7 @@ function whyHTML(set, cur) {
   const CLOSE = { inductive: ['electroneg'], electroneg: ['inductive', 'conj'], size: ['imf'], imf: ['size', 'solvent'], solvent: ['imf'], strain: ['steric'], steric: ['strain'], conj: ['electroneg'], aromatic: ['resonance'], resonance: ['aromatic'] };
   const near = new Set(good.flatMap(f => CLOSE[f] || []));
   cur.whyOpts ||= shuffle([good[0], ...shuffle(Object.keys(NOTES.factors).filter(f => !good.includes(f) && !near.has(f))).slice(0, 4)]);
-  return `<div class="card justify"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Order right.' : 'Not quite.'} Before the explanation: <b>what mainly decides this order?</b></p>
+  return `<div class="card justify"><p class="${ok ? 'ok' : 'no'}">${ok ? '✓ Order right.' : 'Not quite.'} <b>Which factor helps explain the full set?</b></p>
     <div class="choices col">${cur.whyOpts.map(f => `<button data-why="${f}">${esc(NOTES.factors[f])}</button>`).join('')}</div></div>`;
 }
 function whyResult(set, cur) {
@@ -2077,22 +2139,37 @@ pages.rank.after = async ([cat]) => {
   app.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { cur.order.push(Number(b.dataset.rk)); show(); });
   app.querySelectorAll('[data-rb]').forEach(b => b.onclick = () => { if (cur.checked) return; cur.order = cur.order.filter(k => k !== Number(b.dataset.rb)); show(); });
   const r = $('#rreset'); if (r) r.onclick = () => { cur.order = []; show(); };
+  if ($('#rank-repair')) {
+    const repair=text=>{
+      cur.repair={...firstInversion(cur.order),text};
+      show();
+    };
+    const box=$('#rank-thought');
+    box.oninput=()=>box.setCustomValidity('');
+    $('#rank-repair').onsubmit=e=>{
+      e.preventDefault();
+      if (box.value.trim()) repair(box.value.trim());
+      else {box.setCustomValidity('Enter a reason or select the uncertainty option.');box.reportValidity();}
+    };
+    $('#rank-unsure').onclick=()=>repair('');
+    $('.pair-repair h2').focus();return;
+  }
   app.querySelectorAll('[data-why]').forEach(b => b.onclick = () => {
     cur.why = b.dataset.why;
     const good = NOTES.rankwhy[set.id];
     Log.add({ id: 'why:' + set.id, kind: 'rankwhy', score: good.includes(cur.why), given: cur.why, want: good[0] });
     show();
   });
-  if ($('[data-why]')) { $('[data-why]').focus(); return; }
+  if ($('[data-why]')) { ($('.pair-repair h2') || $('[data-why]')).focus(); return; }
   $('#rcheck').onclick = () => {
     cur.checked = true; cur.tries++;
     const ok = cur.order.every((k, pos) => k === pos);
     S.rank ||= {};
-    if (cur.tries === 1) Log.add({ id: rankCardId(set.id), kind: 'rank', score: ok, given: cur.order.join(','), want: set.items.map((_, i) => i).join(',') });
+    if (cur.tries === 1) Log.add({ id: rankCardId(set.id), kind: 'rank', score: ok, extra:{result:ok?'right':'miss'}, given: cur.order.join(','), want: set.items.map((_, i) => i).join(',') });
     if (cur.tries === 1) { if (ok) rk.score++; if (ok || !(set.id in S.rank)) S.rank[set.id] = ok; save(); scheduleFirst(rankCardId(set.id), ok ? 3 : 1); }
     show();
   };
-  const rt = $('#rretry'); if (rt) rt.onclick = () => { cur.checked = false; cur.order = []; show(); };
+  const rt = $('#rretry'); if (rt) rt.onclick = () => { cur.checked = false; cur.order = []; delete cur.repair; show(); };
   const n = $('#rnext'); if (n) { n.onclick = () => { rk.i++; rk.cur = null; show(); }; n.focus(); }
 };
 
@@ -2317,6 +2394,9 @@ pages.workshop.after = ([id])=>{
 let chairModule;
 pages.chairs = async () => (chairModule = await import('./chairs.js')).render();
 pages.chairs.after = () => chairModule.mount();
+let changeModule;
+pages.changes = async () => (changeModule = await import('./changes.js')).render();
+pages.changes.after = () => changeModule.mount(app,Log.add);
 let butaneModule;
 pages.butane = async () => (butaneModule = await import('./butane.js')).render();
 pages.butane.after = () => butaneModule.mount();
@@ -2666,8 +2746,8 @@ pages.drawsugar.after = () => bioMod?.afterDraw(BIO, bioCtx());
 let specMod = null, SPEC = null;
 const sidCardId = id => cardId('sid:' + id);
 const specSite = () => ({ spectra: SPEC, app, show, S, save, Log, hySays, flagButton, createSketcher, scheduleFirst: (id, g) => scheduleFirst(sidCardId(id), g) });
-pages.spec = async args => { specMod ||= await import('./specpage.js'); return specMod.render(specSite(), args); };
-pages.spec.after = args => specMod?.after(specSite(), args);
+pages.spec = async args => { if (args[0]==='evidence') return Evidence.indexHTML(cards); specMod ||= await import('./specpage.js'); return specMod.render(specSite(), args); };
+pages.spec.after = args => args[0]==='evidence'?undefined: specMod?.after(specSite(), args);
 // Build a molecule (js/build.js, data/build.json).
 let buildMod = null, BUILD = null;
 pages.build = async () => { [buildMod, BUILD] = await Promise.all([buildMod || import('./build.js'), BUILD || requestFile('data/build.json')]); return buildMod.render(BUILD, { esc, app }); };
@@ -2728,12 +2808,8 @@ document.addEventListener('click', e => {
 // ---- router ----
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
-// Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
-const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
-  '#/practice': 'practice workshop mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy butane chairs roles sugars drawsugar amino',
-  '#/exams': 'exams mock plan course', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;
@@ -2796,14 +2872,13 @@ async function renderPage(name, args, turn) {
     saveNotice();
   }
   app.classList.toggle('reading', name === 'ch' || name === 'spec');
-  const section = name === 'review' && args[0] === 'practice' ? (session?.practice?.mock ? '#/exams' : '#/practice') : SECTION[name];
+  const section = sectionFor(name,args,session?.practice?.mock);
+  countVisit(section);
   prefs.markNav(a => a.getAttribute('href') === section);
-  const titles = { '': '', workshop:args[0]==='sheet'?'Printable worksheet':skills.find(s=>s.id===args[0])?.title || 'Guided lessons', learn: 'Learn', exams: 'Exams', mix: 'Mixed practice', path: PATHS.paths.find(p => p.ch === Number(args[0]))?.title, rxn: 'Reactions', ch: chapter(Number(args[0]))?.title, review: 'Review', results: 'Answer key', mol: args[0] ? decodeURIComponent(args[0]).replace(/^smiles:.*/, 'Your drawing') : 'Molecules', name: 'Naming drill', draw: 'Drawing drill', play: 'Play',
-    mech: args[0] === 'intro' ? 'First steps with curved arrows' : args[0] ? (MECHS?.find(m => m.id === args[0])?.title || 'Mechanism') : 'Arrow pushing', rank: 'Rank it', reagents: 'Reagents', stats: 'Progress', insights: 'Insights', search: 'Search', ref: 'Quick reference', glossary: 'Glossary', about: 'About', practice: 'Practice', aromatic: 'Aromatic or not?', mo: 'π MO builder', energy: 'Energy diagrams', butane: 'Rotate butane', chairs: 'Flip a chair', roles: 'Reagent roles', sugars: 'Sugars', drawsugar: 'Draw sugars', amino: 'Amino acids and peptides', course: 'Course map', plan: 'Study plan', mock: 'Mock exams', build: 'Build a molecule', studio: 'Synthesis studio', retro: 'Open retrosynthesis', notebook: 'Synthesis notebook', spec: 'Spectra' };
   const active = activityInfo(name,args, {
     reaction: name === 'rxn' && args[0] ? rxq?.list[rxq.i] : null,
     spectra: SPEC, nmrId: app.querySelector('[data-nmr-id]')?.dataset.nmrId,
-    synthesis: RXN?.synth || [], title: titles[name], hash: location.hash
+    synthesis: RXN?.synth || [], title: titleFor(name,args,{skills,PATHS,chapter,MECHS}), hash: location.hash
   });
   document.title = (active.title ? active.title + ' · ' : '') + 'Isomentor';
   const crumbs = app.querySelector('.crumbs');

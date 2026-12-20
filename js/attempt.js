@@ -38,7 +38,7 @@ export function restoreAttempt(raw, cards) {
       !Object.entries(p.answers).every(([id, a]) => p.ids.includes(id) && a && Object.hasOwn(outcomes, a.result)) ||
       (p.mock && (!['A', 'B'].includes(p.mock.form) || !Array.isArray(p.mock.items) ||
         p.mock.items.length !== p.n || !p.mock.items.every((x, i) => x?.id === p.ids[i] &&
-          ['mech','prod','rank','synth','reag','concept'].includes(x.sec))))) return null;
+          ['mech','prod','rank','synth','reag','concept','spectra'].includes(x.sec))))) return null;
   return { key: 'practice:', queue: p.ids.slice(p.index).map(id => known.get(id)), done: p.index,
     scopeOk: () => false, practice: p };
 }

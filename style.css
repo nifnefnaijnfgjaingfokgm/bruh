@@ -901,3 +901,64 @@ main:has(#skill-lab){max-width:1110px}
   @keyframes trace-bond{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
   @keyframes reveal-tip{0%,45%{opacity:0}75%,100%{opacity:1}}
 }
+
+/* Spectrum comparisons. The text version carries the same peak data. */
+main:has(.evidence){max-width:1080px}
+#ev-host,.card.simulation:has(.evidence){background-image:none!important;overflow-wrap:anywhere}
+.evidence-panels{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));align-items:stretch}
+.spectral-plot{background:var(--bg);border:1px solid var(--line);border-radius:.7rem;padding:.8rem;min-width:0}
+.spectral-plot h3{margin:.25rem 0 .55rem}
+.spectral-plot svg{display:block;width:100%;max-width:580px;margin:auto;color:var(--ink)}
+.spectral-plot svg text{text-anchor:middle;fill:currentColor;font:16px system-ui,sans-serif}
+.spectral-plot svg path{fill:none}
+.ev-grid{stroke:currentColor;opacity:.22}
+.ev-line{stroke:var(--acc);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.spectral-plot table{width:100%;border-collapse:collapse;margin-bottom:.45rem;text-align:left;font-variant-numeric:tabular-nums}
+.spectral-plot :is(th,td){padding:.2rem .3rem;border-bottom:1px solid var(--line)}
+.spectral-plot small{display:block;font-size:.9rem}
+:is(#ev-fields,.sid-clues){margin:1rem 0}
+[data-pin]{min-width:0;margin:1.1rem 0;padding:.6rem .8rem;border:1px solid var(--line);border-radius:.7rem}
+[data-pin] legend{max-width:100%;font-weight:650;padding-inline:.35rem}
+[data-pin] label{display:inline-flex;align-items:center;gap:.45rem;margin:.2rem .25rem .2rem 0;border:1px solid var(--line);min-height:44px;min-width:0;max-width:100%;border-radius:.55rem;padding:.4rem .65rem;cursor:pointer;vertical-align:middle}
+[data-pin] input[type=radio]{width:1rem;height:1rem;margin:0;flex:none;accent-color:var(--acc)}
+[data-pin] label:has(:checked){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+[data-pin] label:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+[data-pin] label span{min-width:0;overflow-wrap:anywhere}
+#ev-feedback,#ev-fields input,.sid-clues input{scroll-margin-block:6rem}
+#ev-feedback:focus-visible{outline-offset:.3rem}
+@media(max-width:600px){
+  [data-pin]:not([data-pin=dou]) label{display:flex;margin:.4rem 0}
+  [data-pin]{padding:.5rem}
+  .spectral-plot{padding:.6rem}
+}
+[data-pin=candidate] label{display:inline-grid;grid-template-columns:auto 1fr;vertical-align:top}
+[data-model]{grid-column:1/-1;justify-self:center;line-height:0}
+[data-model] mol-figure{max-width:100%;border-radius:.5rem}
+#sid-missing:not(:empty){display:block;color:var(--ink);font-weight:600}
+@media(max-width:560px){
+  fieldset[data-pin=candidate]:not([data-pin=dou]) label{display:grid;grid-template-columns:auto 1fr auto}
+  [data-model]{grid-column:auto}
+  [data-model] mol-figure{max-width:25vw}
+}
+.change-controls{margin-block:.85rem}
+.change-controls button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);font-weight:700}
+.change-panel h2{margin-top:0}
+.change-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.change-pair figure,.proton-path{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:.8rem;text-align:center;padding:.75rem}
+.change-pair svg{max-width:17rem;width:100%;height:auto;display:block;margin:auto}
+.change-pair figcaption{margin-top:.3rem;font-weight:650}
+.acetate text{font:600 24px system-ui,sans-serif;text-anchor:middle;fill:currentColor}
+.acetate path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+.acetate path.book-arrow{stroke:var(--acc);stroke-width:3.4}
+.change-panel #turn-angle{display:block;min-height:44px;margin-block:.4rem;width:min(100%,34rem);accent-color:var(--acc)}
+.change-panel label[for=turn-angle]{display:block;margin-top:1rem}
+.proton-path,.formula-pair{font:600 clamp(1rem,2.5vw,1.5rem)/1.5 system-ui,sans-serif}
+.proton-path b{display:inline-block;border:2px solid var(--acc);border-radius:50%;width:1.6em;line-height:1.4em}
+.proton-path span{white-space:nowrap}
+.both-ways{margin:auto;width:2em;transform:rotate(90deg);font-size:1.8em}
+@media(max-width:620px){.change-pair{grid-template-columns:1fr}.change-pair svg{max-width:13.5rem}}
+.rorder button:disabled{opacity:1;cursor:default}
+.rorder .rank-pair{border:2px dashed var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.pair-repair{overflow-wrap:anywhere}
+.pair-repair h2{margin-top:0}
+#rank-thought{display:block;resize:vertical;margin:.6rem 0 0;width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;padding:.7rem}

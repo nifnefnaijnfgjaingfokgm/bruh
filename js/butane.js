@@ -14,7 +14,7 @@ function point(angle, r) {
   return [145 + r*Math.sin(t), 145 - r*Math.cos(t)];
 }
 const state = d => d%60 ? 'Between stops' : stops[(d%360)/60][1];
-function projection(d) {
+export function projection(d) {
   const group = back => [0,120,240].map((offset,i) => {
     const angle = offset+(back ? d : 0), [x,y] = point(angle, back ? 117 : 78);
     const [x1,y1] = point(angle,back ? 34 : 0);

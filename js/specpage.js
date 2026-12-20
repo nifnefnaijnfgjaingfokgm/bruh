@@ -1,3 +1,4 @@
+import { bindChoices } from './evidence.js';
 // Spectra pages (#/spec): ¹H NMR assignment, signal counting, IR, mass spectrometry and structure-ID puzzles.
 // Loaded only when one of these pages opens (like Insights); RDKit.js loads after that, the first time a page needs it.
 // The site passes helpers in `site` so this file doesn't reach into app.js.
@@ -21,14 +22,14 @@ export const CSS = `.sp-tiles{display:grid;grid-template-columns:repeat(auto-fit
 .sp-signals button small{font-size:.85rem}
 .sp-detail{max-width:19rem;margin:auto;display:block}
 .sp-chips button{min-width:44px;min-height:44px}
-.sp-label{font-size:.82rem;color:var(--muted,inherit);opacity:.85}`;
+.sp-label{font-size:.9rem;color:var(--muted,inherit)}`;
 
 let RD = null, data = null, state = {};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 const sub = SP.subscript;
-const LABEL = '<p class="sp-label">Teaching spectrum, first-order and approximate: worked out from the structure with shift and band tables, not measured.</p>';
+const LABEL = '<p class="sp-label">Approximate teaching spectrum generated from the structure using tabulated shifts and bands. Splitting uses a first-order model.</p>';
 const loadingHTML = '<p class="muted" id="sp-load">Loading the structure toolkit (RDKit.js, about 7.5 MB the first time; after that it works offline)…</p>';
 
 async function ready() {
@@ -85,7 +86,7 @@ export function nmrSVG(sig, { pick = null, done = new Set(), max = null, showMul
     const x0 = x(s.shift + span), x1 = x(s.shift - span), peakTop = s.br ? yOf(s.n * 0.35) : Math.min(...ls.map(([, v]) => yOf(v * s.n)));
     body += `<text class="lab" x="${x(s.shift)}" y="${Math.max(top - 2, peakTop - 6)}" text-anchor="middle">${s.n}H${showMult ? ' ' + s.mult : ''}</text>`;
     const cls = pick === k ? 'hit sel' : done.has(k) ? 'hit done' : 'hit';
-    body += `<rect class="${cls}" data-${id}="${k}" tabindex="0" role="button" aria-label="Signal at ${s.shift.toFixed(2)} ppm, ${s.n}H, ${SP.multName(s.mult)}" x="${Math.min(x0, x1)}" y="${top - 16}" width="${Math.max(16, Math.abs(x1 - x0))}" height="${base - top + 16}" rx="4"/>`;
+    if (id==='nmr') body += `<rect class="${cls}" data-${id}="${k}" tabindex="0" role="button" aria-label="Signal at ${s.shift.toFixed(2)} ppm, ${s.n}H, ${SP.multName(s.mult)}" x="${Math.min(x0, x1)}" y="${top - 16}" width="${Math.max(16, Math.abs(x1 - x0))}" height="${base - top + 16}" rx="4"/>`;
   });
   return `<svg class="sp-spec" viewBox="0 0 ${W} ${H}" role="group" aria-label="¹H NMR spectrum, ${sig.length} signals">${body}</svg>`;
 }
@@ -111,7 +112,7 @@ export function irSVG(bands, { mark = null, labels = false, id = 'ir' } = {}) {
   body += `<text x="4" y="${top + 8}">%T</text><path class="curve" d="${path}"/>`;
   if (mark != null) body += `<line x1="${x(mark)}" x2="${x(mark)}" y1="${top}" y2="${base}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="4 3"/>`;
   if (labels) bands.filter(b => b.diag || b.tag === 'sp3 CH').forEach((b, k) => { if (b.tag === 'sp3 CH' && k % 2) return; body += `<text class="lab tagd" x="${x(b.at)}" y="${Math.min(base - 4, y(SP.irCurve(bands, b.at)) + 12 + (k % 2) * 11)}" text-anchor="middle">${b.at}</text>`; });
-  body += `<rect class="hit" data-${id}="area" x="${L}" y="${top}" width="${R - L}" height="${base - top}" tabindex="0" role="button" aria-label="IR spectrum: tap a band, or use the arrow keys and Enter"/>`;
+  if (id==='ir') body += `<rect class="hit" data-${id}="area" x="${L}" y="${top}" width="${R - L}" height="${base - top}" tabindex="0" role="button" aria-label="IR spectrum: tap a band, or use the arrow keys and Enter"/>`;
   return `<svg class="sp-spec" viewBox="0 0 ${W} ${H}" role="group" aria-label="IR spectrum">${body}</svg>`;
 }
 const irX = (svg, ev) => { const r = svg.getBoundingClientRect(), vx = (ev.clientX - r.left) / r.width * 640; return 4000 - (vx - 34) / (626 - 34) * 3500; };
@@ -133,6 +134,7 @@ function hub(site) {
   const sid = site.S.spec?.sid || {}, solved = Object.values(sid).filter(v => v === 'solved').length;
   return `<h1>🔬 Spectra</h1>${site.hySays('Read a spectrum the way you would on an exam: count, place, split, then build the structure.', 'happy', 64)}
     <div class="sp-tiles">
+      <a class="tile" href="#/spec/evidence"><b>Rule out a structure</b><small>Choose between isomers. Check the formula, observed bands and missing evidence.</small></a>
       <a class="tile" href="#/spec/nmr"><b>¹H NMR: assign the peaks</b><small>40 structures. Tap a peak, then the H that cause it.</small></a>
       <a class="tile" href="#/spec/count"><b>How many signals?</b><small>¹H and ¹³C, by symmetry. Any structure: draw your own.</small></a>
       <a class="tile" href="#/spec/ir"><b>IR: find the band</b><small>Tap the telling band and name the group. Endless variants.</small></a>
@@ -385,7 +387,7 @@ function irPage(site) {
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · IR: find the band ${st.score[1] ? `· ${st.score[0]} / ${st.score[1]}` : ''}</p>
     <h1>Which band tells you the group?</h1>
     <p class="muted">${done ? '' : 'Tap the band (above 1500 cm⁻¹) that best shows this compound\'s functional group, then name it. Keyboard: focus the spectrum, move with ← →, Enter to pick.'}</p>
-    ${irSVG(bands, { mark: st.at, labels: done, id: 'ir' })}<p class="sp-label">Teaching spectrum, generated from a table of band positions; not a measured spectrum.</p>
+    ${irSVG(bands, { mark: st.at, labels: done, id: 'ir' })}<p class="sp-label">Teaching spectrum generated from a table of band positions.</p>
     <div aria-live="polite">${band && !done ? `<p>You picked the band at about <b>${band.at} cm⁻¹</b>. What is it?</p><div class="sp-chips">${st.opts.map(t => `<button data-irn="${esc(t)}">${esc(SP.IR_TAGS[t] || t)}</button>`).join('')}</div>` : ''}
     ${st.at != null && !band && !done ? '<p class="no">No telling band there. Look for a strong or distinctive band above 1500 cm⁻¹ (C–H just below 3000 is in almost everything).</p>' : ''}</div>
     ${done ? `<div class="card"><p class="${st.right ? 'ok' : 'no'}">${st.right ? '✓' : '✗'} ${esc(band.label)} at ${band.at} cm⁻¹.${st.right ? '' : ` You said: ${esc(SP.IR_TAGS[named] || named)}.`}</p>
@@ -500,7 +502,7 @@ function sidList(site) {
   const sid = site.S.spec?.sid || {}, list = puzzles(data);
   const next = list.find(m => sid[m.id] !== 'solved');
   return `<p class="crumbs"><a href="#/spec">Spectra</a> · Structure ID</p><h1>Structure ID puzzles</h1>
-    <p>Each puzzle gives a formula, an IR spectrum, a ¹H NMR spectrum and ¹³C shifts. Draw the structure; it is checked by its InChI, here in your browser. Hints come in steps: unsaturation, then IR groups, then NMR pieces, then the answer.</p>
+    <p>Each puzzle gives a formula, an IR spectrum, a ¹H NMR spectrum and ¹³C shifts. Pin three clues and draw the structure. The connectivity and supporting evidence are checked separately on this device. Hints come in steps: unsaturation, then IR groups, then NMR pieces, then the answer.</p>
     ${next ? `<p><a class="btn pri" href="#/spec/sid/${next.id}">Next unsolved puzzle →</a></p>` : '<p class="ok">All 25 solved.</p>'}
     <div class="sp-chips">${list.map((m, k) => `<a class="btn" href="#/spec/sid/${m.id}" aria-label="Puzzle ${k + 1}${sid[m.id] ? ', ' + sid[m.id] : ''}">${sid[m.id] === 'solved' ? '✓ ' : sid[m.id] ? '· ' : ''}${k + 1}. ${sub(g(m).formula.text)}</a>`).join('')}</div>
     <p class="muted ins-small">Tried puzzles join your reviews as cards, so they come back when you're about to forget how you solved them.</p>`;
@@ -510,6 +512,7 @@ export function puzzleHTML(m) {
   const gr = g(m), sig = SP.protonNMR(gr), carb = SP.carbonNMR(gr), M = SP.nominalMass(gr.formula.count);
   return `<p><b>${sub(gr.formula.text)}</b> · M⁺ = ${M}${SP.haloKey(gr.formula.count) !== 'none' ? ` (with an M+2 pattern for ${SP.HALO_NAMES[SP.haloKey(gr.formula.count)]})` : ''}</p>
     <h3>IR</h3>${irSVG(SP.irBands(gr), { id: 'irp' })}
+    <p class="ins-small">Selected absorptions in cm⁻¹ · ${SP.irBands(gr).filter(b=>b.diag || b.tag==='sp3 CH').map(b=>b.at+(b.w>100?' broad':'')).join(' · ')}</p>
     <h3>¹H NMR</h3>${nmrSVG(sig, { showMult: true, id: 'nmrp' })}
     <table class="sp-tbl"><tr><th>δ (ppm)</th><th>Integration</th><th>Pattern</th></tr>${sig.map(s => `<tr><td>${s.shift.toFixed(1)}</td><td>${s.n}H</td><td>${SP.multName(s.mult)}${s.br ? ', broad' : ''}</td></tr>`).join('')}</table>
     <h3>¹³C NMR</h3><p>${carb.map(c => `≈${c.shift}`).join(', ')} ppm (${carb.length} signals)</p>${LABEL}`;
@@ -521,40 +524,114 @@ function hintText(m, k) {
   if (k === 3) { const p = SP.nmrPieces(SP.protonNMR(gr)); return p.length ? `The ¹H NMR has ${p.map(esc).join('; ')}.` : 'Match each signal\'s integration with its splitting: n neighbors give n+1 lines.'; }
   return `It's <b>${esc(m.name)}</b>.`;
 }
-/** Mount a puzzle (its own page or a review card). done(grade, message) is called once it is solved or revealed. */
-export async function mountPuzzle(site, host, m, done, { log = true } = {}) {
+// Choose one real assignment and two families absent from this spectrum.
+// These cues use the teaching model's own bands, without fabricating measured values.
+const families=[
+  [/^acid OH|^alcohol OH/,'Broad O–H stretch'],[/^C=O/,'Carbonyl C=O stretch'],
+  [/^nitrile/,'Nitrile C≡N stretch'],[/^alkyne CH/,'Sharp terminal ≡C–H stretch'],
+  [/^(amine|amide) NH/,'N–H stretch'],[/^ring/,'Aromatic ring stretches'],
+  [/^C–X/,'C–Cl or C–Br stretch'],[/^C–O/,'Single-bond C–O stretch']
+];
+export function puzzleClues(gr) {
+  const bands=SP.irBands(gr),signals=SP.protonNMR(gr);
+  const matches=([pattern])=>bands.some(b=>pattern.test(b.tag));
+  const [pattern,label]=families.find(matches);
+  const positions=bands.filter(b=>pattern.test(b.tag)).map(b=>b.at).join(' and ');
+  // Do not ask about one of two signals that round to the same displayed shift.
+  const ppm=s=>s.shift.toFixed(1);
+  const signal=signals.find(s=>!s.br && signals.filter(v=>ppm(s)===ppm(v)).length===1) || signals[0];
+  const d=SP.dou(gr.formula.count),n=signal.n;
+  const sizes=[n,n>1?n-1:3,n+1].map(x=>x+'H');
+  return [
+    {key:'dou',label:'Formula',prompt:'How many degrees of unsaturation?',
+      options:[...new Set([d,0,1,2,3,4,5,6])].sort((a,b)=>a-b).map(String),answer:String(d),
+      why:'Count a halogen like H. For this formula, (2C + 2 + N − H − halogens) / 2 = '+d+'.'},
+    {key:'ir',label:'IR',prompt:'Which assignment fits this trace?',
+      options:[label,...families.filter(row=>!matches(row)).slice(0,2).map(row=>row[1])],answer:label,
+      why:label+' near '+positions+' cm⁻¹ in this model. Use the formula and NMR to narrow the possibilities.'},
+    {key:'protons',label:'¹H NMR',prompt:'How many protons contribute to the signal at '+ppm(signal)+' ppm?',
+      options:sizes,answer:sizes[0],
+      why:'The integral at '+ppm(signal)+' ppm is '+n+'H. Splitting describes coupling, while the area tells you how many H contribute.'}
+  ];
+}
+export function checkClues(fs,answers) {
+  const missing=fs.find(f=>!f.options.includes(answers[f.key]));
+  if (missing) return {missing};
+  const missed=fs.filter(f=>answers[f.key]!==f.answer);
+  return {missed,count:fs.length-missed.length,given:fs.map(f=>f.label+' · '+answers[f.key]).join(' / ')};
+}
+/** Mount a puzzle on its page or as a review card. Preserve the first outcome across retries. */
+export async function mountPuzzle(site, host, m, done, { log = true,work } = {}) {
   await ready();
-  const st = { hints: 0, tries: 0, over: false };
-  host.innerHTML = `${puzzleHTML(m)}<h3>Your structure</h3><div id="sidsk"></div>
+  if (!host.isConnected) return;
+  const draft=work?.draft || {},st=draft.sid ||= {hints:0,tries:0};
+  const fs=puzzleClues(g(m)),save=()=>work?.save();
+  host.innerHTML = `${puzzleHTML(m)}
+    <h3>Pin your evidence</h3><p>Use the supplied formula and both spectra. A complete solution needs all three clues and the correct connectivity.</p>
+    <div class="sid-clues"></div><span role="status" id="sid-missing"></span><h3>Your structure</h3><div id="sidsk"></div>
     <div class="row" style="margin-top:.5rem"><button class="pri" id="sidcheck">Check</button><button id="sidhint">Hint 1 of 4</button></div>
-    <div id="sidhints"></div><div id="sidfb" aria-live="polite"></div>`;
-  const sk = site.createSketcher(host.querySelector('#sidsk')), fb = host.querySelector('#sidfb');
-  const want = SP.flatKey(RD, m.smiles);
-  const finish = (ok, reveal) => {
-    st.over = true; host.querySelector('#sidcheck').disabled = host.querySelector('#sidhint').disabled = true;
-    fb.innerHTML += `${structureSVG(m.smiles, { alt: `Structure of ${m.name}` })}<p style="text-align:center">${esc(m.name)}</p>`;
-    if (log) site.Log.add({ id: 'spec:sid:' + m.id, kind: 'spec', score: ok && !reveal, given: ok ? 'drawn' : 'revealed', want: m.id });
-    const S = site.S; S.spec ||= {}; S.spec.sid ||= {}; if (ok || !S.spec.sid[m.id]) S.spec.sid[m.id] = ok ? 'solved' : 'tried'; site.save();
-    done(reveal ? 1 : st.hints || st.tries > 1 ? 2 : 3, reveal ? 'You looked at the answer, so Again is suggested.' : st.hints || st.tries > 1 ? 'Solved with hints or a second try, so Hard is suggested.' : 'Solved cleanly, so Good is suggested.');
+    <div id="sidhints"></div><div id="sidfb" tabindex="-1" aria-live="polite"></div>`;
+  const answers=bindChoices(host.querySelector('.sid-clues'),fs,draft,save,shuffle);
+  const sk=site.createSketcher(host.querySelector('#sidsk'),graph=>{draft.graph=graph;save();},draft.graph);
+  const fb=host.querySelector('#sidfb'),hint=host.querySelector('#sidhint'),check=host.querySelector('#sidcheck');
+  const want=SP.flatKey(RD,m.smiles);
+  function first(result,given='',note='') {
+    if (st.result) return;
+    st.result=result;
+    work?.record(result,given,note);save();
+    if (log) site.Log.add({id:'spec:sid:'+m.id,kind:'spec',score:result==='right',extra:{result}});
+  }
+  function finish(reveal) {
+    check.disabled=hint.disabled=true;
+    host.querySelectorAll('.sid-clues input').forEach(el=>el.disabled=true);
+    fb.innerHTML+=`${structureSVG(m.smiles,{alt:'Structure of '+m.name})}<p style="text-align:center">${esc(m.name)}</p>
+      <details><summary>Explain the three clues</summary>${fs.map(f=>`<p>${esc(f.why)}</p>`).join('')}</details>`;
+    const S=site.S;S.spec ||= {};S.spec.sid ||= {};
+    if (!reveal || !S.spec.sid[m.id]) S.spec.sid[m.id]=reveal?'tried':'solved';
+    site.save();
+    const clean=st.result==='right';
+    done(reveal?1:clean?3:2,reveal?'You opened the key.':clean?'All three clues and the structure were correct on the first try.':'Completed after help or a retry.',{result:st.result});
+  }
+  check.onclick=()=>{
+    const clues=checkClues(fs,answers);
+    const missing=host.querySelector('#sid-missing');
+    missing.textContent='';
+    if (clues.missing) {
+      fb.textContent='';
+      const group=host.querySelector(`[data-pin="${clues.missing.key}"]`);
+      group.append(missing);
+      missing.textContent='Choose your '+clues.missing.label+' evidence first.';
+      group.addEventListener('change',()=>{missing.textContent='';},{once:true});
+      host.querySelector(`[data-pin="${clues.missing.key}"] input`).focus();return;
+    }
+    const info=sk.inspect();
+    if (!info.smiles || info.net) {fb.textContent=info.message || 'Draw one neutral structure.';return;}
+    const key=SP.flatKey(RD,info.smiles),dr=key && SP.readMol(RD,info.smiles);
+    if (!dr) {fb.textContent='Check your drawing for invalid bonds.';return;}
+    const structure=key===want,complete=structure && !clues.missed.length;
+    const note=`Structure ${structure?'correct':'incorrect'}. Evidence ${clues.count} of 3 supported.`;
+    st.tries++;first(complete?'right':'miss',info.smiles+' / '+clues.given,note);
+    const wf=g(m).formula.text,f=dr.formula.text;
+    const reason=f!==wf?`Your structure is ${sub(f)}. Match ${sub(wf)}.`:
+      `The formula fits. Compare your signal counts (${SP.signalCount(dr).H} ¹H, ${SP.signalCount(dr).C} ¹³C) and splitting with the spectra.`;
+    fb.innerHTML=`<p class="${complete?'ok':'no'}">${esc(note)}</p>${structure?'':`<p>${reason}</p>`}
+      ${clues.missed.map(f=>`<p><b>Review ${f.label}</b> · ${esc(f.why)}</p>`).join('')}`;
+    if (complete) finish(false);
+    else if (clues.missed.length) {
+      const back=document.createElement('button');back.textContent='Return to the first unsupported clue';
+      back.onclick=()=>host.querySelector(`[data-pin="${clues.missed[0].key}"] input:checked`).focus();
+      fb.append(back);
+    }
+    fb.focus();
   };
-  host.querySelector('#sidcheck').onclick = () => {
-    if (st.over) return;
-    const info = sk.inspect();
-    if (!info.smiles || info.net) { fb.textContent = info.message || 'Check the net charge. This puzzle expects a neutral structure.'; return; }
-    const smi = info.smiles;
-    const key = SP.flatKey(RD, smi), dr = key && SP.readMol(RD, smi);
-    if (!key || !dr) { fb.innerHTML = '<p class="no">That drawing isn\'t a valid structure (check for atoms with too many bonds).</p>'; return; }
-    st.tries++;
-    if (key === want) { fb.innerHTML = '<p class="ok">✓ That\'s it.</p>'; finish(true, false); return; }
-    const f = dr.formula.text, wf = g(m).formula.text;
-    fb.innerHTML = f !== wf ? `<p class="no">✗ Your structure is ${sub(f)}; the formula is ${sub(wf)}.</p>` : `<p class="no">✗ Right formula, different structure. Compare its signal count (${SP.signalCount(dr).H} ¹H, ${SP.signalCount(dr).C} ¹³C) with the spectra, and check each splitting.</p>`;
-  };
-  host.querySelector('#sidhint').onclick = e => {
-    if (st.over) return;
-    st.hints++;
-    host.querySelector('#sidhints').innerHTML += `<p class="muted">💡 ${hintText(m, st.hints)}</p>`;
-    if (st.hints >= 4) { finish(false, true); return; }
-    e.target.textContent = st.hints === 3 ? 'Show the answer' : `Hint ${st.hints + 1} of 4`;
+  function showHints() {
+    host.querySelector('#sidhints').innerHTML=Array.from({length:st.hints},(_,i)=>`<p>${hintText(m,i+1)}</p>`).join('');
+    hint.textContent=st.hints>=3?'Show the answer':`Hint ${st.hints+1} of 4`;
+  }
+  showHints();
+  hint.onclick=()=>{
+    st.hints++;first('assisted');showHints();save();
+    if (st.hints>=4) {fb.innerHTML='<p>Answer shown.</p>';finish(true);}
   };
 }
 function sidPage(site, id) {

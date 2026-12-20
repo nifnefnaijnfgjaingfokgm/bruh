@@ -20,3 +20,10 @@ export function counterpart(item, cards, ids) {
   const candidates = cards.filter(c => c.kind === 'rank' && c.id !== item.id && c.set.cat === item.set.cat);
   return candidates.find(c => !ids.includes(c.id)) || candidates[0] || null;
 }
+
+// Items are indexed in descending order by the authored key. A misplaced
+// item may affect many positions. Isolate the first adjacent reversal.
+export function firstInversion(order) {
+  const pos=order.findIndex((k,i)=>i>0 && k<order[i-1]);
+  return pos<0 ? null : {start:pos-1,before:order[pos-1],after:order[pos]};
+}

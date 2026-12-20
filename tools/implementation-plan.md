@@ -2,9 +2,22 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**86 implemented · 5 partial · 22 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**95 implemented · 5 partial · 13 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 20 December 2026 · Branch 07
+
+- **Spectral evidence.** Open Practice → Rule out a structure. Four IR cases and four combined IR and proton NMR cases show two candidate structures, model spectra and numerical observations. Choose a structure, count unsaturation and support it with two observations. A missing band can rule out the alternative. The structure and evidence receive separate feedback. Full credit requires agreement on all four choices. The traces are idealized teaching data. Measured spectra remain open under C08.
+- **Exams.** Topic 14 adds one IR question to each form. Topic 15, alone or with 14, adds one combined question. Form A and B draw distinct cases. Each replaces one four-point product question on a full form, preserving 23 questions and 100 points when every section is available. Short forms retain a spectrum. Read the preview for the actual total available. Timed drafts keep their choices, order and deadline. Simulation feedback appears only after finishing.
+- **Structure puzzles.** All 25 drawing puzzles now require a formula calculation, a band assignment and a proton integral. A correct structure with a conflicting clue points back to that clue. An incomplete response is editable without penalty. Retrying a scored error keeps the first result.
+- **Representations.** Practice → What changed? compares a fixed acetate hybrid with both Lewis contributors, a Newman projection with an angle control and a reversible proton transfer. Three new pairs test classification and reasoning separately. The curved arrows on acetate describe how to rewrite the electron assignment.
+- **Rankings.** Rank it isolates the first reversed neighboring pair before giving away the full order. Students can describe the deciding feature privately or identify uncertainty, then check the factor for the set when one is available. The explanation is self-checked. Only the first order counts. All 77 ranking sets are covered by the adjacent-swap test.
+- **Progress.** Correct first attempts, first misses, hints and reveals appear separately from scheduling ratings. Recent omissions use the latest three retained reports. Guided lessons track openings, completions, eligible returns and checks still outstanding. The [pilot design](learning-pilot.md) specifies the follow-up window, scoring, stopping rule and reporting of uncertainty. No participants have been tested.
+- **Privacy.** Optional GoatCounter section counts are now off by default on the app and plain pages. Settings and about offers a browser-level choice. The study summaries stay local. The request test used a simulated deployment and a local stand-in for the counter. It did not inspect a live third-party service. Separate network-backed structure tools still need connectivity for some queries.
+- **Finding lessons.** Each of the 27 plain pages links directly into its own untimed quiz and has a stable #example anchor. Metadata and a real launch from every topic page are checked. Search indexing remains unverified until publication. Section and title lookup now live in js/routes.js. Existing hashes, reports, card IDs and saved exam formats remain supported.
+- **Checks.** Run the commands below. The browser suite covers the released study pack, both exam modes, the 25 puzzles, 230 prediction structures, 48 named drawings, 22 synthesis routes, 159 mechanism solutions and the new drills. Small-screen scans and automated accessibility rules do not establish screen-reader usability.
+
 
 ### 19 December 2026 · Branch 06
 
@@ -79,10 +92,16 @@ Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date w
 1. Verify exam recovery on mobile Safari and Chrome. Include a storage-full browser, a network outage, a second tab, an expired deadline and an answer waiting for a difficulty rating. Exercise simulation and coached mode separately. Gather consented response data before calibrating A06.
 2. Test simultaneous offline edits under memory pressure on physical devices. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
-4. Pilot the four guided lessons and seven-day problems with students. Compare results on first attempts and ask which prompts revealed an answer too soon. Start A07, C07 and C09 with a spectral evidence task that rules out a competing structure.
+4. Pilot the four guided lessons and seven-day problems with students. Compare results on first attempts and ask which prompts revealed an answer too soon. Review the [seven-day protocol](learning-pilot.md) and preflight the Lewis structures. Verify the spectroscopy items independently, especially the idealized signals and the spectra required for excluding each candidate.
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
 
 ## Reference material
+
+- [OpenStax on interpreting IR spectra](https://openstax.org/books/organic-chemistry/pages/12-7-interpreting-infrared-spectra)
+- [OpenStax on common IR bands](https://openstax.org/books/organic-chemistry/pages/12-8-infrared-spectra-of-some-common-functional-groups)
+- [OpenStax on the acetate hybrid](https://openstax.org/books/organic-chemistry/pages/2-4-resonance)
+- [OpenStax on drawing resonance forms](https://openstax.org/books/organic-chemistry/pages/2-5-rules-for-resonance-forms)
+- [OpenStax on proton transfer](https://openstax.org/books/chemistry-2e/pages/14-1-bronsted-lowry-acids-and-bases)
 
 - [OpenStax on R/S sequence rules](https://openstax.org/books/organic-chemistry/pages/5-5-sequence-rules-for-specifying-configuration)
 - [OpenStax on acid and base strength](https://openstax.org/books/organic-chemistry/pages/2-8-acid-and-base-strength)
@@ -133,7 +152,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
   - Preflight both blueprints, show actual points and domain weights, pair difficulty bands and flag incomplete sections.
   - Verify — A shortened form displays its real maximum before Start. Compare matched sections only.
   - **Partial.** Both forms show point weights and short sections. They pair similar formats and flag differences. Difficulty calibration still requires student response data.
-- [ ] **A07 · P1 · Give spectroscopy its own exam tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L359)
+- [x] **A07 · P1 · Give spectroscopy its own exam tasks** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/course.js#L359)
   - Add topic-sensitive modules. Use one spectrum task per form for a 14–15 assessment before expanding to other drills.
   - Verify — A spectroscopy-only exam requires interpreting evidence and labels any unavailable question type.
 - [x] **A08 · P1 · Make the answer key useful after a timeout** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L460)
@@ -196,13 +215,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **C06 · P1 · Teach what an NMR signal count assumes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/spec.js#L442)
   - Distinguish predicted environments, unresolved overlap and the introductory approximation. Explain stereochemical uncertainty alongside the result.
   - Verify — A simple symmetric molecule and 2-butanol receive different caveats. Advanced answers can explain a justified alternate count.
-- [ ] **C07 · P2 · Ask for evidence before accepting a structure** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L419)
+- [x] **C07 · P2 · Ask for evidence before accepting a structure** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L419)
   - Let students pin formula, degree of unsaturation, IR and proton evidence to a candidate. Ask which clue eliminates an isomer.
   - Verify — A correct guess with incompatible evidence gets feedback about the unsupported clue separately from the structure score.
 - [ ] **C08 · P2 · Bridge idealized and measured spectra** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L136)
   - Pilot a small measured set with verified reuse rights, sample metadata and a switch between simplified and observed views.
   - Verify — Students explain two differences on an unseen spectrum. Every measured trace carries its source and conditions.
-- [ ] **C09 · P2 · Teach exclusion as well as identification** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L97)
+- [x] **C09 · P2 · Teach exclusion as well as identification** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L97)
   - Pair an alcohol and a carbonyl example. Ask which expected band is absent and which hypothesis it rules out.
   - Verify — A student cannot pass by recognizing a single intense line while ignoring a contradictory region.
 
@@ -313,7 +332,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **G07 · P2 · Link mechanism and energy views** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1797)
   - For the matching examples select an intermediate to show its structure and select a transition state to describe bond changes. Distinguish reaction coordinate from elapsed time.
   - Verify — The bromomethane example has one barrier. A stepwise example lets the learner match an intermediate to its valley.
-- [ ] **G08 · P2 · Distinguish resonance, rotation and reaction visually** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
+- [x] **G08 · P2 · Distinguish resonance, rotation and reaction visually** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L287)
   - Use a static resonance hybrid with contributor overlays, curved arrows for electron bookkeeping and angle controls for rotation.
   - Verify — A learner classifies resonance, equilibrium and rotation examples and explains whether any atom changed position or connectivity.
 - [x] **G09 · P2 · Design an accessible conformation scrubber** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L254)
@@ -390,7 +409,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **J01 · P1 · Separate retries from the core score** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L61)
   - Keep the initial ten and follow-ups visibly distinct. Score independent attempts separately and explain why a new item appeared.
   - Verify — After two misses and two successful repairs show 8/10 initial and 2/2 repairs. Progress never appears to move backward.
-- [ ] **J02 · P1 · Make the meaning of Hard consistent** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L64)
+- [x] **J02 · P1 · Make the meaning of Hard consistent** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/log.js#L64)
   - Define independent, assisted, revealed and skipped as outcome fields. Keep FSRS ratings as scheduling inputs and label both reports.
   - Verify — The same assisted solve is classified the same way across practice surfaces even when review intervals differ.
 - [x] **J03 · P1 · Explain why a topic review may be empty** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L343)
@@ -408,7 +427,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **J07 · P2 · Reward understanding in games** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1046)
   - Offer an untimed version with an explanation prompt, a repair round and an optional course filter.
   - Verify — The same educational goal can be met with timing disabled. No penalty for taking longer to read a diagram.
-- [ ] **J08 · P2 · Ask why the disputed pair was reversed** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1527)
+- [x] **J08 · P2 · Ask why the disputed pair was reversed** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1527)
   - Highlight just the first inversion and ask for the structural difference. Restore the full ordering after the repair.
   - Verify — Students see which two items changed and which factor settled it. Tied or uncertain pairs are handled explicitly.
 
@@ -475,22 +494,22 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **M03 · P1 · Check every answer against the available tools** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tests/data.test.js#L230)
   - Maintain an editor capability manifest for atoms, charge, bond order, ring closures and stereo. Verify accepted paths through each actual UI.
   - Verify — A new item requiring an unsupported tool is blocked or routed to another response format before publishing.
-- [ ] **M04 · P2 · Help students find the right lesson from search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L5)
+- [x] **M04 · P2 · Help students find the right lesson from search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L5)
   - Describe distinctive mechanism feedback, worked examples and free scope accurately. Add stable example anchors and a direct Try this lesson action.
   - Verify — Each topic has a distinct title, objective, useful excerpt and functioning link to the matching exercise. Verify actual indexing separately.
 - [x] **M05 · P2 · Create practice sheets students can use on paper** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/tools/build_static.py#L122)
   - Print high-contrast structures, generous drawing space and a separate answer section, including revision and short return URL.
   - Verify — A four-question worksheet prints on US Letter and A4 with no clipped structures or answers on the question page.
-- [ ] **M06 · P2 · Keep the codebase easy to validate** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L110)
+- [x] **M06 · P2 · Keep the codebase easy to validate** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L110)
   - Extract pure attempt scoring and routing metadata first. Reuse existing module boundaries and keep legacy hashes intact. Avoid a rewrite without performance evidence.
   - Verify — A scoring change can be verified headlessly. Old URLs, card identifiers and backups still work.
-  - **Partial.** Attempt, product and matching logic are separate modules. The router and several views still share app.js.
-- [ ] **M07 · P2 · Measure learning without collecting student answers** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L1)
+- [x] **M07 · P2 · Measure learning without collecting student answers** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L1)
   - Prefer local summaries or opt-in studies. Define start, independent success, help, abandon and return events without raw answers or molecule text.
   - Verify — Audit one study session. Only approved categorical measures leave the device. Report numerator, denominator and follow-up attrition.
 - [ ] **M08 · P2 · Check whether improvements teach transferable skills** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/insights.js#L51)
   - Compare a revised worked example against the current flow on unfamiliar matched items at 7 days. Report uncertainty and baseline experience.
   - Verify — Write the scoring rubric and stopping rule first. Keep descriptive pilot findings separate from claims of learning gains.
+  - **Partial.** A matched seven-day pilot protocol defines scoring, stopping rules and missing follow-ups. An instructor must review the materials and volunteers must complete the study before results can be reported.
 - [ ] **M09 · P2 · Close the loop on corrected content** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2139)
   - Publish concise errata with item, revision, correction and reason. Offer a fresh retry when a graded rule changes.
   - Verify — A prior learner can identify that an answer changed and retry without losing unrelated progress.

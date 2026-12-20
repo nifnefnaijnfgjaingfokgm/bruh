@@ -38,6 +38,12 @@ export async function simulationChecks(browser, base) {
           await p.waitForSelector('#simSubmit:enabled');
           assert.equal((await read()).deadline, initial.deadline);
         }
+      } else if (section === 'spectra') {
+        for (const group of await p.locator('#ev-fields fieldset').all()) await group.locator('input').first().check();
+        const snapshot=(await read()).draft;
+        await p.reload();await p.waitForSelector('#simSubmit:enabled');
+        assert.deepEqual((await read()).draft,snapshot);
+        assert.equal(await p.locator('#ev-fields input:checked').count(),4);
       } else if (section === 'prod') {
         await p.click('#pksk svg');
         await p.click('[data-t=nitro]');
@@ -88,6 +94,6 @@ export async function simulationChecks(browser, base) {
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('hydride-seek-1')).hist.length), 0);
     assert.equal(await read(), null);
     assert.deepEqual(errors, []);
-    console.log('ok    23-question simulation, all six sections, saved drafts, no live hints, independent and written points kept separate');
+    console.log('ok    23-question simulation, all sections in scope, saved drafts, no live hints, independent and written points kept separate');
   } finally { await ctx.close(); }
 }

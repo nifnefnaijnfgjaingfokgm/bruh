@@ -183,6 +183,11 @@ export async function editorChecks(browser, base) {
       for (const x of (await load('spectra')).filter(x=>x.use==='puzzle')) {
         item = x.id;
         await visit('spec/sid/'+x.id, '#sidsk .sk-list');
+        const {puzzleClues}=await import('./js/specpage.js'),{readMol}=await import('./js/spec.js');
+        for (const f of puzzleClues(readMol(rd,x.smiles))) {
+          const buttons=document.querySelectorAll('[data-pin="'+f.key+'"] input');
+          [...buttons].find(b=>b.value===f.answer).click();
+        }
         build(x.smiles,$('#sidsk')); $('#sidcheck').click();
         check($('#sidcheck').disabled && $('#sidfb .ok'),$('#sidfb').textContent); stats.puzzles++;
       }
