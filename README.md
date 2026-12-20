@@ -5,10 +5,8 @@ A free organic chemistry study site. The name is isomer + mentor. It was called 
 - **Topics:** 27 units from bonding to polymers (`guide/`), each with a goal, key points and practice questions.
 - **Mixed practice:** sets of ten problems grouped by pattern. Miss one and you get a different problem on the same pattern.
 - **Review cards (optional):** spaced-repetition cards built from the guide's flashcards and practice questions.
-- **Molecules:** type a name and turn the structure around in 3D. Lookup order:
-  1. PubChem name match (common, trade and many systematic names).
-  2. OPSIN reads the name as IUPAC and returns SMILES; PubChem is asked for that structure.
-  3. For a structure PubChem doesn't have, the NCI/CADD resolver builds the 3D model.
+- **Molecules** links the atoms in a drawing to a rotatable model. Search the course collection or reopen a cached result locally. Choosing an online lookup sends the name or structure to PubChem and, when necessary, OPSIN or the NCI/CADD resolver.
+- **Practice** includes six branched-alkane naming examples and an untimed reagent game with optional course maps, topic filters and reverse questions for missed changes.
 - **Progress** stays in the browser (localStorage). No account. Section visit counts via GoatCounter are optional and off by default. See Settings and about. The learning summaries are computed locally.
 
 The content has not yet been reviewed by a chemist. The site has Flag buttons that collect suspected mistakes locally.
@@ -31,7 +29,9 @@ Then open http://localhost:8330/.
 | `js/app.js` | Routes and pages |
 | `js/md.js` | Markdown renderer for the guide's files |
 | `js/store.js` | Progress and the review schedule |
-| `js/mol.js` | Name → structure → 3D lookups |
+| `js/collection.js`, `js/molecule-view.js`, `js/mol.js` | Local index, linked views, saved and optional online lookups |
+| `js/numbering.js`, `js/reagent-study.js` | Parent-chain comparison and untimed reagent practice |
+| `js/trail.js` | In-tab return from a reference to a live drawing |
 | `js/course.js` | Course maps, the study plan and mock exams |
 | `js/groups.js` | SMILES reader: formulas, functional groups, text alternatives |
 | `js/build.js` | Build a molecule |
@@ -47,7 +47,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 
 - FSRS scheduling with Again/Hard/Good/Easy, undo, target recall and max-interval settings.
 - Reagent deck (`data/reagents.json`) and a filterable reagent table; extra practice questions per topic (`data/practice.json`).
-- Naming drill: structures from `data/names.json` (built by `tools/build_names.py`); typed names are checked by comparing OPSIN InChIKeys.
+- Naming drill: structures from `data/names.json` (built by `tools/build_names.py`); typed names are checked against local InChIKeys first. Students can choose to ask OPSIN about other spellings.
 - Stats (30-day history, 14-day forecast, retention, streak, per-topic mastery), search, own cards, progress import/export.
 - Play: daily challenge (seeded by date), Reagent Rush, Reagent Match, badges. Drawing: structure sketcher (`js/sketch.js`) for the drawing drill and lookup by drawing; scratch pad (`js/pad.js`) on reviews and practice.
 - **Offline study** uses `sw.js` and the file hashes in `offline-v2.json`. Regenerate this and the compatibility list `offline.json` after changing any shipped file with `python3 -I tools/offline.py`. A saved version stays active until the learner checks for updates under About and reloads. The current download stays available until all replacement files pass verification.
@@ -153,10 +153,25 @@ See [the implementation checklist](tools/implementation-plan.md) for task status
 
 - **Topic 4 → Rotate butane and Flip a chair** connects numbered structures to relative energy and ring positions. Try the prediction first, then use the slider, reference buttons or still diagrams. Between the six reference angles the energy plot is an interpolation.
 - **Arrow pushing** accepts taps, dragging and a list of named sources and destinations. Watch mode has step replay, transcript jumps, prediction and background pause. The bromination exercise requires the complete three-arrow bridge formation.
-- **Drawing** supports formal charges, nitro groups, keyboard editing, SMILES import, placement and undo/redo. After saving the site for offline use, a learner can check drawings without remote lookups. Most exercises grade connectivity only. Alkene questions with separate E/Z controls also grade geometry. Parsing a typed name and finding new 3D models still require a connection.
+- **Drawing** supports formal charges, nitro groups, keyboard editing, SMILES import, placement and undo/redo. After saving the site for offline use, a learner can check drawings without remote lookups. Most exercises grade connectivity only. Alkene questions with separate E/Z controls also grade geometry. The 48 target names work offline. Use the reference link on an unfinished product prediction to check a reagent, then go Back in the same tab. Reloads discard this temporary draft.
 - **Exams → Mock exams** contains coached practice and a simulation with locked submissions, saved drafts and delayed feedback. A simulation leaves review scheduling unchanged. Section weights reflect the available questions. Matching formats do not establish equal difficulty.
 - **Practice → Build a practice set** keeps detailed keys for the latest three sets on this device. Keys include written submissions and travel with the progress export. Exact-item retries leave the completed score untouched.
 - **About → Your data** previews imports and can restore the profile from before the last replacement. Imports replace the whole study profile. Finish an active exam first. Failed progress, log and notebook writes trigger a retry and export notice. Keep that tab open until recovery.
+
+## Offline structure collection
+
+The saved release is about 12.1 MB before compression. Pages fetch drawings and models in groups of up to 16 records. The viewer loads 3Dmol on demand. The collection contains 550 SVGs, 296 names and aliases and 268 model records. Some names describe the same compound. Atom IDs follow the file order and do not imply IUPAC numbering.
+
+To rebuild after a source change, use Python with `rdkit==2026.9.3`. The generated JSON files are checked in. Students need only the static site.
+
+```sh
+python3 tools/build_models.py
+python3 -I tools/offline.py
+node tests/run.mjs
+node tests/browser.mjs
+```
+
+The generator combines the naming, spectra and builder data with `tools/model-sources.json`. Additional names and identifiers use the PubChem records listed by CID, cross-referenced with the [chemicals](https://github.com/CalebBell/chemicals) 1.5.2 identifier tables. The stereospecific entries for [sucrose](https://www.ebi.ac.uk/chebi/CHEBI%3A17992) and [(−)-menthol](https://www.ebi.ac.uk/chebi/CHEBI%3A15409) follow ChEBI. Five supplemental structures were entered from their formulas or names. The generator verifies identifiers against SMILES, keeps the heavy atom order, and checks specified stereochemistry after embedding. Each model is the lowest-energy converged MMFF94 result among up to six ETKDGv3 samples. This does not establish a global energy minimum. For unspecified stereochemistry, one possible arrangement is shown.
 
 ## Copyright
 

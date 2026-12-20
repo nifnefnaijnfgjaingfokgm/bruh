@@ -69,7 +69,16 @@ export async function teachingChecks(browser,base) {
     const md=await p.evaluate(async f=>(await fetch('guide/'+f)).text(),c.markdown);
     const headings=[...md.matchAll(/^## (.+)$/gm)].map(m=>m[1].trim()).filter(x=>!['Practice','What to learn'].includes(x));
     await visit('ch/'+c.number,'[data-chquiz="'+c.number+'"]');
-    assert.deepEqual(await p.locator('.lesson-notes summary').allTextContents(),headings,c.markdown);
+    // Markdown uses Unicode isotopes. Reconstruct them only from actual
+    // superscript digits, so a missing or baseline mass number still fails.
+    const rendered=await p.locator('.lesson-notes summary').evaluateAll(nodes=>nodes.map(node=>{
+      const copy=node.cloneNode(true);
+      for (const sup of copy.querySelectorAll('.chem-unit sup')) {
+        sup.textContent=sup.textContent.replace(/[0-9]/g,n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]);
+      }
+      return copy.textContent;
+    }));
+    assert.deepEqual(rendered,headings,c.markdown);
     const key=({5:'meso',21:'enolate'})[c.number];
     if (key) {
       const word=p.locator('[data-term="'+key+'"]').first();

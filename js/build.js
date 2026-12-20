@@ -1,7 +1,7 @@
 // Build a molecule (#/build): pick a parent chain or ring, then add groups at numbered positions. The structure and
 // its name update as you go. It's a curated set (data/build.json, every name read by OPSIN), not a name generator:
 // only combinations in the set are offered, so what you see is always a checked name.
-import { parseSmiles, formulaOf, formulaText, findGroups, structAlt, GROUP_INFO } from './groups.js';
+import { parseSmiles, formulaOf, formulaText, findGroups, GROUP_INFO } from './groups.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 let st = { parent: 'butane', groups: [] };
@@ -38,7 +38,7 @@ export function after(D, c) {
     if (m) {
       let mol = null; try { mol = parseSmiles(m.smiles); } catch {}
       const groups = mol ? findGroups(mol) : [];
-      $('#bout').innerHTML = `<div class="card buildout"><figure><img class="molimg" src="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/PNG?smiles=${encodeURIComponent(m.smiles)}&image_size=300x300" alt="${c.esc(structAlt(m.smiles, m.name))}" width="200" height="200"></figure>
+      $('#bout').innerHTML = `<div class="card buildout"><figure>${c.molImg(m.smiles,m.name,200)}</figure>
         <div><h2>${c.esc(m.name)}</h2><dl class="props"><dt>Formula</dt><dd>${mol ? c.esc(formulaText(formulaOf(mol))) : ''}</dd><dt>SMILES</dt><dd>${c.esc(m.smiles)}</dd><dt>Topic</dt><dd><a href="#/ch/${m.ch}">Topic ${m.ch}</a></dd></dl>
         ${groups.length ? `<p>Functional groups: ${groups.map(g => `<a href="#/ch/${GROUP_INFO[g][0]}">${c.esc(g.toLowerCase())}</a>`).join(', ')}</p>` : ''}
         <div class="row"><a class="btn" href="#/mol/${encodeURIComponent(m.name)}">Turn it in 3D</a><a class="btn" href="#/name">Naming drill</a></div></div></div>`;

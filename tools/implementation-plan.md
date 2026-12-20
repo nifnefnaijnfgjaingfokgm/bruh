@@ -2,9 +2,21 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**95 implemented · 5 partial · 13 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**103 implemented · 4 partial · 6 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 20 December 2026 · Branch 08
+
+- **Molecules.** Select a non-hydrogen atom in a bond-line drawing, in the model or in the list. A ring, atom label and neighbor list identify the selected atom after rotation. Reset, view along an axis, zoom or switch styles. The model is a sampled conformation. For unspecified stereochemistry it illustrates one possible arrangement. The drawing remains available without WebGL. Atom IDs follow the file order.
+- **Topic 4.** In Parent chain and numbering, predict parent length, branch positions and the systematic name for six open-chain alkanes. Compare both ends at the first difference. Example 5 also compares two equally long paths with different numbers of branches. Switch back to the unmarked drawing or inspect the same example in Molecules.
+- **Offline.** Save the release from Settings and about. The 174 files total about 12.1 MB before compression. Pages request drawings and models in small groups. There are 550 drawings, 268 model records and 296 recognized names including aliases. All 48 naming targets work locally. Unknown names and missing files offer a separate online action. An unavailable checker uses no attempt. See the README for generation, source identifiers and scope.
+- **Drawing.** On a standalone prediction, follow the reagent link. The reference shows the substrate and matching entries when available. Return to the drawing or use browser Back. The tab keeps up to three live editors, including the sketch, undo stack, scroll and focused link. A reference visit counts as assistance. A shared link or reload starts without the draft.
+- **Readable chemistry.** Formulas in lesson prose, reference material and selected prompts have subscript and superscript markup with spoken labels. Test the sample in Settings and about. Search, Watch, Hint, Answer and Settings use labeled controls. At narrow widths, drawing actions keep the text and omit the extra icons so the controls fit above navigation.
+- **Coaching.** An optional Izzy cue targets the first wrong electron source or destination and selected ranking errors. Silence it independently of the underlying chemistry feedback. Study preferences remember that choice.
+- **Play.** Untimed reagent practice offers course and topic filters. Explain a choice privately, compare conditions and reverse the missed questions. The result keeps first tries separate from retries. A topic with one reaction uses self-check. Equivalent reaction descriptions are excluded from the same choice set in practice, Rush, Match and the daily challenge. The timed games and badges remain available.
+- **Checks.** Run the commands below. Chromium covers an actual offline reload, 2D and 3D selections, alternative numbering, same-tab return, fresh shared URLs, text enlargement in all seven themes and reverse reagent practice. Screen-reader use, retention and full chemical correctness require human review.
+
 
 ### 20 December 2026 · Branch 07
 
@@ -96,6 +108,11 @@ Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date w
 5. Verify the remaining acceptance checks below in focused changes. Keep partial work visible and separate hypotheses from observed behavior.
 
 ## Reference material
+
+- [OpenStax on alkane naming](https://openstax.org/books/organic-chemistry/pages/3-4-naming-alkanes)
+- [RDKit on structure generation and conformations](https://www.rdkit.org/docs/GettingStartedInPython.html)
+- [3Dmol viewer controls](https://3dmol.csb.pitt.edu/doc/GLViewer.html)
+- [ChEBI sucrose](https://www.ebi.ac.uk/chebi/CHEBI%3A17992) and [ChEBI (−)-menthol](https://www.ebi.ac.uk/chebi/CHEBI%3A15409)
 
 - [OpenStax on interpreting IR spectra](https://openstax.org/books/organic-chemistry/pages/12-7-interpreting-infrared-spectra)
 - [OpenStax on common IR bands](https://openstax.org/books/organic-chemistry/pages/12-8-infrared-spectra-of-some-common-functional-groups)
@@ -272,13 +289,13 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **E04 · P1 · Group long practice menus** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L268)
   - Lead with one recommended problem. Group the nine mechanisms, predictions and synthesis in counted disclosures. Keep the quiz near the objective.
   - Verify — The goal and a meaningful action are visible together. No tool is lost in the grouped version.
-- [ ] **E05 · P1 · Standardize chemistry typography** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/md.js#L1)
+- [x] **E05 · P1 · Standardize chemistry typography** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/md.js#L1)
   - Use structured notation with semantic sub/sup, readable minus signs, unbroken formula units and pronounceable labels. Keep plain text on copy when appropriate.
   - Verify — Test NH₄⁺, sp², pKₐ, ¹³C, β, SN2 notation and a long reagent line in all seven themes and at 135% size.
-- [ ] **E06 · P2 · Give Izzy a teaching role** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L76)
+- [x] **E06 · P2 · Give Izzy a teaching role** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L76)
   - Keep Izzy as an optional coach. Use a misconception-specific cue after an error, and hide decoration while drawing or taking an exam.
   - Verify — A first-time student gets one relevant cue. A returning learner can silence it without losing chemistry feedback.
-- [ ] **E07 · P2 · Clarify the icon language** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L1)
+- [x] **E07 · P2 · Clarify the icon language** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/index.html#L1)
   - Replace ambiguous glyphs with consistent icons and visible tool names where room permits. Keep accessible names and shortcut hints.
   - Verify — Search, watch, hint, answer and settings are identifiable in a monochrome printout and by accessible name.
 - [ ] **E08 · P2 · Create a consistent diagram legend** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L187)
@@ -299,7 +316,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **F04 · P1 · Unify the finder and full search** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2179)
   - Use a single index for chapters, definitions, routes, examples and drills. Include a visible Search all results option and a touch Close button.
   - Verify — Finder and full search agree on relevant destinations. A typo offers a correction and a valid empty search never traps the user.
-- [ ] **F05 · P1 · Preserve the trail back to an exercise** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
+- [x] **F05 · P1 · Preserve the trail back to an exercise** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
   - Record origin, scroll position, focused control and a resumable draft for internal jumps. Keep the standard browser Back path.
   - Verify — Open a reagent mid-problem and return to the exact drawing and position. A shared URL opens a clean exercise.
 - [x] **F06 · P2 · Give deep links human-readable titles** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L2213)
@@ -388,10 +405,10 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **I03 · P1 · Offer an editor that can recover mistakes** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/sketch.js#L10)
   - Add redo, atom move, bond-order preview, fit to drawing and a reversible Clear. Keep carbon and common heteroatoms visible.
   - Verify — Construct a substituted ring, move a branch, fix a bond and undo Clear without changing unrelated atoms.
-- [ ] **I04 · P1 · Link two-dimensional and three-dimensional thinking** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L710)
+- [x] **I04 · P1 · Link two-dimensional and three-dimensional thinking** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L710)
   - Synchronize atom highlighting, add reset and axis-align presets, and distinguish a model conformer from a guaranteed lowest-energy structure.
   - Verify — Select a carbon in the drawing and locate it in the model after rotation. A 2D fallback never claims to show 3D.
-- [ ] **I05 · P2 · Show how the name was chosen** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/build.js#L24)
+- [x] **I05 · P2 · Show how the name was chosen** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/build.js#L24)
   - Highlight parent, competing direction and first differing locant. Add Predict the name before revealing it.
   - Verify — A student explains the parent and numbering for a new branched example and can switch between marked and unmarked views.
 - [x] **I06 · P1 · Keep synthesis intermediates aligned** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/synth.js#L130)
@@ -424,7 +441,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **J06 · P2 · Measure retention with unfamiliar items** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mix.js#L29)
   - Tag near and far variants. Reserve a structurally different example for a later session and keep it out of early hints.
   - Verify — Compare unaided scores on immediate variants and held-out 7-day variants with separate denominators.
-- [ ] **J07 · P2 · Reward understanding in games** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1046)
+- [x] **J07 · P2 · Reward understanding in games** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1046)
   - Offer an untimed version with an explanation prompt, a repair round and an optional course filter.
   - Verify — The same educational goal can be met with timing disabled. No penalty for taking longer to read a diagram.
 - [x] **J08 · P2 · Ask why the disputed pair was reversed** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L1527)
@@ -466,10 +483,9 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **L05 · P1 · Keep offline content consistent across releases** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/sw.js#L4)
   - Use revisioned asset manifests and activate a complete compatible set. Await cache writes. Keep the previous working set until verification.
   - Verify — Interrupt an update halfway, go offline and reopen. Either release works as a unit, with a visible version and retry option.
-- [ ] **L06 · P1 · Make core drawing tasks independent of third parties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mol.js#L1)
+- [x] **L06 · P1 · Make core drawing tasks independent of third parties** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mol.js#L1)
   - Prebuild curated SVGs and use the local checker when loaded. Show a per-tool offline capability list and an explicit network fallback.
   - Verify — Airplane mode after saving supports core diagrams and chosen prediction tasks. New name lookups clearly state network requirements.
-  - **Partial.** The saved site renders and checks core drawings locally. Curated images are generated on demand. Prebuilding them and extending the remaining network-dependent games are open.
 - [ ] **L07 · P2 · Defer nonessential startup work** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L130)
   - Create a lightweight manifest for counts, topic links and due items. Load heavy question content when needed. Preserve fast resume.
   - Verify — Compare cold and warm route timings under the same throttle. No RDKit or 3Dmol download on Today. Saved due counts still agree.

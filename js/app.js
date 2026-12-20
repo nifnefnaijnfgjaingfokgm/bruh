@@ -1,3 +1,6 @@
+import { markChemistry, notationSample } from './notation.js';
+import { icon, arrowCue } from './study-controls.js';
+import { createTrail } from './trail.js';
 import { sectionFor, titleFor } from './routes.js';
 import { countVisit, bindConsent, consentPanel } from './visits.js';
 import * as Evidence from './evidence.js';
@@ -19,7 +22,9 @@ import { esc, inline, render } from './md.js';
 import * as Log from './log.js';
 Log.init('hydride-seek-log');
 import { S, save, replaceAll, cardId, grade, undo, canUndo, clearUndo, preview, isDue, isLearned, newToday, stats } from './store.js';
-import { lookup, formula, load3D, STYLES, opsinKey } from './mol.js';
+import { lookup, savedLookup, opsinKey } from './mol.js';
+import { distinctChanges, filters, studyPage, bindStudy } from './reagent-study.js';
+import { localName, localModel, drawing, svgURL, checkName } from './collection.js';
 import { createSketcher } from './sketch.js';
 import { createPad } from './pad.js';
 import { createMech, describeArrow, normalizePlace } from './mech.js';
@@ -53,6 +58,7 @@ function linkMols(html) {
     return inA ? part : part.replace(molRe, m => `<a class="mol" href="#/mol/${encodeURIComponent(m.toLowerCase())}" title="See ${m} in 3D">${m}</a>`);
   }).join('');
 }
+const namedFigure=(name,size,alt='Structure of '+name)=>`<mol-figure data-lookup="${esc(name)}" data-size="${size}" style="width:${size}px">${esc(alt)}</mol-figure>`;
 const rich = s => linkMols(inline(s));
 
 // ---- themes ----
@@ -78,12 +84,13 @@ document.getElementById('themebtn')?.addEventListener('click', () => {
   applyTheme(n[0]); toast(`${n[2]} ${n[1]}`);
 });
 // Chemistry display settings (About page): lone pairs, formal charges, color-blind-safe arrows, the 3D panel.
-const DISPLAY = [['lp', 'Lone pairs on mechanism structures', [['on', 'Show'], ['off', 'Hide (you can still drag from where they are)']]],
+const DISPLAY = [['coach','Izzy study cues',[['','Show after a mistake'],['quiet','Off']]],['lp', 'Lone pairs on mechanism structures', [['on', 'Show'], ['off', 'Hide (you can still drag from where they are)']]],
   ['chg', 'Formal charges', [['plain', 'Plain'], ['ring', 'Circled']]],
   ['cb', 'Arrow and answer colors', [['theme', 'Theme colors'], ['safe', 'Color-blind safe (blue and orange; wrong arrows dashed)']]],
   ['no3d', '3D model on the Molecules page', [['', 'Show'], ['1', 'Hide']]]];
 function applyDisplay() {
   const d = S.display || {}, r = document.documentElement.classList;
+  r.toggle('quiet-coach',d.coach==='quiet');
   r.toggle('lp-off', d.lp === 'off'); r.toggle('chg-ring', d.chg === 'ring'); r.toggle('cb-safe', d.cb === 'safe');
 }
 applyDisplay();
@@ -119,6 +126,19 @@ function hy(mood = 'happy', size = 72) {
       <path d="M51 66v4" stroke="var(--ink)" stroke-width="2.4"/></g>` : ''}
   </svg>`;
 }
+function coachCue(text) {
+  return text && S.display?.coach!=='quiet' ? `<aside class="study-cue" aria-label="Izzy study cue">
+    <p><b>Izzy</b> · ${esc(text)}</p><button type="button" data-quiet>Turn off study cues</button></aside>`:'';
+}
+app.addEventListener('click',e=>{
+  const quiet=e.target.closest('[data-quiet]');
+  if (!quiet) return;
+  S.display={...S.display,coach:'quiet'};save();applyDisplay();
+  const parent=quiet.closest('.study-cue').parentElement;
+  quiet.closest('.study-cue').remove();
+  parent.tabIndex=-1;parent.focus({preventScroll:true});
+  toast('Study cues off. You can turn them back on in Settings and about.');
+});
 const hyTip = () => fun.tips[Math.floor(Math.random() * fun.tips.length)];
 const hySays = (msg, mood = 'happy', size = 64) => `<div class="hysays">${hy(mood, size)}<p class="bubble">${msg}</p></div>`;
 // Same pick for everyone on a given date.
@@ -271,7 +291,7 @@ pages[''] = () => {
     ${S.lastVisit || S.plan || started ? `<details><summary>Change study goal</summary>${goalLinks(S.studyGoal)}</details>` : ''}
     </div></section>
     <div class="home-row">
-      <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span><img src="https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(mName)}/PNG?image_size=160x160" alt="Structure of ${esc(mName)}" width="120" height="120" loading="lazy"><b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
+      <a class="card motd" href="#/mol/${encodeURIComponent(mName)}"><span class="tag">Molecule of the day</span>${namedFigure(mName,120)}<b>${esc(mName)}</b><small>${esc(mFact)}</small><span class="tag">Turn it in 3D →</span></a>
       <div class="card">${hySays(esc(hyTip()), 'happy', 56)}
         ${S.daily?.[today()] ? `<p class="muted">Daily challenge done: ${S.daily[today()].score} / 5.</p>` : '<p>📅 <a href="#/play/daily">Today\'s daily challenge</a> is ready: five questions, about three minutes.</p>'}
         <p><a href="#/mech">⤵ Push some arrows</a> · <a href="#/rank">⇅ Rank some compounds</a></p></div>
@@ -374,7 +394,7 @@ pages.ch = async ([n]) => {
       ${[1,2,3,4,6].includes(c.number)?'<a class="btn" href="#/changes">Resonance, rotation or reaction?</a>':''}
       ${[6,7].includes(c.number) ? '<a class="btn" href="#/mech/intro">Learn curved arrows</a><a class="btn" href="#/energy">Read an energy diagram</a>' : ''}
       ${c.number === 7 ? '<a class="btn" href="#/mech/intro/compare">Compare SN2 and E2</a>' : ''}
-      ${c.number === 4 ? '<a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
+      ${c.number === 4 ? '<a class="btn" href="#/chains">Number the parent chain</a><a class="btn" href="#/butane">Rotate butane</a><a class="btn" href="#/chairs">Flip a chair</a>' : ''}
       ${c.number === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Try backward planning</a>' : ''}</div>${pre}
     ${PATHS.paths.filter(p => p.ch === c.number || p.also?.includes(c.number)).map(p => `<div class="card row pathlink"><span><b>${p.ch === c.number ? 'Work through this topic' : esc(p.title)}</b><br><span class="muted">Draw the arrows, compare similar reactions, then check yourself.</span></span><a class="btn pri" href="#/path/${p.ch}">${Object.keys(S.path?.[p.ch]?.first || {}).length ? 'Continue' : 'Start'}</a></div>`).join('')}
     <h2>What to learn</h2><ul>${c.takeaways.map(t => `<li>${rich(t)}</li>`).join('')}</ul>
@@ -423,9 +443,21 @@ function reagentTable(list, hl = esc) {
   return `<div class="tablewrap"><table><thead><tr><th>Reagent</th><th>What it does</th><th>Topic</th></tr></thead><tbody>${list.map(r =>
     `<tr><td><b>${hl(r.r)}</b></td><td>${linkMols(hl(r.does))}</td><td><a href="#/ch/${r.ch}">${r.ch}</a></td></tr>`).join('')}</tbody></table></div>`;
 }
-pages.reagents = () => `<h1>Reagents</h1><p>${reagents.length} reagents and what they do, linked to their topics. Each one is also a review card.</p>
+pages.reagents = ([mode,id]) => {
+  const rxn=mode==='for' && RXN?.predict.find(x=>x.id===id);
+  const needle=rxn && searchKey(rxn.reagents);
+  const related=rxn && reagents.filter(r=>{
+    const name=searchKey(r.r.split(' (')[0]);
+    return name.length>1 && (name===needle || needle.includes(name));
+  });
+  return `<h1>Reagents</h1>
+    ${rxn?`<section class="card"><h2>${esc(rxn.reagents)}</h2>
+      <p>Starting material · ${esc(rxn.sname)}. Compare the substrate, solvent and conditions in the question with each entry.</p>
+      ${related.length?reagentTable(related):`<p>No direct entry for this combination. Review <a href="#/ch/${rxn.ch}">Topic ${rxn.ch}</a> or filter the table below.</p>`}
+    </section>`:''}<p>${reagents.length} reagents and what they do, linked to their topics. Each one is also a review card.</p>
   <div class="row"><input type="text" id="rq" placeholder="Filter: e.g. NaBH4, ozonolysis, anti-Markovnikov" autocomplete="off" style="flex:1"><a class="btn pri" href="#/review/deck/reagent">Review reagents</a><a class="btn" href="#/roles">⚗ Reagent roles drill</a></div>
   <div id="rt">${reagentTable(reagents)}</div>`;
+};
 pages.reagents.after = () => {
   const sub = searchKey;
   $('#rq').oninput = e => { const q = sub(e.target.value.trim()); $('#rt').innerHTML = reagentTable(reagents.filter(r => sub(r.r + ' ' + r.does).includes(q))); };
@@ -511,7 +543,7 @@ pages.practice = ([set]) => {
     <h2>How can I test myself?</h2>${tiles([['#/spec/evidence','Rule out a structure','Read the IR and proton NMR data. Defend one candidate and eliminate the other.'],['#/workshop','Guided lessons','Worked examples and seven-day checks for formal charge, acids, R/S and carbonyl addition.'],['#/workshop/sheet','Practice on paper','A printable worksheet with four problems and a separate answer key.'],['#/mock','Mock exam','Try Form A or B under a time limit.'],['#/mix', 'Mixed practice', 'Practice patterns from your selected topics, with extra questions after a miss.'], ['#/practice/set', 'Build a practice set', 'Pick the topics and the kinds of question.'], ['#/play', 'Games', 'The daily challenge and six quick games.']])}
     <h2>How does this reaction work?</h2>${tiles([['#/changes','What changed?','Compare resonance, rotation and proton transfer.'],['#/rxn/predict','Predict the product','Draw the major product from the reagents.'],['#/mech', 'Mechanisms', missing.has('mechanisms') ? 'Temporarily unavailable' : `Draw the arrows in ${MECHS.length} mechanisms.`], ['#/rxn', 'Reactions', 'Predict the product or put a route in order.'], ['#/studio', 'Synthesis', 'Work a route forward, backward and with its reasons.'],
       ['#/retro', 'Open retrosynthesis', 'Plan your own route to a target.'], ['#/roles', 'Reagent roles', 'What each reagent is there to do.'], ['#/notebook', 'Synthesis notebook', 'Routes you have saved.']])}
-    <h2>What is this structure?</h2>${tiles([['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
+    <h2>What is this structure?</h2>${tiles([['#/chains','Number a chain','Find the parent chain, compare directions and name a branched alkane.'],['#/name', 'Naming', 'See a structure, type its name.'], ['#/draw', 'Drawing', 'Read a name, draw the structure.'], ['#/spec', 'Spectra', 'NMR, IR, mass spectra and structure puzzles.'],
       ['#/sugars', 'Sugars', 'D and L, anomers and epimers.'], ['#/drawsugar', 'Draw sugars', 'Chairs, furanoses and disaccharides on paper.'], ['#/amino', 'Amino acids', 'Charges, pI and peptide cuts.']])}
     <h2>Which is more stable or reactive?</h2>${tiles([['#/rank', 'Rankings', missing.has('rankings') ? 'Temporarily unavailable' : `${RANKS.length} sets to put in order: acidity, stability and more.`], ['#/aromatic', 'Aromatic or not?', 'Count the π electrons.'], ['#/mo', 'π MO builder', 'Fill the orbitals.'], ['#/energy', 'Energy diagrams', 'Read barriers and products.'], ['#/butane', 'Rotate butane', 'Compare Newman projections and relative energy.'], ['#/chairs', 'Flip a chair', 'Follow numbered carbons through a cyclohexane chair flip.']])}
     
@@ -782,7 +814,7 @@ pages.review = ([kind, arg, origin]) => {
     <div class="card"><p class="q">${rich(c.front)}</p>
     <textarea id="try" aria-label="Your answer" placeholder="Write your answer before comparing it with the key.">${esc(pr?.draft.text || '')}</textarea>
     ${pr ? '<p class="note">Self-assessed question. Your written answer locks when you reveal the key.</p>' : ''}
-    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">Show answer <kbd class="inkbd">${prefs.P.keys.reveal === " " ? "Space" : prefs.P.keys.reveal.toUpperCase()}</kbd></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${!session.practice && canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
+    <div class="row" style="margin-top:.6rem"><button class="pri" id="reveal">${icon('answer')} Show answer <kbd class="inkbd">${prefs.P.keys.reveal === " " ? "Space" : prefs.P.keys.reveal.toUpperCase()}</kbd></button><button id="padtog">${S.padOpen ? 'Hide' : 'Show'} scratch pad</button>${!session.practice && canUndo() ? '<button id="undo">Undo</button>' : ''}</div>
     <div id="pad" style="margin-top:.5rem"${S.padOpen ? '' : ' hidden'}></div>
     <div id="ans" class="ans" hidden><p>${rich(c.back)}</p>
       ${c.ch ? `<p class="tag">From <a href="#/ch/${c.ch}">topic ${c.ch}: ${esc(chapter(c.ch)?.title || '')}</a></p>` : ''}
@@ -813,7 +845,7 @@ function cardBody(c) {
   return `<p class="crumbs">${esc(c.m.title)}${n > 1 ? ` · step ${c.i + 1} of ${n}` : ''}</p>
       <p class="mnote">${esc(st.note)} <span class="tag">${arrowCount(st)}</span></p>
       <div id="mech"></div>
-      <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      <div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">${icon('hint')} Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">${icon('answer')} Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`;
 }
 const cardFlag = c => flagButton(c.kind === 'mech' ? `Mechanism ${c.m.id} step ${c.i + 1}` : c.kind === 'rxn' ? 'Predict ' + c.x.id : c.kind === 'rank' ? 'Ranking ' + c.set.id : `Comparison ${c.kind}:${c.x.id}`);
@@ -1022,8 +1054,17 @@ pages.review.after = () => {
   };
 };
 
+// Keep the renderer and its handlers together across asynchronous navigations.
+let numberLesson;
+pages.chains=async args=>{
+  const mod=await import('./numbering.js');
+  const lesson=await mod.render(args);
+  numberLesson=lesson;
+  return lesson.html;
+};
+pages.chains.after=()=>numberLesson.mount(app);
 // ---- naming drill ----
-// The learner types a name; OPSIN reads it and its InChIKey is compared with the target's,
+// Check the name against the local collection first. Optional OPSIN checks use the same InChIKey,
 // so any correct name (systematic or accepted common name) counts.
 let drill = null;
 function pickName(ch) {
@@ -1034,21 +1075,24 @@ function pickName(ch) {
 }
 pages.name = ([kind, ch]) => {
   ch = kind === 'ch' ? Number(ch) : 0;
+  if (kind==='ch' && !names.some(n=>n.ch===ch)) return notFound();
   if (!drill || drill.ch !== ch || drill.done) drill = { ch, n: pickName(ch), done: false, tries: 0, score: drill?.ch === ch ? drill.score : [0, 0] };
   const n = drill.n;
-  return `<h1>Naming drill</h1>
+  return `<h1>Naming drill</h1><p><a href="#/chains">Which end is carbon 1?</a> Work through six branched alkanes.</p>
     <p class="muted">Name the structure. Any correct name counts: an IUPAC name such as <i>propan-2-ol</i> or an accepted common name such as <i>isopropyl alcohol</i>. Include E/Z, cis/trans or R/S when the structure shows it. ${drill.score[1] ? `Score this session: ${drill.score[0]} / ${drill.score[1]}.` : ''}</p>
     <div class="card"><p class="tag">Skill: ${esc(n.skill)} · <a href="#/ch/${n.ch}">topic ${n.ch}</a>${ch ? '' : ' · <a href="#/name/ch/' + n.ch + '">only this topic</a>'}</p>
     ${molImg(n.smiles, 'the molecule to name', 240)}
-    <form id="nf" class="row" style="margin-top:.6rem"><input type="text" id="nin" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button><button type="button" id="ngive">Show answer</button></form>
+    <form id="nf" class="row" style="margin-top:.6rem"><input type="text" id="nin" aria-label="Your predicted name" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button><button type="button" id="ngive">${icon('answer')} Show answer</button></form>
     <div id="nfb" aria-live="polite" style="margin-top:.6rem"></div></div>
-    <p class="note">Checking sends only the name you type to OPSIN (EMBL-EBI); it needs a connection.</p>`;
+    <p class="note">All 48 target names and common alternatives are checked locally. For other spellings you can choose an online check with OPSIN.</p>`;
 };
 pages.name.after = () => {
   const n = drill.n, inp = $('#nin'), fb = $('#nfb');
   inp.focus();
   const finish = ok => {
-    Log.add({ id: 'name:' + n.name, kind: 'name', score: ok });
+    inp.readOnly=true;
+    $('#nf').querySelectorAll('button').forEach(b=>b.disabled=true);
+    Log.add({ id: 'name:' + n.name, kind: 'name', score: ok, extra:{result:ok?'right':drill.tries?'miss':'revealed'} });
     S.names ||= {}; const r = S.names[n.name] ||= { right: 0, tries: 0 };
     r.tries++; if (ok) r.right++;
     drill.score[1]++; if (ok) drill.score[0]++;
@@ -1056,19 +1100,18 @@ pages.name.after = () => {
     fb.innerHTML += `<p>Target name: <b>${esc(n.name)}</b> · <a href="#/mol/${encodeURIComponent(n.name)}">see it in 3D</a> · <a href="#/draw/name/${encodeURIComponent(n.name)}">Draw this structure</a></p><button class="pri" id="nnext">Next structure</button> ${flagButton('Name ' + n.name)}`;
     $('#nnext').onclick = () => show(); $('#nnext').focus();
   };
-  $('#ngive').onclick = () => { if (!drill.done) { fb.innerHTML = '<p class="no">Shown without a try.</p>'; finish(false); } };
+  $('#ngive').onclick = () => { if (!drill.done) { fb.innerHTML = '<p class="no">Answer shown.</p>'; finish(false); } };
   $('#nf').onsubmit = async e => {
     e.preventDefault(); if (drill.done) return;
     const v = inp.value.trim(); if (!v) return;
-    fb.innerHTML = '<p class="muted">Checking…</p>';
-    const key = await opsinKey(v).catch(() => undefined);
-    if (key === undefined) { fb.innerHTML = '<p class="err">Couldn\'t reach OPSIN to check. Try again when you\'re online.</p>'; return; }
-    drill.tries++;
-    if (key === null) { fb.innerHTML = `<p class="no">OPSIN can't read “${esc(v)}” as a name. Check locants, hyphens and spelling.</p>`; if (drill.tries >= 3) finish(false); return; }
-    if (key === n.key) { fb.innerHTML = `<p class="ok">✓ Correct${drill.tries > 1 ? ` on try ${drill.tries}` : ''}.</p>`; finish(drill.tries === 1); return; }
-    if (key.slice(0, 14) === n.key.slice(0, 14)) { fb.innerHTML = '<p class="no">Right skeleton and groups, but the stereochemistry (E/Z, cis/trans or R/S) is missing or wrong.</p>'; if (drill.tries >= 3) finish(false); return; }
-    fb.innerHTML = `<p class="no">That name describes a different structure. <a href="#/mol/${encodeURIComponent(v)}" target="_blank">See what you named</a></p>`;
-    if (drill.tries >= 3) finish(false);
+    return checkName(v,inp,fb,opsinKey,key=>{
+      drill.tries++;
+      if (key === null) { fb.innerHTML = `<p class="no">OPSIN can't read “${esc(v)}” as a name. Check locants, hyphens and spelling.</p>`; if (drill.tries >= 3) finish(false); return; }
+      if (key === n.key) { fb.innerHTML = `<p class="ok">✓ Correct${drill.tries > 1 ? ` on try ${drill.tries}` : ''}.</p>`; finish(drill.tries === 1); return; }
+      if (key.slice(0, 14) === n.key.slice(0, 14)) { fb.innerHTML = '<p class="no">Right skeleton and groups, but the stereochemistry (E/Z, cis/trans or R/S) is missing or wrong.</p>'; if (drill.tries >= 3) finish(false); return; }
+      fb.innerHTML = `<p class="no">That name describes a different structure. <a href="#/mol/${encodeURIComponent(v)}" target="_blank">See what you named</a></p>`;
+      if (drill.tries >= 3) finish(false);
+    });
   };
 };
 
@@ -1079,11 +1122,10 @@ pages.mol = ([q]) => {
   q = q ? decodeURIComponent(q) : '';
   return `<h1>Molecule lookup</h1>
     <p>Type a name, systematic or common, and turn the structure around in 3D. Or <a href="#/build">build a molecule</a> from a parent chain and groups.</p>
-    <form id="molf" class="row"><input type="text" id="molq" value="${q.startsWith('smiles:') ? '' : esc(q)}" placeholder="e.g. 2-methylbutan-2-ol, ibuprofen, (S)-alanine" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:14rem"><button class="pri">Find</button></form>
+    <form id="molf" class="row"><input type="text" id="molq" aria-label="Molecule name" value="${q.startsWith('smiles:') ? '' : esc(q)}" placeholder="e.g. 2-methylbutan-2-ol, ibuprofen, (S)-alanine" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:14rem"><button class="pri">Find</button></form>
     <details id="drawlk"><summary>Or draw a structure to look it up</summary><div id="sk"></div><button class="pri" id="sklook" style="margin-top:.4rem">Look up this drawing</button></details>
     <div class="chips">${EXAMPLES.map(e => `<a href="#/mol/${encodeURIComponent(e)}">${esc(e)}</a>`).join('')}</div>
-    <div id="molout" aria-live="polite">${q ? '<p class="muted">Looking up…</p>' : ''}</div>
-    <p class="note">Lookups send the name or structure you request to PubChem (U.S. National Library of Medicine) and, if PubChem doesn't recognize it, to OPSIN (EMBL-EBI), which reads IUPAC names; structures new to PubChem get their 3D model from the NCI/CADD resolver. Molecules you've looked up are kept on this device, so they open offline later. 3D models are computed conformers: one reasonable shape, not the only one.</p>`;
+    <div id="molout">${q?'<p role="status">Checking the course collection…</p>':'<p class="note">The download includes 268 models. Other names and drawings require a separate online lookup.</p>'}</div>`;
 };
 // "What can I do with this?": what the structure itself says (formula, groups, stated stereocenters), and where on
 // this site each group is taught and drilled. Worked out from the SMILES in this browser (js/groups.js).
@@ -1115,56 +1157,33 @@ pages.mol.after = async ([q]) => {
   if (!q) { $('#molq').focus(); return; }
   q = decodeURIComponent(q);
   const out = $('#molout');
-  let r;
-  try { r = await lookup(q); }
-  catch { out.innerHTML = `<p class="err">The lookup service didn't answer. Check your connection and try again.</p>`; return; }
-  if (!location.hash.startsWith('#/mol/')) return;
-  if (!r) { out.innerHTML = `<p class="err">No structure found for “${esc(q)}”. Check the spelling, locants and hyphens, or try a common name.</p>`; return; }
-  const props = [['Name', r.title], ['IUPAC', r.iupac], ['Formula', r.formula && formula(r.formula)], ['Molar mass', r.mw && r.mw + ' g/mol'], ['SMILES', r.smiles && esc(r.smiles)]]
-    .filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Formula' || k === 'SMILES' ? v : esc(v)}</dd>`).join('');
-  const what = whatCanIDo(r);
-  if (!r.sdf) { out.innerHTML = `<div class="card"><dl class="props">${props}</dl><p class="note">Found by ${esc(r.how)}. No 3D model could be built.</p></div>${what}`; return; }
-  if (S.display?.no3d) {
-    out.innerHTML = `<div class="card"><img src="${esc(r.img)}" alt="${esc(r.smiles ? structAlt(r.smiles, r.title) : '2D structure of ' + r.title)}" loading="lazy"><dl class="props">${props}</dl>
-      <p class="note">Found by ${esc(r.how)}. The 3D model is hidden (Display settings on the About page). <button class="link" id="show3d">Show it this time</button></p></div>${what}`;
-    $('#show3d').onclick = () => { S.display.once3d = true; show(); };
-    if (!S.display.once3d) return;
-    delete S.display.once3d;
-  }
-  out.innerHTML = `<div class="molbox"><div>
-      <div id="viewer" role="img" aria-label="3D model of ${esc(r.title)}; drag to rotate, scroll or pinch to zoom"></div>
-      <div class="row" style="margin-top:.5rem">
-        <button data-st="stick">Sticks</button><button data-st="ball" class="pri">Ball and stick</button><button data-st="fill">Space-filling</button>
-        <button id="hyd">Hide H</button><button id="lbl">Labels</button><button id="spin">Spin</button><button id="reset">Reset view</button>
-      </div>
-      ${r.dim === '2d' ? '<p class="note">PubChem has no 3D model for this one, so this is the flat 2D layout.</p>' : '<p class="note">Drag to rotate, scroll or pinch to zoom. Colors: carbon gray, oxygen red, nitrogen blue, hydrogen white, halogens green to purple.</p>'}
-    </div><div>
-      <img src="${esc(r.img)}" alt="${esc(r.smiles ? structAlt(r.smiles, r.title) : '2D structure of ' + r.title)}" loading="lazy">
-      <dl class="props">${props}</dl>
-      <p class="note">Found by ${esc(r.how)}.${r.cid ? ` <a href="https://pubchem.ncbi.nlm.nih.gov/compound/${r.cid}" target="_blank" rel="noopener">PubChem record</a>` : ''}</p>
-    </div></div>${what}`;
-  let $3D;
-  try { $3D = await load3D(); } catch { $('#viewer').innerHTML = '<p class="err" style="padding:1rem">The 3D viewer failed to load.</p>'; return; }
-  const dark = document.documentElement.classList.contains('dark');
-  viewer = $3D.createViewer($('#viewer'), { backgroundColor: dark ? '#1c2421' : 'white', antialias: true });
-  viewer.addModel(r.sdf, 'sdf');
-  let style = 'ball', showH = true, spinning = false, labels = false;
-  const apply = () => {
-    viewer.setStyle({}, STYLES[style]);
-    if (!showH) viewer.setStyle({ elem: 'H' }, {});
-    viewer.removeAllLabels();
-    if (labels) viewer.getModel().selectedAtoms({}).filter(a => a.elem !== 'C' && a.elem !== 'H').forEach(a =>
-      viewer.addLabel(a.elem, { position: a, fontSize: 13, fontColor: dark ? 'white' : 'black', backgroundOpacity: 0, inFront: true }));
-    viewer.render();
+  const display=async r=>{
+    if (!out.isConnected) return;
+    const mod=await import('./molecule-view.js');
+    if (!out.isConnected) return;
+    const handle=await mod.mount(out,r,whatCanIDo(r),{no3d:S.display?.no3d});
+    if (out.isConnected) viewer=handle;
+    else handle?.clear();
   };
-  apply(); viewer.zoomTo(); viewer.render();
-  app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
-    style = b.dataset.st; app.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('pri', x === b)); apply();
-  });
-  $('#hyd').onclick = e => { showH = !showH; e.target.textContent = showH ? 'Hide H' : 'Show H'; apply(); };
-  $('#lbl').onclick = e => { labels = !labels; e.target.classList.toggle('pri', labels); apply(); };
-  $('#spin').onclick = e => { spinning = !spinning; viewer.spin(spinning ? 'y' : false); e.target.classList.toggle('pri', spinning); };
-  $('#reset').onclick = () => { viewer.zoomTo(); viewer.render(); };
+  const local=await localModel(q).catch(()=>null) || savedLookup(q);
+  if (local) return display(local);
+  if (q.toLowerCase()==='polystyrene') {
+    out.innerHTML='<p>Polystyrene is a polymer with variable chain length. One structure would not represent every chain. <a href="#/ch/27">Review repeating units in Topic 27</a>.</p>';
+    return;
+  }
+  out.innerHTML=`<div class="card"><h2>Online lookup</h2>
+    <p>This ${q.startsWith('smiles:')?'drawing':'name'} is unavailable locally. If you continue, the name or structure goes to PubChem. OPSIN and the NCI resolver may also be used. A connection is required.</p>
+    <button class="pri" id="lookup-online">Look up online</button><p role="status" id="lookup-state"></p></div>`;
+  const send=out.querySelector('#lookup-online'),state=out.querySelector('#lookup-state');
+  send.onclick=async()=>{
+    send.disabled=true;state.textContent='Searching online…';
+    try {
+      const r=await lookup(q);
+      if (r) await display(r);
+      else state.textContent='No structure found. Check spelling and locants or try a different name.';
+    } catch {state.textContent='The service did not respond. Try again when connected.';}
+    finally {send.disabled=false;}
+  };
 };
 
 // ---- stats ----
@@ -1180,7 +1199,7 @@ pages.stats = () => {
   }).join('');
   const nm = Object.values(S.names || {}), nmRight = nm.reduce((a, r) => a + r.right, 0), nmTries = nm.reduce((a, r) => a + r.tries, 0);
   return `<h1>Progress</h1>
-    <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">Settings and about</a></div>
+    <div class="row"><a class="btn" href="#/insights">Insights</a><a class="btn" href="#/notebook">Synthesis notebook</a><a class="btn" href="#/about">${icon('settings')} Settings and about</a></div>
     ${skillProgress(S.workshop,today())}
     ${Log.practiceSummary(Log.all(),S.practiceHist)}
     ${Mix.progressHTML(mixCtx())}
@@ -1236,7 +1255,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   <div class="themes">${THEMES.map(([k, name, ic, sw]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} ${name}<span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
   <p class="note">The ◐ button at the top switches themes too.</p>
   <h2>Customize</h2>${prefs.panel()}
-  <h2>Chemistry display</h2>
+  <h2>Chemistry display</h2>${notationSample}
   <div class="card settings">${DISPLAY.map(([k, label, opts]) => `<label>${label} <select data-disp="${k}">${opts.map(([v, l]) => `<option value="${v}"${String((S.display || {})[k] ?? (k === 'no3d' ? '' : opts[0][0])) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}
     <p class="note">These apply to arrow-pushing pictures and the Molecules page, everywhere on this device. Hydrogens on carbon follow the usual skeletal style and can't be switched on yet.</p></div>
   <h2>Settings</h2>
@@ -1266,11 +1285,15 @@ pages.about = () => `<h1>About Isomentor</h1>
     <li><b>Contrast.</b> Text, links, buttons and focus outlines are tested against WCAG AA contrast in all seven themes. High contrast is one of the themes.</li>
     <li><b>Motion and color.</b> Animations follow your device’s reduced-motion setting (or the choice under Customize). A color-blind-safe palette for arrows and answers, with dashed wrong arrows, is under Chemistry display.</li>
     <li><b>Feedback.</b> Right-or-wrong messages are announced to screen readers.</li></ul>
-  <p>Known gaps: turning the 3D model and repositioning a drawn atom use a pointer. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
+  <p>Known gaps: free rotation and repositioning a drawn atom use a pointer. The model also has keyboard controls for turning, axis views and zoom. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
   ${reportPanel(S.flags)}
   ${offlineControls}
-  <ul><li><b>Works with the download</b> · lessons, mock exams, spectrum puzzles and the local structure toolkit, including drawing checks and diagrams for products, isomers and synthesis routes.</li>
-  <li><b>Needs a connection</b> · parsing a typed name in the naming drill, new molecule searches and new 3D models. Opening a molecule lookup sends its name or structure to the lookup services. Grading a drawing stays on this device.</li></ul>
+  <details id="offline-tools"><summary>Which tools work offline?</summary>
+    <ul><li><b>Lessons and exams</b> · the saved site includes the guide, mock exams, answer keys and spectra.</li>
+    <li><b>Drawing and synthesis</b> · 550 diagrams are prepared in advance. RDKit draws other structures and checks products locally.</li>
+    <li><b>Naming</b> · all 48 drill targets and selected common names work offline. An unlisted name needs your approval for an online OPSIN check. A service failure costs no attempt.</li>
+    <li><b>3D models</b> · the collection contains 268 model records. WebGL is needed to rotate them. A 2D drawing remains available without it.</li>
+    <li><b>Online only</b> · additional molecule searches use PubChem, OPSIN or the NCI resolver after you choose an online lookup. External references and sending reports also need a connection.</li></ul></details>
   <h2>Your data</h2>
   <p>Progress is stored in this browser. To switch devices, export your progress here and import it on the other device.</p>
   ${consentPanel()}
@@ -1284,7 +1307,7 @@ pages.about = () => `<h1>About Isomentor</h1>
   <h2>Credits</h2>
   <ul><li>3D viewer: <a href="https://3dmol.csb.pitt.edu/" target="_blank" rel="noopener">3Dmol.js</a> (BSD-3-Clause). Rego and Koes, <i>Bioinformatics</i> 2015.</li>
   <li>Structures, pictures and properties: <a href="https://pubchem.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubChem</a>, U.S. National Library of Medicine.</li>
-  <li>Name parsing and the naming drill's checks: <a href="https://www.ebi.ac.uk/opsin/" target="_blank" rel="noopener">OPSIN</a> (MIT), Lowe et al., <i>J. Chem. Inf. Model.</i> 2011.</li>
+  <li>Optional online name parsing and source checks for the naming drill · <a href="https://www.ebi.ac.uk/opsin/" target="_blank" rel="noopener">OPSIN</a> (MIT), Lowe et al., <i>J. Chem. Inf. Model.</i> 2011.</li>
   <li>3D models for structures PubChem doesn't have: <a href="https://cactus.nci.nih.gov/chemical/structure" target="_blank" rel="noopener">NCI/CADD Chemical Identifier Resolver</a>.</li>
   <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li></ul>`;
 pages.about.after = ([part]) => {
@@ -1374,7 +1397,7 @@ pages.draw = ([kind, ch]) => {
     <div class="card"><p class="tag">Skill: ${esc(n.skill)} · <a href="#/ch/${n.ch}">topic ${n.ch}</a></p>
     <p class="q" style="font-size:1.4rem"><b>${esc(n.name)}</b></p>
     <div id="sk"></div>
-    <div class="row" style="margin-top:.5rem"><button class="pri" id="dcheck">Check drawing</button><button id="dgive">Show answer</button></div>
+    <div class="row" style="margin-top:.5rem"><button class="pri" id="dcheck">Check drawing</button><button id="dgive">${icon('answer')} Show answer</button></div>
     <div id="dfb" aria-live="polite" style="margin-top:.5rem"></div></div>
     <p class="note">Drawing checks run on this device with RDKit.</p>`;
 };
@@ -1410,9 +1433,13 @@ pages.draw.after = () => {
 // Seeded random numbers, so everyone gets the same daily challenge on the same date.
 const seeded = seed => { let a = parseInt(cardId(seed), 36) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const shuffle = (arr, rnd = Math.random) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-const shortDoes = r => { const s = r.does.split(/(?<=[a-z0-9)])[.:;] /i)[0].replace(/\.$/, ''); return s.length > 90 ? s.slice(0, 88) + '…' : s; };
+// Keep the distinguishing condition if the first clause is just a label.
+const shortDoes = r => {
+  const first = r.does.split(/(?<=[a-z0-9)])[.:;] /i)[0].replace(/\.$/, '');
+  return first.length < 32 ? r.does : first;
+};
 function reagentQ(rnd = Math.random) {
-  const pick = shuffle(reagents, rnd).slice(0, 4), right = pick[0];
+  const pick = distinctChanges(shuffle(reagents, rnd), shortDoes).slice(0, 4), right = pick[0];
   return { prompt: `Which reagent does this? <b>${linkMols(esc(shortDoes(right)))}</b>`, opts: shuffle(pick.map(r => r.r), rnd), right: right.r, ch: right.ch };
 }
 const mcq = q => `<p>${q.prompt}</p><div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
@@ -1453,7 +1480,12 @@ const BADGES = [
   ['Pk', 'pKa duelist', 'Win 12 pKa duels in a row', () => (S.best?.pka || 0) >= 12],
   ['Me', 'Memory lane', 'Clear Molecule Memory in under 25 flips', () => S.best?.memory && S.best.memory <= 25],
 ];
-pages.play = ([game]) => {
+const studyGroups = () => filters(reagents, [...(COURSE?.maps || []), ...Object.values(S.course?.maps || {})], guide.chapters);
+pages.play = async ([game]) => {
+  if (game === 'study') {
+    try { COURSE ||= await requestFile('data/course-maps.json'); } catch { /* Topic filters also work without sample maps. */ }
+    return studyPage(esc, studyGroups());
+  }
   if (game === 'daily') return dailyPage();
   if (game === 'rush') return rushPage();
   if (game === 'match') return matchPage();
@@ -1465,6 +1497,7 @@ pages.play = ([game]) => {
   return `<h1>Play</h1>
     <div class="grid">
       <a class="tile" href="#/play/daily"><b>📅 Daily challenge</b><small>Five questions, the same for everyone today: reagents, a name and a drawing.${d ? ` Done today: ${d.score} / 5.` : ''} Streak: ${dailyStreak()} day${dailyStreak() === 1 ? '' : 's'}.</small></a>
+      <a class="tile" href="#/play/study"><b>Untimed reagent practice</b><small>Choose a course or topic, explain the change and revisit mistakes in reverse.</small></a>
       <a class="tile" href="#/play/rush"><b>⚡ Reagent Rush</b><small>60 seconds: match reagents to what they do. Best: ${S.best?.rush || 0}.</small></a>
       <a class="tile" href="#/play/match"><b>🧩 Reagent Match</b><small>Pair six reagents with their reactions against the clock. Best: ${S.best?.match ? S.best.match + ' s' : '–'}.</small></a>
       <a class="tile" href="#/play/isomers"><b>🔍 Isomer Hunt</b><small>Draw every isomer of a formula: C₄H₁₀O has seven.</small></a>
@@ -1479,7 +1512,7 @@ pages.play = ([game]) => {
     <h2>Badges: your periodic table</h2><p class="muted">Each badge is an element you discover. ${BADGES.filter(b => { try { return b[3](); } catch { return false; } }).length} of ${BADGES.length} found.</p>
   <div class="ptable">${BADGES.map(([sym, t, how, test], i) => { let on = false; try { on = !!test(); } catch {} return `<div class="el${on ? ' on' : ''}" title="${esc(how)}"><span class="z">${i + 1}</span><b>${sym}</b><span class="nm">${esc(t)}</span><small>${esc(how)}</small></div>`; }).join('')}</div>`;
 };
-pages.play.after = ([game]) => ({ daily: dailyAfter, rush: rushAfter, match: matchAfter, isomers: isoAfter, seek: seekAfter, pka: pkaAfter, memory: memAfter }[game] || (() => {}))();
+pages.play.after = ([game]) => ({ study: () => bindStudy(esc, studyGroups(), shuffle, show), daily: dailyAfter, rush: rushAfter, match: matchAfter, isomers: isoAfter, seek: seekAfter, pka: pkaAfter, memory: memAfter }[game] || (() => {}))();
 
 // Daily: 3 reagent questions, 1 naming, 1 drawing, chosen by the date.
 let daily = null;
@@ -1499,7 +1532,7 @@ function dailyPage() {
   let body;
   if (i < 3) body = mcq(daily.qs[i]);
   else if (i === 3) body = `<p>Name this structure:</p>${molImg(daily.name.smiles, 'the molecule to name', 220)}
-    <form id="dnf" class="row" style="margin-top:.5rem"><input type="text" id="dnin" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button></form>`;
+    <form id="dnf" class="row" style="margin-top:.5rem"><input type="text" id="dnin" aria-label="Your predicted name" placeholder="Type the name" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri">Check</button></form>`;
   else body = `<p>Draw <b>${esc(daily.draw.name)}</b>:</p><div id="sk"></div><button class="pri" id="dcheck" style="margin-top:.5rem">Check drawing</button>`;
   return `<h1>Daily challenge</h1><p class="muted">Question ${i + 1} of 5 · ${date}</p>${dots}<div class="card">${body}<div id="dfb" aria-live="polite" style="margin-top:.5rem"></div></div>`;
 }
@@ -1518,13 +1551,12 @@ function dailyAfter() {
     let tries = 0;
     $('#dnf').onsubmit = async e => {
       e.preventDefault(); const v = $('#dnin').value.trim(); if (!v || fb.querySelector('#dnext')) return;
-      fb.innerHTML = '<p class="muted">Checking…</p>';
-      const key = await opsinKey(v).catch(() => undefined);
-      if (key === undefined) { fb.innerHTML = '<p class="err">Couldn\'t reach OPSIN. Try again online.</p>'; return; }
-      tries++;
-      const ok = key === daily.name.key;
-      if (ok || tries >= 2) { Log.add({ id: 'name:' + daily.name.name, kind: 'name', score: ok }); fb.innerHTML = ok ? '<p class="ok">✓ Correct</p>' : `<p class="no">Not quite. One answer: <b>${esc(daily.name.name)}</b></p>`; step(ok); }
-      else fb.innerHTML = `<p class="no">${key === null ? "OPSIN can't read that name." : key.slice(0, 14) === daily.name.key.slice(0, 14) ? 'Right skeleton; check the stereochemistry.' : 'That names a different structure.'} One more try.</p>`;
+      return checkName(v,$('#dnin'),fb,opsinKey,key=>{
+        tries++;
+        const ok = key === daily.name.key;
+        if (ok || tries >= 2) { Log.add({ id: 'name:' + daily.name.name, kind: 'name', score: ok }); fb.innerHTML = ok ? '<p class="ok">✓ Correct</p>' : `<p class="no">Not quite. One answer: <b>${esc(daily.name.name)}</b></p>`; step(ok); }
+        else fb.innerHTML = `<p class="no">${key === null ? "OPSIN can't read that name." : key.slice(0, 14) === daily.name.key.slice(0, 14) ? 'Right skeleton; check the stereochemistry.' : 'That names a different structure.'} One more try.</p>`;
+      });
     };
     $('#dnin').focus(); return;
   }
@@ -1551,7 +1583,7 @@ function rushPage() {
   if (!rush || rush.over) {
     return `<h1>⚡ Reagent Rush</h1><div class="card"><p>60 seconds. Each question shows what a reaction does; pick the reagent. A wrong answer costs 3 seconds.</p>
       ${rush?.over ? `<p>Score: <b>${rush.score}</b>${rush.score >= (S.best?.rush || 0) && rush.score ? ' · new best!' : ` · best ${S.best?.rush || 0}`}</p>${rush.missed.length ? `<details><summary>Review your misses</summary>${reagentTable(rush.missed)}</details>` : ''}` : ''}
-      <button class="pri" id="rgo">${rush?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+      <button class="pri" id="rgo">${rush?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play/study">Untimed practice</a> <a class="btn" href="#/play">All games</a></div>`;
   }
   rush.q = reagentQ();
   return `<h1>⚡ Reagent Rush</h1><p class="row" style="justify-content:space-between"><span class="timer" id="rt">${Math.ceil(rush.left())}s</span><span>Score: <b>${rush.score}</b></span></p><div class="card">${mcq(rush.q)}</div>`;
@@ -1559,14 +1591,16 @@ function rushPage() {
 function rushAfter() {
   const go = $('#rgo');
   if (go) { go.onclick = () => { const end = Date.now() + 60000; rush = { score: 0, missed: [], end, left: () => Math.max(0, (rush.end - Date.now()) / 1000) }; show(); }; return; }
+  const owner = rush;
+  const active = () => rush === owner && !owner.over && location.hash.startsWith('#/play/rush');
   const tick = setInterval(() => {
-    if (!location.hash.startsWith('#/play/rush')) return clearInterval(tick);
+    if (!active()) return clearInterval(tick);
     const el = $('#rt'); if (el) el.textContent = Math.ceil(rush.left()) + 's';
     if (rush.left() <= 0) { clearInterval(tick); rush.over = true; S.best ||= {}; if (rush.score > (S.best.rush || 0)) S.best.rush = rush.score; save(); show(); }
   }, 250);
   bindMcq(rush.q, ok => {
     if (ok) rush.score++; else { rush.end -= 3000; rush.missed.push(reagents.find(r => r.r === rush.q.right)); }
-    setTimeout(() => { clearInterval(tick); if (rush.left() <= 0) { rush.over = true; S.best ||= {}; if (rush.score > (S.best.rush || 0)) S.best.rush = rush.score; save(); } show(); }, ok ? 250 : 900);
+    setTimeout(() => { clearInterval(tick); if (!active()) return; if (rush.left() <= 0) { rush.over = true; S.best ||= {}; if (rush.score > (S.best.rush || 0)) S.best.rush = rush.score; save(); } show(); }, ok ? 250 : 900);
   });
 }
 
@@ -1576,14 +1610,14 @@ function matchPage() {
   if (!match || match.over) {
     return `<h1>🧩 Reagent Match</h1><div class="card"><p>Pair six reagents with what they do, as fast as you can. Tap one on the left, then its partner on the right.</p>
       ${match?.over ? `<p>Time: <b>${match.time} s</b> with ${match.miss} miss${match.miss === 1 ? '' : 'es'}${match.time <= (S.best?.match || Infinity) ? ' · new best!' : ` · best ${S.best.match} s`}</p>` : ''}
-      <button class="pri" id="mgo">${match?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+      <button class="pri" id="mgo">${match?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play/study">Untimed practice</a> <a class="btn" href="#/play">All games</a></div>`;
   }
   return `<h1>🧩 Reagent Match</h1><p class="row" style="justify-content:space-between"><span class="timer" id="mt">0s</span><span>Misses: ${match.miss}</span></p>
     <div class="matchgrid">${match.left.map((r, i) => `<button data-l="${i}" class="${match.gone.has(r.r) ? 'gone' : ''}">${esc(r.r)}</button><button data-r="${i}" class="${match.gone.has(match.right[i].r) ? 'gone' : ''}">${esc(shortDoes(match.right[i]))}</button>`).join('')}</div>`;
 }
 function matchAfter() {
   const go = $('#mgo');
-  if (go) { go.onclick = () => { const pick = shuffle(reagents).slice(0, 6); match = { left: pick, right: shuffle(pick), gone: new Set(), miss: 0, start: Date.now() }; show(); }; return; }
+  if (go) { go.onclick = () => { const pick = distinctChanges(shuffle(reagents), shortDoes).slice(0, 6); match = { left: pick, right: shuffle(pick), gone: new Set(), miss: 0, start: Date.now() }; show(); }; return; }
   const tick = setInterval(() => { if (!location.hash.startsWith('#/play/match') || match.over) return clearInterval(tick); const el = $('#mt'); if (el) el.textContent = Math.floor((Date.now() - match.start) / 1000) + 's'; }, 250);
   let sel = null;
   app.querySelectorAll('[data-l],[data-r]').forEach(b => b.onclick = () => {
@@ -1599,7 +1633,6 @@ function matchAfter() {
 }
 
 // ---- molecule games ----
-const PCPNG = n => `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(n)}/PNG?image_size=220x220`;
 const sub = f => f.replace(/\d+/g, d => [...d].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join(''));
 
 // Isomer Hunt: draw every constitutional isomer of a formula.
@@ -1650,7 +1683,7 @@ function seekPage() {
       <button class="pri" id="sgo">${seek?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
   }
   const [name] = seek.q;
-  return `<h1>🕵️ Group Seek</h1><p>Streak: <b>${seek.score}</b></p><div class="card"><div class="seekrow"><img src="${PCPNG(name)}" alt="Structure of ${esc(name)}" width="220" height="220"><div>
+  return `<h1>🕵️ Group Seek</h1><p>Streak: <b>${seek.score}</b></p><div class="card"><div class="seekrow">${namedFigure(name,220)}<div>
     <p><b style="text-transform:capitalize">${esc(name)}</b>: which groups are here?</p>
     <div class="checks">${fun.groups.map(g => `<label><input type="checkbox" value="${esc(g)}"> ${esc(g)}</label>`).join('')}</div>
     <button class="pri" id="scheck">Check</button><div id="sfb" aria-live="polite"></div></div></div></div>`;
@@ -1706,7 +1739,7 @@ function memPage() {
       ${mem?.over ? `<p>Cleared in <b>${mem.flips}</b> flips${mem.best ? ' · new best!' : ` · best ${S.best?.memory}`}</p>` : ''}
       <button class="pri" id="mgo2">${mem?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
   }
-  return `<h1>🧠 Molecule Memory</h1><p>Flips: <b>${mem.flips}</b> · pairs ${mem.got.size} / 6</p><div class="memgrid">${mem.cards.map((c, i) => `<button data-m="${i}" class="mem${mem.got.has(c.n) ? ' got' : ''}${mem.open.includes(i) ? ' open' : ''}"><span class="back">⌬</span><span class="face">${c.img ? `<img src="${PCPNG(c.n)}" alt="Structure card" width="110" height="110">` : esc(c.n)}</span></button>`).join('')}</div>`;
+  return `<h1>🧠 Molecule Memory</h1><p>Flips: <b>${mem.flips}</b> · pairs ${mem.got.size} / 6</p><div class="memgrid">${mem.cards.map((c, i) => `<button data-m="${i}" class="mem${mem.got.has(c.n) ? ' got' : ''}${mem.open.includes(i) ? ' open' : ''}"><span class="back">⌬</span><span class="face">${c.img ? namedFigure(c.n,110,'Structure card') : esc(c.n)}</span></button>`).join('')}</div>`;
 }
 function memAfter() {
   const go = $('#mgo2');
@@ -1748,7 +1781,7 @@ function arrowFeedback(r, m, i) {
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
 const mechTried = m => !!S.mech?.[m.id] || m.steps.some((_, i) => S.cards[mechCardId(m.id, i)]);
-const mechTabs = (m, mode) => `<nav class="mtabs" aria-label="Mode"><a class="btn" href="#/mech/${m.id}"${mode === 'try' ? ' aria-current="page"' : ''}>✍ Try it</a><a class="btn" href="#/mech/${m.id}/watch"${mode === 'watch' ? ' aria-current="page"' : ''}>▶ Watch it</a></nav>`;
+const mechTabs = (m, mode) => `<nav class="mtabs" aria-label="Mode"><a class="btn" href="#/mech/${m.id}"${mode === 'try' ? ' aria-current="page"' : ''}>${icon('edit')} Try it</a><a class="btn" href="#/mech/${m.id}/watch"${mode === 'watch' ? ' aria-current="page"' : ''}>${icon('play')} Watch it</a></nav>`;
 
 // ---- Watch mode: the answer's arrows drawn one at a time, each with a caption ----
 // A step plays as: the starting picture, then each arrow in turn, then what the step made (its explanation).
@@ -1959,10 +1992,10 @@ pages.mech = ([id, mode]) => {
     <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${arrowCount(st)}</span>` : ''}</p>
       <div class="term-list" data-term-list="lone pair,nucleophile,electrophile,leaving group"><small>Look up</small></div>
       <div id="mech"></div>
-      ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">Show answer</button></div>
+      ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">${icon('hint')} Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">${icon('answer')} Show answer</button></div>
       <div id="mfb" aria-live="polite"></div>`
       : `<p class="ok">🎉 ${esc(m.summary)}</p>${NOTES.mech[m.id] ? `<p><b>Why this pathway?</b> ${esc(NOTES.mech[m.id].whynot)}</p>` : ''}${hySays(mcur.revealed ? 'Try it again without peeking. Arrows stick better the second time.' : 'Nice pushing. Every mechanism is just these same few moves in a new order.', mcur.revealed ? 'happy' : 'wow', 56)}
-         <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech/${m.id}/watch">▶ Watch it</a><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
+         <div class="row">${next ? `<a class="btn pri" href="#/mech/${next.id}">Next: ${esc(next.title)}</a>` : ''}<button id="magain">Do it again</button><a class="btn" href="#/mech/${m.id}/watch">${icon('play')} Watch it</a><a class="btn" href="#/mech">All mechanisms</a>${m.ch ? `<a class="btn" href="#/ch/${m.ch}">Read the topic</a>` : ''}</div>`}
     </div>`;
 };
 pages.mech.after = async ([id, mode]) => {
@@ -1991,7 +2024,7 @@ pages.mech.after = async ([id, mode]) => {
     const r = sim.check();
     if (!r.wrong && !r.missing) return;
     if (r.items.length) tally.first ||= 'miss'; // Check with nothing drawn isn't a mistake
-    fb.innerHTML = arrowFeedback(r, m, mcur.i);
+    fb.innerHTML = arrowFeedback(r, m, mcur.i)+coachCue(arrowCue(r,st));
   };
   $('#mhint').onclick = () => {
     const h = sim.hint(); tally.first ||= 'assisted';
@@ -2088,6 +2121,11 @@ function repairHTML(set,pair) {
   const a=set.items[pair.before][0],b=set.items[pair.after][0];
   return `<section class="card pair-repair"><h2 tabindex="-1">Compare positions ${pair.start+1} and ${pair.start+2}</h2>
     <p>You placed <b>${esc(a)}</b> before <b>${esc(b)}</b>. The key reverses this pair. Leave the other positions aside for now.</p>
+    ${coachCue(({Acidity:'Draw both conjugate bases. Which one stabilizes the negative charge more effectively?',
+      Carbocations:'Draw the empty p orbital on each carbocation. Look for adjacent bonds or lone pairs that can donate into it.',
+      Basicity:'Locate the lone pair on each base. Is one already delocalized?',
+      Nucleophiles:'Check the solvent and the size of the attacking group before comparing charge.',
+      'Physical properties':'Compare the intermolecular attractions before looking at molecular size.'})[set.cat])}
     <form id="rank-repair">
       <label for="rank-thought">Which structural difference could put ${esc(b)} first? Explain how it affects the property in the question.</label>
       <textarea id="rank-thought" rows="3" required maxlength="360" aria-describedby="rank-private"></textarea>
@@ -2418,32 +2456,40 @@ pages.energy.after = ([id]) => {
 customElements.define('mol-figure', class extends HTMLElement {
   async connectedCallback() {
     if (this.querySelector('img')) return;
-    const { smiles, size } = this.dataset;
+    const { size,lookup } = this.dataset;
+    let {smiles}=this.dataset;
     let mol;
     try {
-      const sp = await import('./spec.js'), rd = await sp.loadRDKit();
+      if (lookup) smiles=(await localName(lookup))?.smiles;
+      if (!smiles) return;
+      let svg=(await drawing(smiles).catch(()=>null))?.svg;
       if (!this.isConnected) return;
-      mol = rd.get_mol(smiles);
-      if (!mol?.is_valid()) return;
+      if (!svg) {
+        const sp=await import('./spec.js'),rd=await sp.loadRDKit();
+        if (!this.isConnected) return;
+        mol=rd.get_mol(smiles);
+        if (!mol?.is_valid()) return;
+        svg=mol.get_svg(Number(size),Number(size));
+      }
       const img = new Image(Number(size), Number(size));
       img.alt = this.textContent; img.className = 'molimg';
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mol.get_svg(Number(size), Number(size)));
+      img.src = svgURL(svg);
       this.replaceChildren(img);
     } catch { /* Keep the structure in words when the toolkit is unavailable. */ }
     finally { mol?.delete(); }
   }
 });
 const molImg = (smi, alt, size = 180) => `<mol-figure data-smiles="${esc(smi)}" data-size="${size}" style="width:${size}px">${esc(structAlt(smi, alt))}</mol-figure>`;
-function predictHTML(x) {
+function predictHTML(x,reference=false) {
   return `<dialog class="pk-dialog" aria-label="Expanded drawing area"></dialog>
     <div class="pk-task"><div class="pk-heading"><p class="crumbs">${esc(x.type)}${x.ch ? ` · <a href="#/ch/${x.ch}">topic ${x.ch}</a>` : ''}</p><button type="button" id="pkexpand" aria-haspopup="dialog">Expand editor</button></div>
     <div class="rxnrow"><figure>${molImg(x.start, x.sname)}<figcaption>${esc(x.sname)}</figcaption></figure>
-      <div class="rxnarrow"><span>${esc(x.reagents)}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
+      <div class="rxnarrow"><span>${reference?`<a id="pk-reference" href="#/reagents/for/${esc(x.id)}" aria-label="Look up reagents for ${esc(x.reagents)}" title="Open reagent reference">${esc(x.reagents)}</a>`:esc(x.reagents)}</span><svg viewBox="0 0 120 16" aria-hidden="true"><path d="M2 8h112M106 2l10 6-10 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
       <figure class="qmark" id="pkprod"><span>?</span><figcaption>major product</figcaption></figure></div>
     <p class="q">${esc(x.prompt || 'Draw the major organic product.')}</p>
     <p class="note">${x.geometry ? 'Two checks · draw the connectivity, then select the geometry.' : 'Connectivity only · no stereochemistry score.'}</p>
     <div id="pksk"></div>${x.geometry ? geometryChoices() : ''}
-    <div class="row" id="pkctl"><button class="pri" id="pkcheck">Check drawing</button><button id="pkhint">Hint</button><button id="pkshow" class="ghost">Show answer</button></div><div id="pkhints"></div>
+    <div class="row" id="pkctl"><button class="pri" id="pkcheck">Check drawing</button><button id="pkhint">${icon('hint')} Hint</button><button id="pkshow" class="ghost">${icon('answer')} Show answer</button></div><div id="pkhints"></div>
     <div id="pkfb" aria-live="polite" tabindex="-1"></div></div>`;
 }
 // done(suggestedGrade, why): first try right → Good, right after a miss → Hard, shown or three misses → Again.
@@ -2594,19 +2640,28 @@ pages.rxn = ([mode, id]) => {
   if (rxq.i >= rxq.list.length) return `<h1>⚗ ${label}</h1>${hySays(`${rxq.score} of ${rxq.list.length} right on the first try.`, 'wow', 64)}<div class="row"><button class="pri" id="rxagain">Go again</button><a class="btn" href="#/rxn">All reactions</a></div>`;
   const x = rxq.list[rxq.i];
   return `<p class="crumbs"><a href="#/rxn">Reactions</a> · ${rxq.i + 1}/${rxq.list.length}</p>
-    <div class="card">${(mode === 'synth' ? synthHTML : predictHTML)(x)}<div id="rxnext" hidden class="row"><button class="pri" id="rxn">Next →</button>${flagButton((mode === 'synth' ? 'Synthesis ' : 'Predict ') + x.id)}</div></div>`;
+    <div class="card">${mode === 'synth' ? synthHTML(x) : predictHTML(x,true)}<div id="rxnext" hidden class="row"><button class="pri" id="rxn">Next →</button>${flagButton((mode === 'synth' ? 'Synthesis ' : 'Predict ') + x.id)}</div></div>`;
 };
 pages.rxn.after = async ([mode]) => {
   if (!RXN) { RXN = await getJSON('data/reactions.json'); buildCards(); show(); return; }
   if (!mode) return;
   const a = $('#rxagain'); if (a) { a.onclick = () => { rxq = null; show(); }; return; }
   const x = rxq.list[rxq.i];
+  let first;
+  const work={draft:{},record(result){first ||= result;},save(){}};
+  if ($('#pk-reference')) $('#pk-reference').addEventListener('click',e=>{
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    work.draft.hints=Math.max(1,work.draft.hints || 0);
+    work.record('assisted');
+  });
   (mode === 'synth' ? mountSynth : mountPredict)(x, g => {
-    Log.add({ id: rxnCardId(x.id), kind: mode === 'synth' ? 'synth' : 'predict', score: g === 3 });
+    first ||= g===3?'right':'miss';
+    if (first!=='right' && g===3) g=2;
+    Log.add({ id: rxnCardId(x.id), kind: mode === 'synth' ? 'synth' : 'predict', score: first==='right', extra:{result:first} });
     S.rxn ||= {}; if (!(x.id in S.rxn) || g === 3) S.rxn[x.id] = g === 3; if (g === 3) rxq.score++; save();
     scheduleFirst(rxnCardId(x.id), g);
     $('#rxnext').hidden = false; $('#rxn').onclick = () => { rxq.i++; show(); }; $('#rxn').focus({ preventScroll: true });
-  });
+  },work);
 };
 
 // ---- insights ----
@@ -2751,7 +2806,7 @@ pages.spec.after = args => args[0]==='evidence'?undefined: specMod?.after(specSi
 // Build a molecule (js/build.js, data/build.json).
 let buildMod = null, BUILD = null;
 pages.build = async () => { [buildMod, BUILD] = await Promise.all([buildMod || import('./build.js'), BUILD || requestFile('data/build.json')]); return buildMod.render(BUILD, { esc, app }); };
-pages.build.after = () => buildMod?.after(BUILD, { esc, app });
+pages.build.after = () => buildMod?.after(BUILD, { esc, app, molImg });
 // Course map, study plan and mock exams (js/course.js, loaded on these pages only).
 let courseMod = null, COURSE = null;
 const courseCtx = () => ({ app, esc, rich, hySays, S, save, show, guide, cards, MECHS, RXN, RANKS, DATA: COURSE, runSet, mechTried, today,
@@ -2809,8 +2864,8 @@ document.addEventListener('click', e => {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
-  ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
+const PAGES = [['#/', 'Today'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+  ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/play/study', 'Untimed reagent practice by course or topic'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;
 async function getIndex() {
@@ -2893,8 +2948,38 @@ async function renderPage(name, args, turn) {
     S.lastVisit = { h: active.href, t: active.title, at: Date.now() }; save();
   }
   if (page.after) await page.after(args);
+  if (turn!==showTurn) return;
   if (name==='ch' || name==='mech') for (const section of app.querySelectorAll('.lesson-sheet,.electron-lesson,.mechcard:has([data-term-list])')) defineTerms(section);
+  for (const block of app.querySelectorAll('.lesson-sheet,.notation-sample,.rxnarrow,.pk-heading,.mechcard .crumbs,.whatcan,.skill-reasons,.chem-prose,#rt')) markChemistry(block);
+  if (['glossary','ref','ch'].includes(name)) markChemistry(app);
+
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/play/rush')) rush = rush?.over ? rush : null; if (!location.hash.startsWith('#/play/match')) match = match?.over ? match : null; if (!location.hash.startsWith('#/play/isomers')) iso = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+const trail=createTrail(app,{
+  take(){
+    const state={rxq,drawQ,keyHandler};
+    if (location.hash.startsWith('#/reagents') || app.querySelector('#pk-reference')) rxq=null;
+    if (app.querySelector('#dcheck')) drawQ=null;
+    return state;
+  },
+  restore(state) {
+    ++showTurn;clearInterval(pTimer);
+    if (viewer) {try {viewer.clear();} catch {} viewer=null;}
+    ({rxq,drawQ,keyHandler}=state);
+    prefs.markNav(a=>a.getAttribute('href')==='#/practice');
+  }
+});
+addEventListener('hashchange', event=>{
+  if (!location.hash.startsWith('#/review')) session=null;
+  if (!location.hash.startsWith('#/play/rush')) rush=rush?.over?rush:null;
+  if (!location.hash.startsWith('#/play/match')) match=match?.over?match:null;
+  if (!location.hash.startsWith('#/play/isomers')) iso=null;
+  if (trail.change(event)) return;
+  const target=location.hash;
+  show().then(()=>{
+    if (target!==location.hash) return;
+    trail.banner();app.focus({preventScroll:true});
+  });
+  scrollTo(0,0);
+});
 loadData().then(() => { starting = false; return show(); }).catch(() => { starting = false; pageFailure(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

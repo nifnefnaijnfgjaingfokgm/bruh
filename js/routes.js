@@ -1,6 +1,6 @@
 // Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
 const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
-  '#/practice': 'practice workshop mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy changes butane chairs roles sugars drawsugar amino',
+  '#/practice': 'practice workshop mix mech rxn studio retro notebook rank spec name draw play aromatic mo energy changes chains butane chairs roles sugars drawsugar amino',
   '#/exams': 'exams mock plan course results', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 
 export function sectionFor(name,args=[],mock=false) {
@@ -40,6 +40,7 @@ export function titleFor(name,args,{skills,PATHS,chapter,MECHS}) {
     mo: 'π MO builder',
     energy: 'Energy diagrams',
     changes: 'What changed?',
+    chains: 'Number the parent chain',
     butane: 'Rotate butane',
     chairs: 'Flip a chair',
     roles: 'Reagent roles',

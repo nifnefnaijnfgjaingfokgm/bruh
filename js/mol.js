@@ -1,4 +1,4 @@
-// Name → structure → 3D.
+// Online fallback, only after a separate request from the learner.
 // 1. PubChem name lookup (common, trade and many systematic names).
 // 2. If PubChem doesn't know the name, OPSIN parses it as an IUPAC name into SMILES,
 //    and PubChem is asked for that exact structure.
@@ -57,10 +57,20 @@ async function sdf(cid) {
   throw new Error('no structure file');
 }
 
+function cacheKey(name) {
+  return name.startsWith('smiles:') ? 'structure:'+name.slice(7) : 'name:'+name.toLowerCase();
+}
+export function savedLookup(name) {
+  const k=cacheKey(name);
+  if (Object.hasOwn(cache,k)) return cache[k];
+  // Retain old entries only when the molecule identifier matches exactly.
+  const old=cache[name.toLowerCase()];
+  return old?.name===name ? old : null;
+}
 export async function lookup(name) {
   name = name.trim();
-  const key = name.toLowerCase();
-  if (cache[key]) return cache[key];
+  const key = cacheKey(name);
+  if (savedLookup(name)) return savedLookup(name);
   let how = 'PubChem name match', smiles = null, cid = null;
   // "smiles:..." comes from the structure sketcher.
   const drawn = name.startsWith('smiles:');

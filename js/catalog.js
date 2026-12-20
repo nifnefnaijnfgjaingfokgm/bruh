@@ -67,6 +67,7 @@ const dependencies = {
 function missingSources(kinds) { return [...new Set(kinds.flatMap(k => sources[k] || []))]; }
 export function requiredMissing(name, args) {
   if (missing.has('guide')) return ['guide'];
+  if (name === 'play' && ['study','rush','match'].includes(args[0])) return dependencies.reagents.filter(key => missing.has(key));
   if (name === 'review') return missingDecks(args[0] === 'deck' ? [args[1]] : review);
   return (dependencies[name] || []).filter(key => missing.has(key));
 }

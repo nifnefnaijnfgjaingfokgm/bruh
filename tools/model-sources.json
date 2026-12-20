@@ -1,0 +1,422 @@
+[
+ {
+  "name": "1-butyne",
+  "smiles": "CCC#C",
+  "key": "KDKYADYSIPSCCQ-UHFFFAOYSA-N",
+  "cid": 7846
+ },
+ {
+  "name": "1-propanol",
+  "smiles": "CCCO",
+  "key": "BDERNNFJNOPAEC-UHFFFAOYSA-N",
+  "cid": 1031
+ },
+ {
+  "name": "2-butanol",
+  "smiles": "CCC(C)O",
+  "key": "BTANRVKWQNVYAZ-UHFFFAOYSA-N",
+  "cid": 6568
+ },
+ {
+  "name": "2-butanone",
+  "smiles": "CCC(=O)C",
+  "key": "ZWEHNKRNPOVVGH-UHFFFAOYSA-N",
+  "cid": 6569
+ },
+ {
+  "name": "2-methylpropene",
+  "smiles": "CC(=C)C",
+  "key": "VQTUBCCKSQIDNK-UHFFFAOYSA-N",
+  "cid": 8255
+ },
+ {
+  "name": "2-propanol",
+  "smiles": "CC(C)O",
+  "key": "KFZMGEQAYNKOFK-UHFFFAOYSA-N",
+  "cid": 3776
+ },
+ {
+  "name": "acetaminophen",
+  "smiles": "CC(=O)NC1=CC=C(C=C1)O",
+  "key": "RZVAJINKPMORJF-UHFFFAOYSA-N",
+  "cid": 1983
+ },
+ {
+  "name": "acetic acid",
+  "smiles": "CC(=O)O",
+  "key": "QTBSBXVTEAMEQO-UHFFFAOYSA-N",
+  "cid": 176
+ },
+ {
+  "name": "acetone",
+  "smiles": "CC(=O)C",
+  "key": "CSCPPACGZOOCGX-UHFFFAOYSA-N",
+  "cid": 180
+ },
+ {
+  "name": "acetonitrile",
+  "smiles": "CC#N",
+  "key": "WEVYAHXRMPXWCK-UHFFFAOYSA-N",
+  "cid": 6342
+ },
+ {
+  "name": "acetophenone",
+  "smiles": "CC(=O)C1=CC=CC=C1",
+  "key": "KWOLFJPFCHCOCG-UHFFFAOYSA-N",
+  "cid": 7410
+ },
+ {
+  "name": "acrylonitrile",
+  "smiles": "C=CC#N",
+  "key": "NLHHRLWOUZZQLW-UHFFFAOYSA-N",
+  "cid": 7855
+ },
+ {
+  "name": "anisole",
+  "smiles": "COC1=CC=CC=C1",
+  "key": "RDOXTESZEPMUJZ-UHFFFAOYSA-N",
+  "cid": 7519
+ },
+ {
+  "name": "aspirin",
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "key": "BSYNRYMUTXBXSQ-UHFFFAOYSA-N",
+  "cid": 2244
+ },
+ {
+  "name": "benzocaine",
+  "smiles": "CCOC(=O)C1=CC=C(C=C1)N",
+  "key": "BLFLLBZGZJTVJG-UHFFFAOYSA-N",
+  "cid": 2337
+ },
+ {
+  "name": "but-2-enal",
+  "smiles": "CC=CC=O",
+  "key": "MLUCVPSAIODCQM-UHFFFAOYSA-N",
+  "cid": 20138
+ },
+ {
+  "name": "caffeine",
+  "smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C",
+  "key": "RYYVLZVUVIJVGH-UHFFFAOYSA-N",
+  "cid": 2519
+ },
+ {
+  "name": "camphor",
+  "smiles": "CC1(C2CCC1(C(=O)C2)C)C",
+  "key": "DSSYKIVIOFKYAU-UHFFFAOYSA-N",
+  "cid": 2537
+ },
+ {
+  "name": "capsaicin",
+  "smiles": "CC(C)/C=C/CCCCC(=O)NCC1=CC(=C(C=C1)O)OC",
+  "key": "YKPUWZUDDOIDPM-SOFGYWHQSA-N",
+  "cid": 1548943
+ },
+ {
+  "name": "carbon dioxide",
+  "smiles": "C(=O)=O",
+  "key": "CURLTUGMZLYLDI-UHFFFAOYSA-N",
+  "cid": 280
+ },
+ {
+  "name": "carvone",
+  "smiles": "CC1=CCC(CC1=O)C(=C)C",
+  "key": "ULDHMXUKGWMISQ-UHFFFAOYSA-N",
+  "cid": 7439
+ },
+ {
+  "name": "cholesterol",
+  "smiles": "CC(C)CCC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3CC=C4C[C@@H](O)CC[C@]4(C)[C@H]3CC[C@]12C",
+  "key": "HVYWMOMLDIMFJA-DPAQBDIFSA-N",
+  "cid": 5997
+ },
+ {
+  "name": "cinnamaldehyde",
+  "smiles": "C1=CC=C(C=C1)/C=C/C=O",
+  "key": "KJPRLNWUNMBNBZ-QPJJXVBHSA-N",
+  "cid": 637511
+ },
+ {
+  "name": "citric acid",
+  "smiles": "C(C(=O)O)C(CC(=O)O)(C(=O)O)O",
+  "key": "KRKNYBCHXYNGOX-UHFFFAOYSA-N",
+  "cid": 311
+ },
+ {
+  "name": "citronellal",
+  "smiles": "CC(CCC=C(C)C)CC=O",
+  "key": "NEHNMFOYXAPHSD-UHFFFAOYSA-N",
+  "cid": 7794
+ },
+ {
+  "name": "cyclohexylamine",
+  "smiles": "C1CCC(CC1)N",
+  "key": "PAFZNILMFXTMIY-UHFFFAOYSA-N",
+  "cid": 7965
+ },
+ {
+  "name": "diethyl ether",
+  "smiles": "CCOCC",
+  "key": "RTZKZFJDLAIYFH-UHFFFAOYSA-N",
+  "cid": 3283
+ },
+ {
+  "name": "dimethyl ether",
+  "smiles": "COC",
+  "key": "LCGLNKUTAGEVQW-UHFFFAOYSA-N",
+  "cid": 8254
+ },
+ {
+  "name": "dopamine",
+  "smiles": "C1=CC(=C(C=C1CCN)O)O",
+  "key": "VYFYYTLLBUKUHU-UHFFFAOYSA-N",
+  "cid": 681
+ },
+ {
+  "name": "ethanethiol",
+  "smiles": "CCS",
+  "key": "DNJIEGIFACGWOD-UHFFFAOYSA-N",
+  "cid": 6343
+ },
+ {
+  "name": "ethyl acetoacetate",
+  "smiles": "CCOC(=O)CC(=O)C",
+  "key": "XYIBRDXRRQCHLP-UHFFFAOYSA-N",
+  "cid": 8868
+ },
+ {
+  "name": "ethylene",
+  "smiles": "C=C",
+  "key": "VGGSQFUCUMXWEO-UHFFFAOYSA-N",
+  "cid": 6325
+ },
+ {
+  "name": "ethylene oxide",
+  "smiles": "C1CO1",
+  "key": "IAYPIBMASNFSPL-UHFFFAOYSA-N",
+  "cid": 6354
+ },
+ {
+  "name": "eugenol",
+  "smiles": "COC1=C(C=CC(=C1)CC=C)O",
+  "key": "RRAFCDWBNXTKKO-UHFFFAOYSA-N",
+  "cid": 3314
+ },
+ {
+  "name": "glucose",
+  "smiles": "C([C@@H]1[C@H]([C@@H]([C@H](C(O1)O)O)O)O)O",
+  "key": "WQZGKKKJIJFFOK-GASJEMHNSA-N",
+  "cid": 5793
+ },
+ {
+  "name": "glycine",
+  "smiles": "C(C(=O)O)N",
+  "key": "DHMQDGOQFOQNFH-UHFFFAOYSA-N",
+  "cid": 750
+ },
+ {
+  "name": "halothane",
+  "smiles": "C(C(F)(F)F)(Cl)Br",
+  "key": "BCQZXOMGPXTTIC-UHFFFAOYSA-N",
+  "cid": 3562
+ },
+ {
+  "name": "ibuprofen",
+  "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+  "key": "HEFNNWSXXWATRW-UHFFFAOYSA-N",
+  "cid": 3672
+ },
+ {
+  "name": "isoamyl acetate",
+  "smiles": "CC(C)CCOC(=O)C",
+  "key": "MLFHJEHSLIIPHL-UHFFFAOYSA-N",
+  "cid": 31276
+ },
+ {
+  "name": "lactic acid",
+  "smiles": "CC(C(=O)O)O",
+  "key": "JVTAAEKCZFNVCJ-UHFFFAOYSA-N",
+  "cid": 612
+ },
+ {
+  "name": "lidocaine",
+  "smiles": "CCN(CC)CC(=O)NC1=C(C=CC=C1C)C",
+  "key": "NNJVILVZKWQKPM-UHFFFAOYSA-N",
+  "cid": 3676
+ },
+ {
+  "name": "limonene",
+  "smiles": "CC1=CCC(CC1)C(=C)C",
+  "key": "XMGQYMWWDOXHJM-UHFFFAOYSA-N",
+  "cid": 22311
+ },
+ {
+  "name": "(−)-menthol",
+  "smiles": "CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O",
+  "key": "NOOLISFMXDJSKH-KXUCPTDWSA-N"
+ },
+ {
+  "name": "methanol",
+  "smiles": "CO",
+  "key": "OKKJLVBELUTLKV-UHFFFAOYSA-N",
+  "cid": 887
+ },
+ {
+  "name": "methyl bromide",
+  "smiles": "CBr",
+  "key": "GZUXJHMPEANEGY-UHFFFAOYSA-N",
+  "cid": 6323
+ },
+ {
+  "name": "methyl salicylate",
+  "smiles": "COC(=O)C1=CC=CC=C1O",
+  "key": "OSWPMRLSEDHDFF-UHFFFAOYSA-N",
+  "cid": 4133
+ },
+ {
+  "name": "methyl tert-butyl ether",
+  "smiles": "CC(C)(C)OC",
+  "key": "BZLVMXJERCGZMT-UHFFFAOYSA-N",
+  "cid": 15413
+ },
+ {
+  "name": "pent-2-yne",
+  "smiles": "CCC#CC",
+  "key": "NKTDTMONXHODTI-UHFFFAOYSA-N",
+  "cid": 12310
+ },
+ {
+  "name": "phenylalanine",
+  "smiles": "C1=CC=C(C=C1)CC(C(=O)O)N",
+  "key": "COLNVLDHVKWLRT-UHFFFAOYSA-N",
+  "cid": 994
+ },
+ {
+  "name": "procaine",
+  "smiles": "CCN(CC)CCOC(=O)C1=CC=C(C=C1)N",
+  "key": "MFDFERRIHVXMIY-UHFFFAOYSA-N",
+  "cid": 4914
+ },
+ {
+  "name": "propene",
+  "smiles": "CC=C",
+  "key": "QQONPFPTGQHPMA-UHFFFAOYSA-N",
+  "cid": 8252
+ },
+ {
+  "name": "propylene oxide",
+  "smiles": "CC1CO1",
+  "key": "GOOHAUXETOMSMM-UHFFFAOYSA-N",
+  "cid": 6378
+ },
+ {
+  "name": "propyne",
+  "smiles": "CC#C",
+  "key": "MWWATHDPGQKSAR-UHFFFAOYSA-N",
+  "cid": 6335
+ },
+ {
+  "name": "pyridine",
+  "smiles": "C1=CC=NC=C1",
+  "key": "JUJWROOIHBZHMG-UHFFFAOYSA-N",
+  "cid": 1049
+ },
+ {
+  "name": "pyrrole",
+  "smiles": "C1=CNC=C1",
+  "key": "KAESVJOAVNADME-UHFFFAOYSA-N",
+  "cid": 8027
+ },
+ {
+  "name": "retinal",
+  "smiles": "CC1=C(C(CCC1)(C)C)/C=C/C(=C/C=C/C(=C/C=O)/C)/C",
+  "key": "NCYCYZXNIZJOKI-OVSJKPMPSA-N",
+  "cid": 638015
+ },
+ {
+  "name": "serotonin",
+  "smiles": "C1=CC2=C(C=C1O)C(=CN2)CCN",
+  "key": "QZAYGJVTTNCVMB-UHFFFAOYSA-N",
+  "cid": 5202
+ },
+ {
+  "name": "styrene",
+  "smiles": "C=CC1=CC=CC=C1",
+  "key": "PPBRXRYQALVLMV-UHFFFAOYSA-N",
+  "cid": 7501
+ },
+ {
+  "name": "sucrose",
+  "smiles": "OC[C@H]1O[C@@](CO)(O[C@H]2O[C@H](CO)[C@@H](O)[C@H](O)[C@H]2O)[C@@H](O)[C@@H]1O",
+  "key": "CZMRCDWAGMRECN-UGDNZRGBSA-N",
+  "cid": 5988
+ },
+ {
+  "name": "tert-butanol",
+  "smiles": "CC(C)(C)O",
+  "key": "DKGAVHZHDRPRBM-UHFFFAOYSA-N",
+  "cid": 6386
+ },
+ {
+  "name": "testosterone",
+  "smiles": "C[C@]12CC[C@H]3[C@H]([C@@H]1CC[C@@H]2O)CCC4=CC(=O)CC[C@]34C",
+  "key": "MUMGGOZAMZWBJJ-DYKIIFRCSA-N",
+  "cid": 6013
+ },
+ {
+  "name": "thymol",
+  "smiles": "CC1=CC(=C(C=C1)C(C)C)O",
+  "key": "MGSRCZKZVOBKFT-UHFFFAOYSA-N",
+  "cid": 6989
+ },
+ {
+  "name": "trans-2-butene",
+  "smiles": "C/C=C/C",
+  "key": "IAQRGUVFOMOMEM-ONEGZZNKSA-N",
+  "cid": 62695
+ },
+ {
+  "name": "triethylamine",
+  "smiles": "CCN(CC)CC",
+  "key": "ZMANZCXQSJIPKH-UHFFFAOYSA-N",
+  "cid": 8471
+ },
+ {
+  "name": "urea",
+  "smiles": "C(=O)(N)N",
+  "key": "XSQUKJJJFZCRTK-UHFFFAOYSA-N",
+  "cid": 1176
+ },
+ {
+  "name": "vanillin",
+  "smiles": "COC1=C(C=CC(=C1)C=O)O",
+  "key": "MWOOGOJBHIARFG-UHFFFAOYSA-N",
+  "cid": 1183
+ },
+ {
+  "name": "geraniol",
+  "smiles": "CC(C)=CCC/C(C)=C/CO",
+  "key": "GLZPCOQZEFWAFX-JXMROGBWSA-N"
+ },
+ {
+  "name": "cyclooctatetraene",
+  "smiles": "C1=CC=CC=CC=C1",
+  "key": "KDUIUFJBNGTBMD-UHFFFAOYSA-N"
+ },
+ {
+  "name": "water",
+  "smiles": "O",
+  "key": "XLYOFNOQVPJJNP-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2,3,5-trimethylhexane",
+  "smiles": "CC(C)C(C)CC(C)C",
+  "key": "ODGLTLJZCVNPBU-UHFFFAOYSA-N"
+ },
+ {
+  "name": "2,2,4-trimethylpentane",
+  "smiles": "CC(C)(C)CC(C)C",
+  "key": "NHTMVDHEPJAVLT-UHFFFAOYSA-N"
+ }
+]

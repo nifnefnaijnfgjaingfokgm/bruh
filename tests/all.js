@@ -6,6 +6,7 @@ await import('./data.test.js');
 await import('./ids.test.js');
 await import('./spec.test.js');
 await import('./evidence.test.js');
+await import('./collection.test.js');
 await import('./structure.test.js');
 await import('./spatial.test.js');
 await import('./why.test.js');
