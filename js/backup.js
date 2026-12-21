@@ -50,6 +50,18 @@ export function parseBackup(input) {
   }
   if (study.practiceOpts != null) check(list(study.practiceOpts.kinds, str));
   for (const k of ['newLog','path','plan','course','mix','rank','display']) if (study[k] != null) check(record(study[k]));
+  if (study.measured != null) {
+    check(record(study.measured));
+    for (const [id,row] of Object.entries(study.measured)) {
+      check(/^[a-z0-9-]+$/.test(id) && record(row) && !!row.first!==!!row.draft);
+      const answers=row.first || row.draft;
+      check(record(answers));
+      const valid={low:v=>/^\d{1,3}\.\d{5}$/.test(v),position:v=>/^\d{1,3}\.\d{5}$/.test(v),
+        lowWhy:v=>['ion','heavy','percent'].includes(v),positionWhy:v=>['height','broken','isotope'].includes(v)};
+      check(Object.entries(answers).every(([k,v])=>Object.hasOwn(valid,k) && str(v) && ((!row.first && !v) || valid[k](v))));
+      if (row.first) check(Object.keys(valid).every(k=>answers[k]));
+    }
+  }
   if (study.studio != null) {
     check(record(study.studio));
     const values=o=>record(o) && Object.values(o).every(a=>list(a,str));

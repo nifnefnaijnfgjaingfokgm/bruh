@@ -5,6 +5,7 @@ if (process.env.GITHUB_ACTIONS) {
   await import('../tools/check_keys.mjs');
   const { execFileSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
+  execFileSync('python3', ['-I', fileURLToPath(new URL('../tools/build_measured.py', import.meta.url)), '--check'], { stdio:'inherit' });
   execFileSync('python3', ['-I', fileURLToPath(new URL('../tools/editions.py', import.meta.url)), '--check'], { stdio: 'inherit' });
 }
 

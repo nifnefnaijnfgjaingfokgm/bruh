@@ -35,6 +35,8 @@ Then open http://localhost:8330/.
 | `js/course.js` | Course maps, the study plan and mock exams |
 | `js/groups.js` | SMILES reader: formulas, functional groups, text alternatives |
 | `js/build.js` | Build a molecule |
+| `js/measured.js`, `js/peak-plot.js`, `js/measured-page.js` | Mass spectrum model, plots, evidence and practice |
+| `tools/massbank/` | Original experimental records and [attribution](tools/massbank/README.md) |
 | `guide/` | The study guide: `index.json`, `flashcards.tsv`, chapters, glossary, quick reference |
 | `vendor/3Dmol-min.js` | 3Dmol.js 3.0.0 (BSD-3-Clause, see `vendor/3Dmol-LICENSE.txt`) |
 | `vendor/RDKit_minimal.js`, `.wasm` | RDKit.js 2026.9.3 (BSD-3-Clause, see `vendor/RDKit-LICENSE.txt`); loaded on demand for spectra and molecular diagrams |
@@ -114,7 +116,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Build a molecule** (`#/build`): pick a parent chain or ring, then add groups at numbered positions; the structure and IUPAC name update as you build. A curated set of 132 molecules (`data/build.json`, built by `tools/build_molbuild.py`; every name is read by OPSIN, and the tests check each molecule's groups appear in its structure).
 - **Chemistry display** (About): hide lone pairs, circle formal charges, color-blind-safe arrow and answer colors (blue and orange, wrong arrows dashed), hide the 3D model.
 - **Accessibility:** arrow pushing from the keyboard (Tab to a lone pair or bond, Enter, Tab to the target, Enter; each spot is named and each arrow read out), text alternatives for every structure picture (name, formula in words and SMILES), right-or-wrong messages announced to screen readers, focus colors fixed in three themes, and an accessibility statement on About. The tests check WCAG AA contrast in all seven themes, keyboard arrow pushing, a 375 px screen on 21 pages, and every theme.
-- Not done yet: signal counts and R/S checks on the Molecules page (they need RDKit, planned with spectroscopy), spectra peak tables (no spectra yet), and implicit hydrogens on skeletal structures.
+- Not done yet: signal counts and R/S checks on the Molecules page (they need RDKit, planned with spectroscopy), and implicit hydrogens on skeletal structures.
 
 ## Features added (v11, sprint 7)
 
@@ -129,7 +131,9 @@ Everything here is free. Anything added later must keep data sources commerciall
 ## Features added (v12, sprint 6)
 
 - **Spectra** (`#/spec`, `js/specpage.js`, `js/spec.js`): ¹H NMR assignment (40 structures: tap a peak, then the letter of the H that cause it, with a close-up of each multiplet and feedback that names the rule: integration, n+1 or shift region); **How many signals?** (¹H and ¹³C by symmetry for 95 structures, or any structure you draw); **IR: find the band** (tap the telling band, then name the group); **Mass spec** (nitrogen rule, Cl and Br isotope patterns, degrees of unsaturation, common losses; generated, so there is no end to them); **Structure ID puzzles** (25: formula, IR, ¹H and ¹³C; draw the structure, checked by InChI in the browser; hints go unsaturation → IR groups → NMR pieces → answer). Tried puzzles join your reviews.
-- **Teaching spectra, not measured ones.** Every spectrum is worked out from the structure with standard tables: ¹H shifts from CH₃/CH₂/CH–X values with β, benzene-ring and alkene increments; first-order n+1 splitting; ¹³C shifts from type tables and ring increments; IR bands from a table of group positions; nominal masses and isotope ratios. They are labeled "first-order and approximate". No spectra were copied from SDBS or any other database.
+- **Model spectra.** The existing NMR, IR, mass spectrometry and structure exercises use first-order splitting, shift increments, group bands, nominal masses and approximate isotope ratios.
+- **Experimental comparison.** Open Spectra → Model vs. measured (`#/spec/measured`) or use the Topic 14 link. Four worked examples and four different practice compounds compare the halogen model with all 191 listed peaks from eight Empa spectra. Select a sample, compare the rows, zoom to M or inspect the numerical table. In practice each point requires a peak and an explanation. Drafts and first scores stay in the profile. Unscored retries leave the log unchanged. The lesson opens offline after saving the site and works independently of the structure toolkit.
+- **Rebuild.** Run `python3 -I tools/build_measured.py --check` to verify the committed JSON against the archived records. Omit `--check` to regenerate it and then run `python3 -I tools/offline.py`. See the [records and method](tools/massbank/README.md) for source links, license, normalization, limitations and the instructor checklist.
 - **RDKit.js** reads structures, finds symmetry classes and functional groups, draws the molecules and gives InChI, all offline once it has loaded. It loads on demand for spectra, local structure rendering and product checking. The home page does not request it.
 - **Data:** `data/spectra.json`, built by `tools/build_spectra.py`: names only; OPSIN (EMBL-EBI) gives each structure, and the tests check with RDKit that the SMILES gives the same InChIKey. Topics 14 and 15 gained guide sections (IR regions and carbonyl types, four mass-spec checks, counting signals, shift and ¹³C tables, splitting, a structure-solving routine), 31 cards and 16 practice questions.
 - **Insights** sees each spectroscopy skill separately (for example "IR: carbonyl type" or "MS: Cl and Br patterns").
@@ -147,6 +151,8 @@ Search engines don't index the app's `#/` addresses, so `p/` holds plain copies 
 ## Planner implementation
 
 See [the implementation checklist](tools/implementation-plan.md) for task status, acceptance checks and known limits. To verify the latest changes locally, run the Node and Chromium suites in that guide.
+
+For the four partial items, open [field checks](tools/field-checks.html) in a browser. It includes the device and screen-reader tasks, the mock form comparison and a calculator for aggregate counts from the [seven-day protocol](tools/learning-pilot.md). The calculator runs locally and starts empty.
 
 - **Today and Practice** remember the study goal and the most recent exercise. Search for inversion, chair flip or signal count, or open Help me choose for a concept, example and drill.
 - **Review and Insights** separate due, new and untried interactive questions. Recent mistakes offer direct repairs before the sample is large enough to identify patterns.
@@ -200,3 +206,5 @@ The generator combines the naming, spectra and builder data with `tools/model-so
 ## Copyright
 
 © 2026 Isomentor. All rights reserved. The libraries in `vendor/` belong to their authors and keep their own licenses (`vendor/3Dmol-LICENSE.txt`, `vendor/RDKit-LICENSE.txt`). Structures and properties come from PubChem and the other sources credited on the About page.
+
+The Empa HALOHUNTER records and measured peak data retain their original CC BY terms. See [attribution and individual records](tools/massbank/README.md).

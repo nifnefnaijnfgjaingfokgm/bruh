@@ -1,6 +1,6 @@
 {
  "format": 2,
- "version": "881d86b0f856109bb7bbce17aa4c517e633fdbc9799ea9f8a647f75d12357c23",
+ "version": "ec626f5f8d10a247ea14f94a31afcf85239abe859510ad4bd93c6aee7d3d9c9a",
  "assets": [
   {
    "path": "./",
@@ -31,6 +31,11 @@
    "path": "data/fun.json",
    "bytes": 7178,
    "sha256": "d7dd2bf0c0982783d895d4143045e24ede1572b1e7cd189726c0d001ccf0ad4c"
+  },
+  {
+   "path": "data/measured.json",
+   "bytes": 10911,
+   "sha256": "402b3660cab2b28424a5e2de722400f56027b09911144d404e90583bd8b3cf28"
   },
   {
    "path": "data/mechanisms.json",
@@ -534,8 +539,8 @@
   },
   {
    "path": "js/app.js",
-   "bytes": 239794,
-   "sha256": "f246261e3532d94ad3d5f0b2d682a8a3c0ed6b3026927e8bfc45736fc7936230"
+   "bytes": 240740,
+   "sha256": "513f79d1b0c717198585ea6f22738fd6c31db04d20e9ed55d7b1443c2cc466f4"
   },
   {
    "path": "js/arrow-input.js",
@@ -549,8 +554,8 @@
   },
   {
    "path": "js/backup.js",
-   "bytes": 11368,
-   "sha256": "89c02744e8c0bedb961693d5df1377fb903fc83c5dfe1d3a7195a7c903e4b1e0"
+   "bytes": 12065,
+   "sha256": "21cf25580abe9bd6a828e42cfa9ffd08d000f5c01b1caa6fb6d99277825398f0"
   },
   {
    "path": "js/bio.js",
@@ -574,8 +579,8 @@
   },
   {
    "path": "js/catalog.js",
-   "bytes": 4539,
-   "sha256": "6b6948506e8f93a32b0975a05b3ce84a97f0d26520faa4b26c9283d6dcf60e81"
+   "bytes": 4658,
+   "sha256": "841be6c1817542f1ff6de39f3ac677e4a9b0cd87f677ee404ec11f05304446d1"
   },
   {
    "path": "js/chairs.js",
@@ -619,8 +624,8 @@
   },
   {
    "path": "js/discovery.js",
-   "bytes": 11462,
-   "sha256": "c5f1d44c825070382bff90729d8bb5e044e6e4636fec8839780b6e0151d3ea37"
+   "bytes": 11608,
+   "sha256": "f089a00eaca8288a5fae147d0121c4dbd8a28b227e0a64108cf4974926936db0"
   },
   {
    "path": "js/drawing-check.js",
@@ -678,6 +683,16 @@
    "sha256": "31ada2fb9d29ef274ca65fd97a8a56fccf2899262e6fcb1ddd220a3668645e26"
   },
   {
+   "path": "js/measured-page.js",
+   "bytes": 12050,
+   "sha256": "56748e8679c6115f4b0381724bff1274b647883b219341bd317d5ee353d057fe"
+  },
+  {
+   "path": "js/measured.js",
+   "bytes": 4181,
+   "sha256": "78e3f0f3b9209e529649a523cb534f0383edd9e3e98bbe45671e245846acaff0"
+  },
+  {
    "path": "js/mech-view.js",
    "bytes": 2608,
    "sha256": "99dfbab438719131a5e883fd0fb337c0998523b91aeb40da5af70233fdf9cb28"
@@ -733,6 +748,11 @@
    "sha256": "ee287479da4fd7f24bb40899c0ee962c98b14dc9b91172d559df6b2ac917ff50"
   },
   {
+   "path": "js/peak-plot.js",
+   "bytes": 7456,
+   "sha256": "18c3382e21807d0b39f85dce22f08d2f5b70416bd4370976dfa33a276abb4a33"
+  },
+  {
    "path": "js/persistence.js",
    "bytes": 717,
    "sha256": "0740caf034da7117c58207bef27d402b2c58857ba4bb85ed90c29b44c18ce99e"
@@ -764,8 +784,8 @@
   },
   {
    "path": "js/reconcile.js",
-   "bytes": 3699,
-   "sha256": "b13993667b9632699a33c4e9563181b24e320ffadbcb7efb0e8f9ecd6feda762"
+   "bytes": 3907,
+   "sha256": "cbe2cde3e42868f08832b2b99e117534d83bf4f26a7ef23d1c302009d6868e96"
   },
   {
    "path": "js/review-ledger.js",
@@ -824,8 +844,8 @@
   },
   {
    "path": "js/specpage.js",
-   "bytes": 54429,
-   "sha256": "56542512a8841f70eb9514122f81b0ab7c6fab1c1cc0292a3454aa5ba8336750"
+   "bytes": 54807,
+   "sha256": "65feb34e40b56b3488dd7f2a2f64fd2d16d1fb99fbd108af71e8efe7d3ff7c43"
   },
   {
    "path": "js/store.js",
@@ -894,8 +914,8 @@
   },
   {
    "path": "style.css",
-   "bytes": 81580,
-   "sha256": "c43a3ff7e3b6ae114383b482fdb22964878749881e5d239f19707cf85f2f0aa0"
+   "bytes": 86450,
+   "sha256": "62560f6cc1a04ede4707ee11126f7281e680d5537e6cd5861deb0b76fc9fa35a"
   },
   {
    "path": "sw.js",

@@ -381,7 +381,7 @@ function chPracticeRow(n) {
     n === 11 ? '<a class="btn" href="#/studio/s_cishex/back">Plan a cis alkene backward</a><a class="btn" href="#/notebook">My synthesis notes</a>' : '',
     pr.length ? `<a class="btn" href="#/rxn/predict/${n}">🧪 Predict the product (${pr.length})</a>` : '',
     sy.length ? `<a class="btn" href="#/rxn/synth/${sy[0].id}">🛠 Synthesis (${sy.length})</a><a class="btn" href="#/studio/${sy[0].id}">🧭 Route view</a>` : '',
-    n === 14 ? `<a class="btn" href="#/spec/ir">🔬 IR: find the band</a><a class="btn" href="#/spec/ms">🔬 Mass spec</a>` : '',
+    n === 14 ? `<a class="btn" href="#/spec/ir">🔬 IR: find the band</a><a class="btn" href="#/spec/ms">🔬 Mass spec</a><a class="btn" href="#/spec/measured">Compare measured spectra</a>` : '',
     n === 15 ? `<a class="btn" href="#/spec/nmr">🔬 ¹H NMR: assign the peaks</a><a class="btn" href="#/spec/count">🔬 How many signals?</a>` : '',
     n === 14 || n === 15 ? `<a class="btn" href="#/spec/evidence">Rule out a structure</a><a class="btn" href="#/spec/sid">🧩 Structure ID puzzles</a>` : '',
     n === 17 ? `<a class="btn" href="#/aromatic">⬡ Aromatic or not?</a>` : '',
@@ -2769,7 +2769,7 @@ const reagentId = name => cardId(`What does this reagent do? ${name}`);
 const cardOf = itemId => cards.find(c => c.id === itemId);
 const nameOf = itemId => itemId.startsWith('name:') ? names.find(n => n.name === itemId.slice(5)) : null;
 // Spectroscopy log items are spec:<skill>:<item>; each skill is a facet Insights can single out (such as "IR: carbonyl type").
-const SPEC_SKILLS = { nmr: ['¹H NMR assignment', 15, 'nmr'], count1h: ['counting ¹H signals', 15, 'count'], count13c: ['counting ¹³C signals', 15, 'count'],
+const SPEC_SKILLS = { measured:['Measured mass spectra',14,'measured'], nmr: ['¹H NMR assignment', 15, 'nmr'], count1h: ['counting ¹H signals', 15, 'count'], count13c: ['counting ¹³C signals', 15, 'count'],
   ircarbonyl: ['IR: carbonyl type', 14, 'ir'], irxh: ['IR: O–H and N–H', 14, 'ir'], irother: ['IR: other bands', 14, 'ir'], msn: ['MS: nitrogen rule', 14, 'ms'],
   mshal: ['MS: Cl and Br patterns', 14, 'ms'], msloss: ['MS: common losses', 14, 'ms'], dou: ['degrees of unsaturation', 14, 'ms'], sid: ['structure ID puzzles', 15, 'sid'] };
 function describeItem(itemId) {
@@ -2835,6 +2835,7 @@ function itemHref(itemId) {
   if (itemId.startsWith('sug:draw:')) return '#/drawsugar';
   if (itemId.startsWith('sug:')) return '#/sugars';
   if (itemId.startsWith('aa:')) return '#/amino';
+  if (itemId.startsWith('spec:measured:')) return '#/spec/measured/'+encodeURIComponent(itemId.split(':')[2]);
   if (itemId.startsWith('spec:')) return '#/spec/' + (SPEC_SKILLS[itemId.split(':')[1]]?.[2] || '');
   if (itemId.startsWith('mo:')) return '#/mo';
   if (itemId.startsWith('concept:')) return '#/mix/'+(TRENDS.find(t=>t.items.includes(itemId))?.id || '');
@@ -2898,8 +2899,23 @@ pages.drawsugar.after = () => bioMod?.afterDraw(BIO, bioCtx());
 // from vendor/ only on these pages).
 let specMod = null, SPEC = null;
 const specSite = () => ({ spectra: SPEC, app, show, S, save, Log, hySays, flagButton, createSketcher, scheduleFirst: (id, g) => scheduleFirst(sidCardId(id), g) });
-pages.spec = async args => { if (args[0]==='evidence') return Evidence.indexHTML(cards); specMod ||= await import('./specpage.js'); return specMod.render(specSite(), args); };
-pages.spec.after = args => args[0]==='evidence'?undefined: specMod?.after(specSite(), args);
+let measuredPage, measuredData;
+pages.spec = async args => {
+  if (args[0]==='evidence') return Evidence.indexHTML(cards);
+  if (args[0]==='measured') {
+    const [page,data]=await Promise.all([measuredPage || import('./measured-page.js'),measuredData || requestFile('data/measured.json')]);
+    if (!measuredData) page.validate(data);
+    measuredPage=page;
+    measuredData=data;
+    return measuredPage.render(measuredData,specSite(),args[1]);
+  }
+  specMod ||= await import('./specpage.js');
+  return specMod.render(specSite(),args);
+};
+pages.spec.after = args => {
+  if (args[0]==='measured') return measuredPage.mount(measuredData,specSite());
+  if (args[0]!=='evidence') return specMod?.after(specSite(),args);
+};
 // Build a molecule (js/build.js, data/build.json).
 let buildMod = null, BUILD = null;
 pages.build = async () => { [buildMod, BUILD] = await Promise.all([buildMod || import('./build.js'), BUILD || requestFile('data/build.json')]); return buildMod.render(BUILD, { esc, app }); };
@@ -2922,7 +2938,7 @@ pages.insights.after = () => insMod?.after(insSite());
 // No chemist has reviewed the content, so each item says what a machine did check, and flags carry
 // enough (the page, your last answer) for a fix. Flags stay here until copied or reported on GitHub.
 const CHECKS = {
-  Spectra: 'Machine-checked: each name and structure give the same InChIKey (OPSIN and RDKit), integrations add up to the formula, splitting follows n+1 from the structure, every shift lies in its textbook region, about 25 familiar compounds land within 0.3 ppm of typical values, signal counts match classic answers, and puzzle drawings are compared by InChI. The spectra are teaching spectra worked out from tables, not measured, and no chemist has reviewed them.',
+  Spectra: 'Machine-checked: each name and structure give the same InChIKey (OPSIN and RDKit), integrations add up to the formula, splitting follows n+1 from the structure, every shift lies in its textbook region, about 25 familiar compounds land within 0.3 ppm of typical values, signal counts match classic answers, and puzzle drawings are compared by InChI. Model spectra are calculated from tables. The measured comparison uses eight Empa peak lists from MassBank with individual source records. The build verifies the records, peak counts and instrument settings. An independent chemistry review of the lesson is pending.',
   Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
   Comparison: 'Partly machine-checked: every structure has the right formula and four bonds to each carbon. Which pathway wins, and why, was written for this site and has not been reviewed by a chemist.',
   Predict: 'Machine-checked: the drawing is checked locally against the connectivity block of each accepted InChIKey. The two 3-hexyne reductions also require a separate E/Z choice. The chemistry itself has not been reviewed by a chemist.',
@@ -2961,7 +2977,7 @@ document.addEventListener('click', e => {
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
-const PAGES = [['#/', 'Today'],['#/corrections','Answer key corrections · errata and unscored retries'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
+const PAGES = [['#/', 'Today'],['#/spec/measured','Model vs. measured · experimental mass spectra · isotopes · halogens · MassBank'],['#/corrections','Answer key corrections · errata and unscored retries'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/play/study', 'Untimed reagent practice by course or topic'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
   ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;

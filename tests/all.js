@@ -5,6 +5,7 @@ await import('./insights.test.js');
 await import('./data.test.js');
 await import('./ids.test.js');
 await import('./spec.test.js');
+await import('./measured.test.js');
 await import('./evidence.test.js');
 await import('./revisions.test.js');
 await import('./collection.test.js');

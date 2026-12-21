@@ -143,8 +143,9 @@ export function activityInfo(page,args,{reaction,spectra,nmrId,synthesis,title,h
     info.title = (mode === 'synth' ? 'Synthesis' : 'Predict the product') + ' · ' + info.bookmark;
     info.href = '#/rxn/' + mode + '/' + reaction.id;
   } else if (page === 'spec') {
-    const names = { nmr:'¹H NMR assignment', count:'Count NMR signals', ir:'IR bands', ms:'Mass spectra', sid:'Structure ID' };
+    const names = { measured:'Model vs. measured spectra', nmr:'¹H NMR assignment', count:'Count NMR signals', ir:'IR bands', ms:'Mass spectra', sid:'Structure ID' };
     info.title = names[mode] || title;
+    if (mode==='measured' && id && /^[a-z0-9-]+$/.test(id)) info.title+=' · '+id.replace(/^1-1-/,'1,1-');
     if (mode === 'nmr' && nmrId) {
       const m = spectra.find(x=>x.id === nmrId);
       if (m) {

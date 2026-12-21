@@ -141,10 +141,11 @@ function hub(site) {
       <a class="tile" href="#/spec/nmr"><b>¹H NMR: assign the peaks</b><small>40 structures. Tap a peak, then the H that cause it.</small></a>
       <a class="tile" href="#/spec/count"><b>How many signals?</b><small>¹H and ¹³C, by symmetry. Any structure: draw your own.</small></a>
       <a class="tile" href="#/spec/ir"><b>IR: find the band</b><small>Tap the telling band and name the group. Endless variants.</small></a>
+      <a class="tile" href="#/spec/measured"><b>Model vs. measured</b><small>Compare real mass spectra with isotope patterns. Four examples and four new problems.</small></a>
       <a class="tile" href="#/spec/ms"><b>Mass spec</b><small>Nitrogen rule, Cl and Br patterns, unsaturation, common losses.</small></a>
       <a class="tile" href="#/spec/sid"><b>Structure ID puzzles</b><small>Formula, IR and NMR: draw the structure. ${solved} of 25 solved.</small></a>
     </div>
-    <div class="card"><h3>How these spectra are made</h3><p>Every spectrum here is a <b>teaching spectrum</b>: the site works it out from the structure with standard tables (¹H and ¹³C shift increments, n+1 splitting, IR band positions, isotope masses). It is first-order and approximate: real spectra have overlapping peaks, second-order patterns and shifts that move a few tenths of a ppm. No measured spectra are copied from any database.</p>
+    <div class="card"><h3>How these spectra are made</h3><p>The <a href="#/spec/measured">measured comparison</a> uses experimental peak lists from Empa via MassBank. Each sample includes its source and acquisition conditions.</p><p>For the other exercises, the site builds a <b>teaching spectrum</b> from the structure with standard tables (¹H and ¹³C shift increments, n+1 splitting, IR band positions, isotope masses). It is first-order and approximate: real spectra have overlapping peaks, second-order patterns and shifts that move a few tenths of a ppm.</p>
     <p>Signal counts come from the structure's symmetry, worked out by RDKit.js. They are topological: where two H on one CH₂ are diastereotopic, the page says so.</p></div>
     <p><a href="#/ch/14">Topic 14: IR and mass spectrometry</a> · <a href="#/ch/15">Topic 15: NMR</a></p>`;
 }
@@ -488,7 +489,7 @@ function msPage(site) {
     <h1>Mass spectrometry</h1><p>${q.q}</p>${q.svg || ''}
     <div class="sp-chips">${q.opts.map(o => `<button data-ms="${esc(o)}"${done ? ' disabled' : ''} class="${done && o === q.want ? 'right' : done && o === given ? 'wrong' : ''}">${esc(q.labels?.[o] || o)}${done?answerMark(o===q.want,o===given):''}</button>`).join('')}</div>
     ${done ? `<p class="${given === q.want ? 'ok' : 'no'}">${given === q.want ? '✓' : '✗'} ${q.why}</p><div class="row"><button class="pri" id="msnext">Next →</button>${site.flagButton('Spectra MS ' + q.kind + ' ' + q.id)}</div>` : ''}
-    <p class="sp-label">Nominal masses from the most common isotopes (C 12, H 1, N 14, O 16, ³⁵Cl, ⁷⁹Br). Fragment peaks are drawn for teaching, not measured.</p>`;
+    <p class="sp-label">Nominal masses from the most common isotopes (C 12, H 1, N 14, O 16, ³⁵Cl, ⁷⁹Br). This exercise uses a model. <a href="#/spec/measured">Compare with measured peaks</a></p>`;
 }
 function msAfter(site) {
   const st = state.ms, app = site.app;
@@ -653,6 +654,7 @@ function sidPage(site, id) {
 export function render(site, [mode, arg] = []) {
   data ??= site.spectra;
   if (!document.getElementById('sp-css')) { const s = document.createElement('style'); s.id = 'sp-css'; s.textContent = CSS; document.head.append(s); }
+  if (!mode) return hub(site);
   if (!RD || !data) return `<h1>🔬 Spectra</h1>${loadingHTML}`;
   if (mode === 'nmr') return nmrPage(site, arg);
   if (mode === 'count') return countPage(site, arg);
@@ -663,6 +665,7 @@ export function render(site, [mode, arg] = []) {
 }
 export async function after(site, args = []) {
   const [mode, arg] = args;
+  if (!mode) return;
   if (!RD || !data) {
     const h = location.hash;
     try { await ready(); } catch (e) { const el = document.getElementById('sp-load'); if (el) el.outerHTML = `<p class="err">Couldn't load RDKit.js (${esc(e.message)}). The spectra pages need it once; try again online.</p>`; return; }

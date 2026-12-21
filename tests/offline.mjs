@@ -77,6 +77,14 @@ export async function offlineChecks(browser,base) {
     assert.equal(await marker(p),'verified');
     assert.equal(await p.evaluate(()=>localStorage.getItem('hydride-seek-1')),profile);
     assert.equal(JSON.parse(profile).cards.test.reps,3);
+    // Visiting this lesson updates lastVisit. Verify profile preservation first.
+    await p.goto(base+'#/spec/measured/dichloromethane');
+    await p.waitForSelector('#mp-svg svg');
+    assert.equal(await p.locator('.mp-measured').count(),23);
+    await p.click('#mp-zoom');
+    assert.equal(await p.locator('.mp-model').count(),3);
+    await about();
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('hydride-seek-1')).cards.test.reps),3);
     await p.evaluate(()=>localStorage.setItem('hydride-seek-mol','{"private":"test"}'));
     p.once('dialog',d=>d.accept());
     await p.click('.erase-panel summary');

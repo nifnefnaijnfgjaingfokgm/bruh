@@ -2,9 +2,18 @@
 
 This implementation starts at `cb110887`. The original review covered 113 items across 13 areas and 27 topics. This checklist tracks implementation on the branch. It makes no claim about deployment or measured student outcomes.
 
-**108 implemented · 4 partial · 1 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
+**109 implemented · 4 partial · 0 open**. All eight P0 items have a first implementation. A completed item refers to its scoped behavior. Test in the target environment before merging.
 
 ## Release notes
+
+### 21 December 2026 · Branch 10
+
+- **Experimental mass spectra.** Open Practice → Spectra → Model vs. measured, or follow the Topic 14 link. Compare the model with eight Empa peak lists containing 191 observations. The rows share a mass axis and retain their individual intensity scales when zoomed. The buttons and numerical table provide a keyboard route to every peak.
+- **Learning check.** Four examples show what the model leaves out. Four other compounds ask for a lower-mass signal, a measured M + 2 position and a reason for each. A point requires both the peak and the reason. The first submission counts. Returning to a draft or reviewing a recorded result uses the original compound. A retry leaves the original score and Insights log unchanged.
+- **Source and scope.** The [records, license and processing notes](massbank/README.md) document the eight Empa HALOHUNTER spectra from MassBank 2026.11. These are measured peak lists. The plots, tentative fragment labels, model and exercises are additions. An instructor still needs to review the interpretations. C08 covers the comparison pilot. Whether students can explain both differences independently requires learner testing.
+- **Verification.** The build checks the eight source records, acquisition settings, attribution and every peak. Browser checks exercise zoom and table navigation, an unfinished answer, two competing tabs, all four first scores, an unscored retry, profile validation, missing data recovery and the saved lesson without a network. The offline manifest contains 187 assets.
+- **Field checks.** The [local worksheet](field-checks.html) includes tasks for A06, H05 and H08 and aggregate calculations for M08. It starts blank. No participants or measured learning outcomes are reported here.
+
 
 ### 20 December 2026 · Branch 09
 
@@ -12,7 +21,7 @@ This implementation starts at `cb110887`. The original review covered 113 items 
 - **Rankings.** All 77 sets now state what to compare, and all have a follow-up reason. Five pairs can be placed in either order under the stated assumptions. Grading, mismatch feedback, review and simulation use the same comparison. The link to another ranking requires a different set of compounds. Automated tests check all 5,466 answer orders. A correct order and the choice of explanation are separate observations.
 - **Sources and review.** Expand Reasoning, sources and review after a ranking, in mixed practice or in the submitted exam key. The 807 mock-eligible items, 376 mixed entries and 42 shared rules carry separate version checks. Edits invalidate the affected checks. No instructor approval is implied. The four explicit questions concern the solvent model for halide attack, illustrative nitration yields, solvent-dependent substitution rates and a common reference scale for C–H acidities. Treat their quantitative details as provisional.
 - **Diagrams.** The controls explain selection, assignment and answer states with shape and text in addition to color. In a mechanism, a numbered dashed arrow matches an entry in the repair list. On an energy plot, squares show selected points before checking and the key afterward. On the NMR plot, solid and dashed boxes distinguish selection and assignment. The molecular model links the selected atom to the drawing. Group Seek, pKa Duel and Reagent Match give feedback in words.
-- **Startup.** Today, Learn and Exams use a 24,905-byte index of 882 course cards plus the learner’s personal cards. An unreadable index falls back to the course data. Standalone mechanisms, rankings, corrections and energy plots load their own data. A full search, review, or an eligible Insights analysis can still request the complete banks. The offline bundle contains 183 files, about 12.17 MB before compression.
+- **Startup.** Today, Learn and Exams use a 24,905-byte index of 882 course cards plus the learner’s personal cards. An unreadable index falls back to the course data. Standalone mechanisms, rankings, corrections and energy plots load their own data. A full search, review, or an eligible Insights analysis can still request the complete banks. The offline bundle contains 183 files, 12,172,751 bytes before compression.
 
 #### Local timing comparison
 
@@ -42,7 +51,7 @@ The first mechanism visit waits for its bank. The initial implementation fetched
 
 ### 20 December 2026 · Branch 07
 
-- **Spectral evidence.** Open Practice → Rule out a structure. Four IR cases and four combined IR and proton NMR cases show two candidate structures, model spectra and numerical observations. Choose a structure, count unsaturation and support it with two observations. A missing band can rule out the alternative. The structure and evidence receive separate feedback. Full credit requires agreement on all four choices. The traces are idealized teaching data. Measured spectra remain open under C08.
+- **Spectral evidence.** Open Practice → Rule out a structure. Four IR cases and four combined IR and proton NMR cases show two candidate structures, model spectra and numerical observations. Choose a structure, count unsaturation and support it with two observations. A missing band can rule out the alternative. The structure and evidence receive separate feedback. Full credit requires agreement on all four choices. The traces are idealized teaching data. Branch 10 adds measured mass spectra in a separate exercise.
 - **Exams.** Topic 14 adds one IR question to each form. Topic 15, alone or with 14, adds one combined question. Form A and B draw distinct cases. Each replaces one four-point product question on a full form, preserving 23 questions and 100 points when every section is available. Short forms retain a spectrum. Read the preview for the actual total available. Timed drafts keep their choices, order and deadline. Simulation feedback appears only after finishing.
 - **Structure puzzles.** All 25 drawing puzzles now require a formula calculation, a band assignment and a proton integral. A correct structure with a conflicting clue points back to that clue. An incomplete response is editable without penalty. Retrying a scored error keeps the first result.
 - **Representations.** Practice → What changed? compares a fixed acetate hybrid with both Lewis contributors, a Newman projection with an angle control and a reversible proton transfer. Three new pairs test classification and reasoning separately. The curved arrows on acetate describe how to rewrite the electron assignment.
@@ -110,6 +119,7 @@ The first mechanism visit waits for its bank. The initial implementation fetched
 Run from the repository root with a current Node runtime, Python 3 and Playwright Chromium.
 
 ```sh
+python3 -I tools/build_measured.py --check
 node tools/check_keys.mjs
 node tests/run.mjs
 python3 -I tools/editions.py --check
@@ -129,9 +139,14 @@ Use `python3 -I tools/editions.py --date YYYY-MM-DD` with the publication date w
 2. Test simultaneous offline edits under memory pressure on physical devices. Recheck offline updates on phones under storage pressure. Keep the guide readable when interactive data is unavailable. Keep SRS card IDs, existing storage keys, backups and hash links compatible.
 3. Test the new tap, named and keyboard controls with VoiceOver and NVDA. Review the chemistry of alternative answers with an instructor, especially resonance representations.
 4. Pilot the four guided lessons and seven-day problems with students. Compare results on first attempts and ask which prompts revealed an answer too soon. Review the [seven-day protocol](learning-pilot.md) and preflight the Lewis structures. Verify the spectroscopy items independently, especially the idealized signals and the spectra required for excluding each candidate.
-5. For measured spectra, obtain trace-level permission and document compound, acquisition conditions, processing, source and limitations. Keep the idealized spectrum visible for comparison. For mock calibration, compare first attempts on matched sections using consenting learners.
+5. Open [Field checks](field-checks.html) in a browser. Use the device tasks, mock comparison and calculator with the protocols above. Verify each tentative fragment explanation with a chemistry instructor. Check whether a learner can identify two differences on a fresh trace before seeing the answer choices.
 
 ## Reference material
+
+- [Original Empa records, terms and method](massbank/README.md)
+- [OpenStax on interpreting mass spectra](https://openstax.org/books/organic-chemistry/pages/12-2-interpreting-mass-spectra)
+- [NIST on Wilson intervals](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm)
+
 
 - [OpenStax on alcohol and water acidity](https://openstax.org/books/organic-chemistry/pages/17-2-properties-of-alcohols-and-phenols)
 - [OpenStax on leaving groups and SN2](https://openstax.org/books/organic-chemistry/pages/11-3-characteristics-of-the-sn2-reaction)
@@ -266,7 +281,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [x] **C07 · P2 · Ask for evidence before accepting a structure** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L419)
   - Let students pin formula, degree of unsaturation, IR and proton evidence to a candidate. Ask which clue eliminates an isomer.
   - Verify — A correct guess with incompatible evidence gets feedback about the unsupported clue separately from the structure score.
-- [ ] **C08 · P2 · Bridge idealized and measured spectra** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L136)
+- [x] **C08 · P2 · Bridge idealized and measured spectra** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L136)
   - Pilot a small measured set with verified reuse rights, sample metadata and a switch between simplified and observed views.
   - Verify — Students explain two differences on an unseen spectrum. Every measured trace carries its source and conditions.
 - [x] **C09 · P2 · Teach exclusion as well as identification** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/specpage.js#L97)

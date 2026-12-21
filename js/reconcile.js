@@ -4,7 +4,7 @@ export const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 export const chooseLocal = name => globalThis.confirm?.(
   `Another tab changed ${name}. OK keeps this tab’s version. Cancel keeps the version already saved in the other tab.`
 ) === true;
-const maps=new Set(['cards','read','workshop','studio','mech','names','draws','path','rank','rxn','display']);
+const maps=new Set(['cards','read','workshop','measured','studio','mech','names','draws','path','rank','rxn','display']);
 const object=x=>x && typeof x==='object' && !Array.isArray(x);
 const keys=(...objects)=>[...new Set(objects.flatMap(o=>Object.keys(o||{})))];
 function mergeMap(base,local,remote,pick) {
@@ -47,6 +47,9 @@ export function reconcile(base,local,remote,choose=chooseLocal,day) {
     if (same(b,r)) return l;
     if (maps.has(k) && object(l) && object(r)) {
       return mergeMap(b,l,r,(id,v,x,y)=>{
+        // A stale draft must never replace an already graded spectrum.
+        if (k==='measured' && y?.first && !v?.first) return y;
+        if (k==='measured' && x?.first && y?.draft) return x;
         if (k==='cards' && !v?.reps && x?.reps && y?.reps) duplicate++;
         return resolve(v,x,y,k==='cards' ? 'the review schedule for card '+id : k+' · '+id,choose);
       });

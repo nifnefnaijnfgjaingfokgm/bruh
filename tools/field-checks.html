@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isomentor · Field checks</title>
+<style>
+body{max-width:1040px;margin:auto;padding:1rem;font:1rem/1.55 system-ui,sans-serif;color:#172d33;background:#fbfaf5}
+h1,h2{font-family:Georgia,serif}
+</style>
+<style id="field-styles">
+#field{max-width:54rem;margin:0 auto;padding:1rem 0;line-height:1.55;overflow-wrap:anywhere}
+#field *{box-sizing:border-box}
+#field a{color:#12584d;text-decoration:underline}
+#field h3{margin:.5rem 0;font-size:1.14rem}
+#field p,#field ol{margin:.55rem 0}
+#field ol{padding-inline-start:1.4rem}
+#field li+li{margin-top:.45rem}
+#field details{border-top:1px solid #b5c9c4;padding:.4rem 0}
+#field summary{cursor:pointer;font-weight:700;padding:.7rem 0}
+#field .fc-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem;margin:1rem 0}
+#field fieldset,#field .fc-result{color:#172d33;background:#fff;border:1px solid #aabeba;border-radius:.55rem;padding:.85rem;margin:0;min-width:0}
+#field legend{font-weight:700;background:#fff;padding:.1rem .5rem;border-radius:.4rem}
+#field label{display:grid;grid-template-columns:minmax(0,1fr) 5rem;gap:.4rem;align-items:center;padding:.35rem 0}
+#field button,#field input{min-height:44px;border-radius:.4rem;font:inherit;font-weight:600;border:1px solid #48605b;background:#fff;color:#172d33;padding:.4rem .6rem;max-width:100%}
+#field [type=submit]{background:#116454;color:#fff}
+#field button{cursor:pointer;margin:.2rem 0}
+#field :focus-visible{outline:3px solid #6044ac;outline-offset:3px}
+#field #fc-report{margin-top:1rem}
+#field #fc-issue{font-weight:700;color:#8b301b}
+#field .fc-result{break-inside:avoid}
+</style>
+</head>
+<body>
+<h1>Isomentor · Field checks</h1>
+<main>
+<div id="field">
+<p>These four checks need observations from people. Use the development build in a fresh browser profile. Record the revision, platform, assistive technology, task, expected behavior, actual behavior and the smallest step that reproduces a failure. Omit personal information. A clean automated run alone leaves the item in progress.</p>
+<details>
+<summary>H05 · Follow an electron pair by ear</summary>
+<p>Test with a regular NVDA user on Windows and a VoiceOver user in Safari. Repeat on an iPhone with touch navigation. Let each person use their preferred settings. Read the task without giving the correct endpoints.</p>
+<ol>
+<li>Open <strong>#/mech/sn2</strong>. Ask the learner to start an arrow, identify the pending source, then cancel. Verify they can tell whether the answer is empty.</li>
+<li>Open <strong>Choose by name</strong>. Add a deliberately wrong arrow, submit it and identify the offending arrow and its endpoints from the spoken feedback. Remove that arrow alone.</li>
+<li>Complete the substitution and check it again. For the observer, the oxygen lone pair goes to the substituted carbon and the C–Br bond goes to Br. Check that focus stays reachable and the ordered list, count and outcome agree.</li>
+<li>Open <strong>#/spec/measured/dichloromethane</strong>. Pick a row in Peak values, read the selected mass and intensity and move one peak with a button. Check whether focus and speech follow the new selection.</li>
+</ol>
+<p>Record each outcome as independent, assisted or blocked. Capture the exact missing or repeated announcement. Repeat a failed step on the same browser after the fix.</p>
+</details>
+<details>
+<summary>H08 · Read a crowded mechanism on a phone</summary>
+<ol>
+<li>Use physical iOS Safari and Android Chrome devices. Record viewport, orientation, text setting and page zoom. Start at the regular size, then enlarge text to 135% and try page zoom at 200% where supported.</li>
+<li>Open <strong>#/mech/robinson</strong>. Identify a charged atom and a lone pair, add an arrow, zoom in, pan to both edges, rotate the phone and select Fit. Confirm that the arrow still joins the same endpoints.</li>
+<li>Repeat on <strong>#/spec/measured/1-1-dichloroethene</strong>. Locate the 60.98408 base peak using the table. Zoom to M. The peak at 95.95340 should still read 59.8%. Return to full range and find the base peak again.</li>
+</ol>
+<p>Check for clipped charges, overlapping labels, unreachable controls, accidental arrows during scrolling and page-wide sideways movement. Record whether zoom was needed, what it fixed and what remains unreadable. Distinguish scrolling inside the numeric table from scrolling the entire page.</p>
+</details>
+<details>
+<summary>A06 · Compare equivalent exam sections</summary>
+<ol>
+<li>In <strong>#/mock</strong>, preview forms A and B with the same topic scope, mode and time. Repeat with Topic 14 only and a shortened time. For each section record available questions, maximum independent points, self-assessed points and any mismatch warning.</li>
+<li>In a separate test profile, finish both forms. Reconcile each maximum with the preview. Separate missing sections and changed keys. Keep the original first answers even if a retry succeeds.</li>
+<li>Before inviting volunteers, have an instructor review topic coverage, grading rules and expected difficulty. Freeze the version and decide how much difference would matter. Balance form order across learners and keep timing, accommodations and practice opportunities comparable.</li>
+<li>Compare only the same domains and formats with matching weights. For each matched section report its denominator and both first-attempt scores. Separate self-assessment. Track omissions, prior exposure and the order of attempts. If no section matches, report no comparison.</li>
+</ol>
+<p>Keep the preview check and difficulty study separate. A small score difference can result from order, practice or sample size. Leave difficulty calibration open until the evidence supports it.</p>
+</details>
+<details id="fc-pilot">
+<summary>M08 · Calculate the seven-day pilot results</summary>
+<p>Follow the <a href="https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/codex/isomentor-first-release/tools/learning-pilot.md" target="_blank" rel="noopener noreferrer">formal charge protocol</a> after instructor review. Use different forms immediately and on days 6–8. Score both structures correct only when all three fields on each were correct on the first unaided attempt. Include returners who skipped or used help in the return count.</p>
+<p>Enter group totals after the last return window. Include each person once. Enter zero for an empty group. This calculator keeps no saved entries and sends no data. The planned limit is 40 assignments across both groups.</p>
+<form id="fc-form" autocomplete="off">
+<div class="fc-pair" id="fc-inputs"></div>
+<button type="submit">Calculate results</button>
+<button type="reset">Clear counts</button>
+</form>
+<p id="fc-issue" role="alert"></p>
+<div id="fc-report" tabindex="-1" aria-live="polite"></div>
+<p>The immediate denominator is everyone who started. The delayed denominator is everyone who returned on time. The missing-data range puts all missing learners first among the unsuccessful, then among the successful. It uses everyone assigned. The <a href="https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm" target="_blank" rel="noopener noreferrer">95% Wilson intervals</a> describe uncertainty in each observed proportion.</p>
+<p>Report experience, warm-up, test order, late returns and help separately. This is a descriptive pilot. Check imbalances and missing visits before interpreting differences. Calculation leaves the tracker status unchanged.</p>
+</details>
+</div>
+</main>
+<script id="field-script">
+(()=>{
+  const byId=id=>document.getElementById(id);
+  const form=byId('fc-form'), issue=byId('fc-issue'), report=byId('fc-report');
+  const arms=['Topic 1 guide','Guided example'];
+  const fields=['Assigned','Started','Both correct immediately','Returned on days 6–8','Both correct on return'];
+  byId('fc-inputs').innerHTML=arms.map((arm,i)=>`<fieldset><legend>${arm}</legend>${fields.map((label,k)=>
+    `<label>${label}<input type="number" name="group${i}-${k}" inputmode="numeric" required min="0" max="40" step="1"></label>`).join('')}</fieldset>`).join('');
+  const pct=x=>(x*100).toFixed(1)+'%';
+  function outcome(x,n){
+    if(!n)return 'No observations';
+    const z=1.95996398454,p=x/n,denom=1+z*z/n;
+    const center=(p+z*z/(2*n))/denom;
+    const radius=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/denom;
+    return `${x}/${n} · ${pct(p)} (95% interval ${pct(Math.max(0,center-radius))} to ${pct(Math.min(1,center+radius))})`;
+  }
+  function group([assigned,started,immediate,returned,delayed],i) {
+    const missing=assigned-returned;
+    return `<section class="fc-result"><h3>${arms[i]}</h3>
+      <p><b>Immediate</b> · ${outcome(immediate,started)}</p>
+      <p><b>Day seven</b> · ${outcome(delayed,returned)}</p>
+      <p><b>Missed window</b> · ${assigned?missing+'/'+assigned+' · '+pct(missing/assigned):'No observations'}</p>
+      <p><b>Missing-data range</b> · ${assigned?pct(delayed/assigned)+' to '+pct((delayed+missing)/assigned):'No observations'}</p></section>`;
+  }
+  function reset(){report.replaceChildren();issue.textContent='';}
+  form.oninput=reset;
+  form.onreset=reset;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    reset();
+    const rows=arms.map((_,i)=>fields.map((_,k)=>form.elements[`group${i}-${k}`].valueAsNumber));
+    function fail(i,k,message){
+      issue.textContent=message;
+      form.elements[`group${i}-${k}`].focus();
+    }
+    for(const [i,r] of rows.entries()){
+      for(const [a,b] of [[1,0],[2,1],[3,1],[4,3]]) if(r[a]>r[b])
+        return fail(i,a,arms[i]+' · '+fields[a]+' cannot exceed '+fields[b].toLowerCase()+'.');
+    }
+    const [a,b]=rows;
+    if(a[0]+b[0]>40)return fail(1,0,'The combined count exceeds 40 assignments. Check for duplicate counts or a different protocol.');
+    const diff=a[3]&&b[3]?((b[4]/b[3]-a[4]/a[3])*100).toFixed(1)+' percentage points':'Unavailable until each group has an on-time return.';
+    report.innerHTML=`<div class="fc-pair">${rows.map(group).join('')}</div><p><b>Day seven, guided minus guide</b> · ${diff}</p>`;
+    report.focus();
+  };
+})();
+</script>
+</body>
+</html>
