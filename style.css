@@ -575,13 +575,17 @@ html:has(.pk-dialog[open]){overflow:hidden}
 .pk-dialog #pkctl{position:sticky;bottom:0;z-index:2;border-top:1px solid var(--line)}
 #pkfb,#pkhints{scroll-margin-block:4rem}
 @media (max-width:720px){
-  #app .card:has(.pk-task){padding:.65rem}
-  .pk-task .rxnrow:has(#pkprod){display:grid;grid-template-columns:2fr 3fr;gap:.45rem;margin:.32rem 0}
+  /* Leave room for a wrapped grading note above the full-size touch canvas. */
+  #app:has(> .crumbs + .card .pk-task){padding-top:.4rem}
+  #app .card:has(.pk-task){padding:.4rem .65rem .65rem}
+  #app > .crumbs + .card:has(.pk-task){margin-top:.4rem}
+  .pk-task .rxnrow:has(#pkprod){display:grid;grid-template-columns:2fr 3fr;gap:.45rem;margin:.2rem 0}
   .pk-task #pkprod{display:none}
   .pk-task :is(figure,.rxnarrow){min-width:0;overflow-wrap:anywhere}
   .pk-task .rxnarrow{justify-self:center}
   .pk-task .rxnarrow svg{max-width:100%}
-  .pk-task :is(.q,.note){margin:.22rem 0;line-height:1.35}
+  .pk-task :is(.q,.note){margin:.12rem 0;line-height:1.3}
+  .pk-task .q{font-size:1.05rem}
   .pk-task .rxnrow:has(#pkprod) mol-figure{max-width:min(23vw,5.3rem)}
   .pk-task .sketcher{margin-top:.4rem}
   .sk-tools button{flex-grow:1;min-width:2.1rem;padding:.28rem .35rem}

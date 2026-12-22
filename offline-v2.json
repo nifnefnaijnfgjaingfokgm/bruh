@@ -1,6 +1,6 @@
 {
  "format": 2,
- "version": "b8d3e4191a5e36963f9769fe878e44d1371a433fda41fb1da4dde150d41c4da3",
+ "version": "4b6b32e137dc4215da77409b47e5b4094d967d47ec251f07924719e62ce163f8",
  "assets": [
   {
    "path": "./",
@@ -914,8 +914,8 @@
   },
   {
    "path": "style.css",
-   "bytes": 88854,
-   "sha256": "c420629e523d4cdd8e5cb15a79a1374f7d3bfcfef6019f9265183b0641fd31d8"
+   "bytes": 89093,
+   "sha256": "0db4b82ed0a8ddc1bbeb08d828fc3564196ce29160a200a0610b87defb97e7f3"
   },
   {
    "path": "sw.js",

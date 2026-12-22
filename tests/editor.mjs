@@ -18,6 +18,10 @@ export async function editorChecks(browser, base) {
         rect('#pkcheck').bottom <= (document.querySelector('.pk-dialog').open ? innerHeight : rect('.top nav').top);
     });
     assert(await fits(),'reaction, canvas and action bar fit at 375 × 812');
+    // Give the note two lines even on platforms with narrower system fonts.
+    const wrap = await p.addStyleTag({content: '.pk-task .note {max-width: 14rem}'});
+    assert(await fits(),'a wrapped grading note leaves the full drawing canvas accessible');
+    await wrap.evaluate(node => node.remove());
     await p.tap('#pkexpand'); assert(await fits(), 'expanded canvas fits');
     // Touch-only template, with a reversible move and clear.
     const tool = async name => p.tap(`#pksk [data-t="${name}"]`);
