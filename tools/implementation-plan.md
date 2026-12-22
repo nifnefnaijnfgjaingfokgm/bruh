@@ -6,6 +6,16 @@ This implementation starts at `cb110887`. The original review covered 113 items 
 
 ## Release notes
 
+### 22 December 2026 · Branch 11
+
+- **Inspect atoms.** Open Practice → Arrow pushing → Robinson annulation. Select Inspect atoms, choose atom 11 and follow its bond to atom 10. The outline includes charge signs and lone pairs. Atom numbers correspond to Choose by name. Fit returns to the full structure. Each step keeps its drawing when you zoom or inspect.
+- **Keyboard and spoken feedback.** Tab to Choose arrows by name to skip the SVG targets. Hints name the source, charge and atom number. The diagram follows focus at high zoom. A virtual click also activates an endpoint. After advancing, focus moves to the next instruction.
+- **Correction.** Check an SN2 answer with the second arrow pointing to carbon. Edit that arrow and change the destination to bromine. Keep original or Escape cancels. A duplicate cannot replace another arrow. Changing a connection clears stale feedback, preserves the other arrows and retains the first outcome in the website log. Timed simulation does not reveal the answer during edits.
+- **Offline practice file.** Run `node tools/build_arrow_practice.mjs ../Isomentor-arrow-practice.html` with a new output path. The standalone practice file uses the same renderer, data and checker, with no site profile. It covers 145 exercises and 47 product views across 47 mechanisms. Opening another reaction keeps drawn answers in the tab. Reloading clears that session.
+- **Local verification.** At 320 CSS pixels and 135% text with charge circles on, headless Chromium rendered 192 views. Each of 1,447 atom selections and 175 charges was visible in inspection mode. The smallest measured charge font was approximately 18.36 CSS pixels there. In Fit, 130 of the 141 views with charges had signs below 12 CSS pixels in this stress test. The test checked 3,213 keyboard focus positions at maximum zoom, including source choices and destinations after selecting the first source for each exercise. The portable test completed all 145 worked paths offline. See [geometry and editing checks](../tests/inspect.mjs) and [portable practice checks](../tests/portable.mjs).
+- **Remaining evidence.** H05 and H08 stay partial. Browser geometry cannot establish spoken output, physical-device usability or comprehension. Use [Field checks](field-checks.html) to record observations. A06 and M08 still require volunteer data.
+
+
 ### 21 December 2026 · Branch 10
 
 - **Experimental mass spectra.** Open Practice → Spectra → Model vs. measured, or follow the Topic 14 link. Compare the model with eight Empa peak lists containing 191 observations. The rows share a mass axis and retain their individual intensity scales when zoomed. The buttons and numerical table provide a keyboard route to every peak.
@@ -422,7 +432,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **H05 · P1 · Expose interactive diagrams as controls** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/mech.js#L79)
   - Use a named group for interactive SVGs, image semantics for static ones and an ordered source/target alternative. Test with actual assistive technology.
   - Verify — NVDA and VoiceOver users can identify the selected source, destination, error and recovery without relying on visual coordinates.
-  - **Partial.** Mechanisms have named sources, destinations, arrow lists, check results and cancel controls. Test the complete flow with VoiceOver and NVDA.
+  - **Partial.** Named controls, single-arrow edits and virtual activation passed in Chromium. Verify spoken output, cancellation, repair and focus order with VoiceOver and NVDA users.
 - [x] **H06 · P1 · Fix the review shortcut contrast** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css)
   - Remove opacity from that label or choose a verified foreground. Extend theme checks from color tokens to final composited states.
   - Verify — Normal-size key text reaches at least 4.5:1 in every shipped theme, including hover and focus.
@@ -432,7 +442,7 @@ P0 covers access and correctness. P1 addresses consequential interactions. P2 co
 - [ ] **H08 · P1 · Scale diagrams independently from text** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/style.css#L187)
   - Fit the actual molecule bounds. Put zoom, fit and pan controls outside the drag surface and use a larger lower bound for label size.
   - Verify — A dense diagram and long charges are readable at an enlarged text setting with no loss of reachable targets.
-  - **Partial.** Zoom, fit and pan are available on structures and mechanisms. Some dense diagrams still require manual zoom. Check label sizing on physical devices.
+  - **Partial.** Inspect atoms enlarges labels and follows bonds, and zoom follows keyboard focus. Fit can still make small charges hard to read. Verify inspection, rotation and reachability on physical phones.
 - [x] **H09 · P2 · Expose progress visually and in words** · [Source](https://github.com/nifnefnaijnfgjaingfokgm/bruh/blob/cb110887de72be6fedacb8b5f94192c138f48ffc/js/app.js#L789)
   - Label each skill with a numerator, denominator and date range. Add expandable text tables and readable names for charts.
   - Verify — Touch and keyboard users retrieve the same numbers as a mouse user without long-pressing or guessing bar lengths.

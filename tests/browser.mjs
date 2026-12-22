@@ -1,3 +1,4 @@
+import { portableChecks } from './portable.mjs';
 import { fieldChecks } from './field.mjs';
 import { landingChecks, diagramChecks, revisionChecks } from './revisions.mjs';
 import { measuredChecks } from './measured.mjs';
@@ -19,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { offlineChecks } from './offline.mjs';
 import { learningChecks } from './learning.mjs';
 import { planningChecks } from './planning.mjs';
+import { inspectChecks } from './inspect.mjs';
 import { arrowChecks } from './arrows.mjs';
 import { spatialChecks } from './spatial.mjs';
 import { editorChecks } from './editor.mjs';
@@ -45,6 +47,8 @@ let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { annotate('could not load Playwright: ' + (e?.stack || e)); process.exit(1); }
 try {
   const browser = await chromium.launch();
+  await portableChecks(browser);
+  await inspectChecks(browser, BASE);
   await fieldChecks(browser, BASE);
   await measuredChecks(browser, BASE);
   await landingChecks(browser, BASE);

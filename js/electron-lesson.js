@@ -98,6 +98,7 @@ export function mountIntro(mode) {
     $('#check-transfer').disabled=false;
     const sim=createMech(host,st,{initial:[st.arrows[0]],onEdit:()=>note.textContent=''});
     $('#check-transfer').onclick=()=>{
+      if(sim.resumeEdit())return;
       const r=sim.check();
       if (r.wrong || r.missing) {
         const x=explainCheck(r,{steps:[st]},0,{arrows:[{miss:['Start with the nitrogen pair.','The H–Cl bond has a pair to move.']}]});

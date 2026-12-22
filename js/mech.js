@@ -17,7 +17,10 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
   const bonds = step.bonds.map(([a, b, o = 1, style]) => ({ a, b, o, style, k: bkey(a, b) }));
   const answerSets = [step.arrows, ...(step.alts || [])], answers = answerSets.map(set => new Set(set.map(arrowKey)));
   const validPlace = k => typeof k === 'string' && (Object.hasOwn(atoms, k.replace(/^lp:/, '')) || bonds.some(b => b.k === k));
-  const valid = initial.filter(a => Array.isArray(a) && a.length === 2 && a.every(validPlace));
+  const valid = initial.filter(a => Array.isArray(a) && a.length === 2 && a.every(k=>typeof k==='string'))
+    .map(pair=>pair.map(normalizePlace)).filter(([f,t])=>
+      [f,t].every(validPlace) && (f.startsWith('b:') || (f.startsWith('lp:') && atoms[f.slice(3)]?.lp)) &&
+      !t.startsWith('lp:') && f!==t && f!=='lp:'+t);
   let drawn = [...new Map(valid.map(a=>[arrowKey(a),a])).values()], marks = null, solved = !step.arrows.length;
   const cx = step.atoms.reduce((s, a) => s + a.x, 0) / step.atoms.length, cy = step.atoms.reduce((s, a) => s + a.y, 0) / step.atoms.length;
   const labeled = a => a.t !== '';
@@ -74,15 +77,18 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
 
   // Keyboard: Tab to an electron source (a lone pair or a bond) and press Enter, then Tab to the target (an atom or a
   // bond) and press Enter. Escape cancels. Each place is announced by name; a live region says what was drawn.
-  let kSel = null, kFocus = null;
-  const nameOf = id => { const a = atoms[id]; const t = (a.t || 'C').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)); return `${t}${a.c ? ' ('+a.c+')' : ''}, atom ${step.atoms.indexOf(a) + 1}`; };
+  let kSel = null, kFocus = null, editing = null;
+  const nameOf = id => { const a = atoms[id]; const t = (a.t || 'C').replace(/[₀-₉]/g, d => '₀₁₂₃₄₅₆₇₈₉'.indexOf(d)); return `${t}${a.c==='-'?', negative charge':a.c==='+'?', positive charge':''}, atom ${step.atoms.indexOf(a) + 1}`; };
   const placeName = (k, kind = k.startsWith('lp:') ? 'lp' : k.startsWith('b:') ? 'bond' : 'atom') => kind === 'lp' ? `lone pair on ${nameOf(k.slice(3))}` : kind === 'bond' ? (([p, q]) => `${['','single','double','triple'][bonds.find(b=>b.k===k)?.o] || ''} bond between ${nameOf(p)} and ${nameOf(q)}`)(k.slice(2).split('-')) : nameOf(k);
   const kb = (k, kind) => {
     const can = solved ? false : kSel ? kind !== 'lp' && k !== kSel && kSel !== 'lp:'+k : kind !== 'atom';
     return can ? ` tabindex="0" role="button" data-k="${k}" aria-label="${kSel ? 'Arrow to the ' : 'Start an arrow at the '}${placeName(k, kind)}"` : '';
   };
-  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="${interactive ? 'group' : 'img'}" aria-label="${label || (interactive ? 'Mechanism step. Choose a lone pair or bond, then an atom or bond.' : 'Mechanism step')}"></svg>`;
+  host.innerHTML = `<svg class="mech" viewBox="0 0 ${W} ${H}" role="${interactive ? 'group' : 'img'}"></svg>`;
   const svg = host.querySelector('svg');
+  svg.setAttribute('aria-label',label || (interactive
+    ? 'Mechanism step. Choose a lone pair or bond, then an atom or bond.'
+    : (step.note || 'Mechanism step')+' Use Inspect atoms for labels, charges and connected atoms.'));
   const viewer = mechanismView(host, svg, step);
   let input = null, lastEdit = null;
   function draw(preview) {
@@ -103,6 +109,7 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
     }
     for (const a of step.atoms) {
       const an = anchor(a);
+      h += '<g class="mv-label">';
       if (labeled(a)) h += `<text x="${a.x + (an === 'start' ? -6.5 : an === 'end' ? 6.5 : 0)}" y="${a.y}" class="atom${a.hl ? ' hl' : ''}" text-anchor="${an}" dominant-baseline="central">${a.t}</text>`;
       // The charge sits up and to the right of the label, or at angle ca (degrees) where a bond is in the way.
       const ca = a.ca == null ? null : a.ca * Math.PI / 180, qx = ca == null ? a.x + labelR(a) * 0.75 + 4 : a.x + 22 * Math.cos(ca), qy = ca == null ? a.y - 13 : a.y + 22 * Math.sin(ca);
@@ -113,6 +120,7 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
         if (interactive && p === lpPos[a.id][0]) hL += `<circle cx="${p.x}" cy="${p.y}" r="9" class="hit lphit" data-src="lp:${a.id}"${kb('lp:' + a.id, 'lp')}/>`;
         else if (interactive) hL += `<circle cx="${p.x}" cy="${p.y}" r="9" class="hit lphit" data-src="lp:${a.id}"/>`;
       }
+      h += '</g>';
       if (interactive) hA += `<circle cx="${a.x}" cy="${a.y}" r="${Math.max(11, labelR(a))}" class="hit" data-tgt="${a.id}"${kb(a.id, 'atom')}/>`;
     }
     h += hA + hB + hL;
@@ -123,30 +131,48 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
     if (preview) h += curve(preview.f, preview.p, 'preview');
     if (kSel) { const p = pointOf(kSel); h += `<circle cx="${p.x}" cy="${p.y}" r="13" class="hintring ksel"/>`; }
     svg.innerHTML = h;
-    if (!preview) viewer.fit();
+    if (!preview) {
+      viewer.fit();
+      if (kSel) viewer.reveal(svg.querySelector('.ksel'));
+    }
     if (!preview) input?.sync(drawn, marks);
     if (kFocus) { svg.querySelector(`[data-k="${kFocus}"]`)?.focus(); kFocus = null; }
   }
   if (interactive) {
     input = arrowInput(svg, {
-      atoms:step.atoms, bonds, lpPos, describe:placeName,
+      atoms:step.atoms, bonds, lpPos, describe:placeName, viewer,
+      editing:()=>editing, edit:i=>{editing=i;},
       locked:() => solved, selection:() => kSel,
       select:f => { kSel = f; }, redraw:draw,
       connect(f,t,keyboard) {
         if (solved) return '';
-        const duplicate = drawn.some(d => arrowKey(d) === arrowKey([f,t]));
-        if (!duplicate) { drawn.push([f,t]); marks = null; }
-        kSel = null; kFocus = keyboard ? f : null;
+        const key=arrowKey([f,t]);
+        const duplicate=drawn.some((d,i)=>i!==editing && arrowKey(d)===key);
+        if (duplicate && editing!=null) return 'That arrow is already drawn. Choose another endpoint or cancel.';
+        const index=editing, changed=index==null || arrowKey(drawn[index])!==key;
+        if (!duplicate && changed) { drawn[index ?? drawn.length]=[f,t]; marks=null; }
+        editing=null; kSel=null; kFocus=keyboard?f:null;
         draw();
-        return duplicate ? 'That arrow is already drawn.' : `Added arrow ${drawn.length}. ${placeName(f)} → ${placeName(t)}.`;
+        if (duplicate) return 'That arrow is already drawn.';
+        const action=index==null?`Added arrow ${drawn.length}`:changed?`Updated arrow ${index+1}`:`Arrow ${index+1} is unchanged`;
+        return `${action}. ${placeName(f)} to ${placeName(t)}.`;
       },
-      remove(i) { if (!solved) { kSel = null; drawn.splice(i,1); marks = null; draw(); } }
+      remove(i) { if (!solved) { editing = null; kSel = null; drawn.splice(i,1); marks = null; draw(); } }
     });
   }
   draw();
 
   return {
+    edit(i) {
+      if (interactive && !solved && drawn[i]) input.begin(i,drawn[i]);
+    },
+    resumeEdit(){
+      if (editing==null) return false;
+      input.resume();
+      return true;
+    },
     check() {
+      editing=null;
       kSel = null;
       const got = drawn.map(arrowKey);
       // Grade against whichever accepted answer set matches best.
@@ -173,15 +199,18 @@ export function createMech(host, step, { onSolved = () => {}, initial = [], onEd
       if (answers.some(set => set.size===got.size && [...set].every(k=>got.has(k)))) return null;
       const miss = step.arrows.find(a => !got.has(arrowKey(a)));
       if (!miss) return null;
+      svg.querySelector('[data-hint-mark]')?.remove();
       const p = pointOf(miss[0]);
       const ring = document.createElementNS(NS, 'circle');
       ring.setAttribute('cx', p.x); ring.setAttribute('cy', p.y); ring.setAttribute('r', 13); ring.setAttribute('class', 'hintring');
+      ring.setAttribute('data-hint-mark','');
       svg.append(ring);
-      return miss[0].startsWith('lp:') ? 'a lone pair' : 'a bond';
+      viewer.reveal(ring);
+      return 'the '+placeName(normalizePlace(miss[0]));
     },
-    reveal() { kSel = null; drawn = step.arrows.map(a => [...a]); marks = drawn.map(() => true); solved = true; draw(); },
-    clear() { if (solved) return; kSel = null; drawn = []; marks = null; draw(); input?.announce('Arrows cleared.'); },
-    undo() { if (solved) return; kSel = null; drawn.pop(); marks = null; draw(); input?.announce(`${drawn.length} arrows remain.`); },
+    reveal() { editing=null; kSel = null; drawn = step.arrows.map(a => [...a]); marks = drawn.map(() => true); solved = true; draw(); },
+    clear() { if (solved) return; editing=null; kSel = null; drawn = []; marks = null; draw(); input?.announce('Arrows cleared.'); },
+    undo() { if (solved) return; editing=null; kSel = null; drawn.pop(); marks = null; draw(); input?.announce(`${drawn.length} arrows remain.`); },
   };
 }
 

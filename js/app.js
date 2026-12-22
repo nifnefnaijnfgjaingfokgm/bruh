@@ -932,16 +932,17 @@ function mountInteractive(c, done, work) {
     };
     const sim = createMech($('#mech'), st, {
       initial: work?.draft.arrows,
-      onEdit(arrows) { if (work) { work.draft.arrows = arrows; work.save(); } },
+      onEdit(arrows) { fb.replaceChildren(); if (work) { work.draft.arrows = arrows; work.save(); } },
       onSolved: () => { $('#mctl').hidden = true; fb.innerHTML = `<p class="ok">✓ ${esc(st.after)}</p>`;
         work?.record(help ? 'assisted' : 'right', work.draft.arrows?.map(a => describeArrow(st, a)).join(', '));
         done(help ? 2 : 3, help ? 'You needed a hint or a second check, so Hard is suggested.' : 'Clean solve, so Good is suggested. Press Easy if it felt automatic.'); } });
-    $('#mcheck').onclick = () => { const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) {
+    linkArrowEdits(fb,sim);
+    $('#mcheck').onclick = () => { if (sim.resumeEdit()) return; const r = sim.check(); if (!r.wrong && !r.missing) return; if (r.items.length) {
         const why = explainCheck(r, c.m, c.i, NOTES.mech[c.m.id]);
         noteHelp('miss', r.items.map(x => describeArrow(st, x.arrow)).join(', '), why.bad[0] || why.next);
       }
       fb.innerHTML = arrowFeedback(r, c.m, c.i); };
-    $('#mhint').onclick = () => { const h = sim.hint(); noteHelp('assisted'); fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
+    $('#mhint').onclick = () => { const h = sim.hint(); noteHelp('assisted'); fb.innerHTML = h ? `<p class="muted">💡 Start at ${esc(h)}. Look for the ring.</p>` : '<p class="muted">Every arrow is there. Press Check.</p>'; };
     $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
     $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
     $('#mshow').onclick = () => { work?.record('revealed'); sim.reveal(); $('#mctl').hidden = true; fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p>`; done(1, 'You looked at the answer, so Again is suggested: it comes back soon.'); };
@@ -1853,9 +1854,15 @@ function deckDue(deck, wrap = true) {
 function scheduleFirst(id, g) { if (S.cards[id]?.reps) return; grade(id, g); updateDue(); }
 const mechDone = id => !!S.mech?.[id];
 // After Check: how many are right, why each numbered arrow is wrong, and a nudge toward the next one.
+function linkArrowEdits(fb,sim) {
+  fb.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-edit-arrow]');
+    if(btn)sim.edit(+btn.dataset.editArrow);
+  });
+}
 function arrowFeedback(r, m, i) {
   const x = explainCheck(r, m, i, NOTES.mech[m.id]);
-  return `<p class="${x.bad.length ? 'no' : 'muted'}"><b>${esc(x.title)}</b></p>${x.bad.length ? `<ol class="whyarrows">${x.bad.map((w,index) => `<li data-number="${x.numbers[index]}">${esc(w)}</li>`).join('')}</ol>` : ''}${x.next ? `<p>${esc(x.next)}</p>` : ''}${x.bad.length ? '<p class="muted ins-small">Tap a numbered arrow to remove it.</p>' : ''}`;
+  return `<p class="${x.bad.length ? 'no' : 'muted'}"><b>${esc(x.title)}</b></p>${x.bad.length ? `<ol class="whyarrows">${x.bad.map((w,index) => `<li data-number="${x.numbers[index]}">${esc(w)} <button type="button" data-edit-arrow="${x.numbers[index]-1}">Edit arrow ${x.numbers[index]}</button></li>`).join('')}</ol>` : ''}${x.next ? `<p>${esc(x.next)}</p>` : ''}${x.bad.length ? '<p class="muted ins-small">Edit either endpoint, or remove the arrow from the diagram or the list.</p>' : ''}`;
 }
 let mcur = null; // { m, i, sim, solvedRaw, revealed }
 
@@ -2061,7 +2068,8 @@ pages.mech = ([id, mode]) => {
       <div class="card howto"><b>How it works</b><ol>
         <li>Tap a <b>lone pair</b> (a pair of dots) or the middle of a <b>bond</b>. The source gets a ring. Use Cancel to start over.</li>
         <li>Tap an <b>atom</b> or a <b>bond</b> where the electrons go. For crowded diagrams, open Choose by name to select both ends.</li>
-        <li>Draw every arrow for the step, then press <b>Check</b>. Tap an arrow to delete it.</li></ol>
+        <li>Use <b>Inspect atoms</b> to enlarge a label and follow its bonds. Fit restores the whole diagram.</li>
+        <li>Draw every arrow for the step, then press <b>Check</b>. To fix one arrow, choose <b>Edit</b>. Both endpoints stay in place until you replace it.</li></ol>
         <p class="muted">${done} of ${MECHS.length} mechanisms finished. Steps you try are also saved as review cards, under Practice.</p>
         ${deckDue('mech')}</div>
       ${kinds.map(k => `<h2>${esc(k)}</h2><div class="grid">${MECHS.filter(m => m.kind === k).map(m => `<a class="tile${mechDone(m.id) ? ' done' : ''}" href="#/mech/${m.id}"><b>${mechDone(m.id) ? '✓ ' : ''}${esc(m.title)}</b><small>${m.steps.filter(s => s.arrows.length).length} step${m.steps.filter(s => s.arrows.length).length > 1 ? 's' : ''} · ${esc(m.summary)}</small></a>`).join('')}</div>`).join('')}`;
@@ -2073,7 +2081,7 @@ pages.mech = ([id, mode]) => {
   const nArrows = st.arrows.length;
   return `<p class="crumbs"><a href="#/mech">Arrow pushing</a> · ${esc(m.kind)}</p><h1>${esc(m.title)}</h1>${mechTabs(m, 'try')}${NOTES.mech[m.id] ? `<p class="muted ins-small"><b>Conditions:</b> ${esc(NOTES.mech[m.id].conditions)}</p>` : ''}
     <div class="steps">${m.steps.map((_, k) => `<span class="${k < mcur.i ? 'done' : k === mcur.i ? 'on' : ''}"></span>`).join('')}</div>
-    <div class="card mechcard"><p class="mnote">${esc(st.note)}${nArrows ? ` <span class="tag">${arrowCount(st)}</span>` : ''}</p>
+    <div class="card mechcard"><p class="mnote" tabindex="-1">${esc(st.note)}${nArrows ? ` <span class="tag">${arrowCount(st)}</span>` : ''}</p>
       <div class="term-list" data-term-list="lone pair,nucleophile,electrophile,leaving group"><small>Look up</small></div>
       <div id="mech"></div>
       ${nArrows ? `<div class="row" id="mctl"><button class="pri" id="mcheck">Check</button><button id="mhint">${icon('hint')} Hint</button><button id="mundo">Undo</button><button id="mclear">Clear</button><button id="mshow" class="ghost">${icon('answer')} Show answer</button></div>
@@ -2091,6 +2099,7 @@ pages.mech.after = async ([id, mode]) => {
   const fb = $('#mfb');
   const tally = {};
   const sim = createMech($('#mech'), st, {
+    onEdit:()=>fb?.replaceChildren(),
     onSolved: () => {
       $('#mctl').hidden = true;
       if (st.arrows.length) { Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: !tally.first, extra:{result:tally.first || 'right'} }); scheduleFirst(mechCardId(m.id, mcur.i), tally.first ? 2 : 3); }
@@ -2101,10 +2110,13 @@ pages.mech.after = async ([id, mode]) => {
   function advance() {
     mcur.i++;
     if (mcur.i === m.steps.length - 1 && !mcur.revealed) { S.mech ||= {}; S.mech[m.id] = today(); save(); }
-    show();
+    const page=location.hash;
+    show().then(()=>{ if (page===location.hash) $('.mechcard .mnote')?.focus(); });
   }
   if (!$('#mcheck')) { const a = $('#magain'); if (a) a.onclick = () => { mcur = null; show(); }; return; }
+  linkArrowEdits(fb,sim);
   $('#mcheck').onclick = () => {
+    if (sim.resumeEdit()) return;
     const r = sim.check();
     if (!r.wrong && !r.missing) return;
     if (r.items.length) tally.first ||= 'miss'; // Check with nothing drawn isn't a mistake
@@ -2112,7 +2124,7 @@ pages.mech.after = async ([id, mode]) => {
   };
   $('#mhint').onclick = () => {
     const h = sim.hint(); tally.first ||= 'assisted';
-    fb.innerHTML = h ? `<p class="muted">💡 The circled spot is ${h}. Where do those electrons want to go?</p>` : '<p class="muted">Every arrow is there. Press Check.</p>';
+    fb.innerHTML = h ? `<p class="muted">💡 Start at ${esc(h)}. Look for the ring. Where do those electrons want to go?</p>` : '<p class="muted">Every arrow is there. Press Check.</p>';
   };
   $('#mundo').onclick = () => { sim.undo(); fb.innerHTML = ''; };
   $('#mclear').onclick = () => { sim.clear(); fb.innerHTML = ''; };
@@ -2120,7 +2132,7 @@ pages.mech.after = async ([id, mode]) => {
     $('#mctl').hidden = true;
     mcur.revealed = true; sim.reveal(); Log.add({ id: mechCardId(m.id, mcur.i), kind: 'mech', score: 0, extra:{result:tally.first || 'revealed'} }); scheduleFirst(mechCardId(m.id, mcur.i), 1);
     fb.innerHTML = `<p class="muted">Here's how the electrons move. ${esc(st.after)}</p><button class="pri" id="mnext">Next step →</button>`;
-    $('#mnext').onclick = advance;
+    $('#mnext').onclick = advance; $('#mnext').focus();
   };
 };
 

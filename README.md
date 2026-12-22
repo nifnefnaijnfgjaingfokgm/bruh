@@ -164,6 +164,18 @@ For the four partial items, open [field checks](tools/field-checks.html) in a br
 - **Practice → Build a practice set** keeps detailed keys for the latest three sets on this device. Keys include written submissions and travel with the progress export. Exact-item retries leave the completed score untouched.
 - **About → Your data** previews imports and can restore the profile from before the last replacement. Imports replace the whole study profile. Finish an active exam first. Failed progress, log and notebook writes trigger a retry and export notice. Keep that tab open until recovery.
 
+## Inspecting a mechanism
+
+Open Arrow pushing, then choose Robinson annulation. Use **Inspect atoms** to read a label and charge, count the marked lone pairs and follow any bond to a neighbor. The overlay follows the actual label bounds. Fit restores the whole structure. Keyboard focus pans the diagram at high zoom. Tab to **Choose arrows by name** to bypass the individual drawing targets.
+
+After Check, **Edit arrow** opens the original endpoints for that arrow. Change either endpoint and choose Replace. Keep original or Escape cancels the change. The original response still counts for review. In a simulation, finish or cancel the edit before submitting. Inspecting an atom adds no answer.
+
+### Standalone practice
+
+Run `node tools/build_arrow_practice.mjs ../Isomentor-arrow-practice.html` from the project root with a new output filename. Open the resulting file in a browser with JavaScript enabled. It includes 47 mechanisms, 145 arrow exercises and 47 product views. The file uses the site renderer, answer sets and explanations. It works without a network and keeps drawings in memory only. Switching reactions restores the session draft. Closing or reloading clears the session. Nothing is added to a website account or review queue.
+
+The browser suite includes [geometry and keyboard checks](tests/inspect.mjs) and [an offline run of every practice step](tests/portable.mjs). For testing on phones and with screen readers, see [field checks](tools/field-checks.html).
+
 ## Answer keys and corrections
 
 Open **Practice → Rank it → Answer key corrections** (`#/corrections`). The personal filter uses attempts saved on this device. A retry on that page is unscored. In an answer key, the regular review link still schedules cards. The original result is preserved in both cases.

@@ -1,6 +1,6 @@
 {
  "format": 2,
- "version": "ec626f5f8d10a247ea14f94a31afcf85239abe859510ad4bd93c6aee7d3d9c9a",
+ "version": "b8d3e4191a5e36963f9769fe878e44d1371a433fda41fb1da4dde150d41c4da3",
  "assets": [
   {
    "path": "./",
@@ -539,13 +539,13 @@
   },
   {
    "path": "js/app.js",
-   "bytes": 240740,
-   "sha256": "513f79d1b0c717198585ea6f22738fd6c31db04d20e9ed55d7b1443c2cc466f4"
+   "bytes": 241572,
+   "sha256": "43a27afc34416f64a4f90dd81eb244661f3dec6940794d0db55eadd81e6b3aab"
   },
   {
    "path": "js/arrow-input.js",
-   "bytes": 7395,
-   "sha256": "636044c2fb3eb14371e0e13f79748abe622cc7401bef46d2e49020411b351f80"
+   "bytes": 10000,
+   "sha256": "d91db4716461f954be70df5aac90db97ad7a061bf4d752248b9ee69dd2be707d"
   },
   {
    "path": "js/attempt.js",
@@ -619,8 +619,8 @@
   },
   {
    "path": "js/diagram-key.js",
-   "bytes": 2189,
-   "sha256": "c7b97fd5c790113ccc817295a771baa8391f9075feb148752c3e83495dd0ddbe"
+   "bytes": 2315,
+   "sha256": "cf64e3d72876f331857a3e590fd9c1a22ba3207f5ce026cb74a48006200c146e"
   },
   {
    "path": "js/discovery.js",
@@ -634,8 +634,8 @@
   },
   {
    "path": "js/electron-lesson.js",
-   "bytes": 7935,
-   "sha256": "415909f637a91a29b8ec31bf4de72017f8987b5cf602011ec1eb1fc35389811e"
+   "bytes": 7969,
+   "sha256": "aab10a6588dabe654ed93d666b9672a119d440bb92b966fe0460958c2f3ae0f9"
   },
   {
    "path": "js/energy.js",
@@ -694,13 +694,13 @@
   },
   {
    "path": "js/mech-view.js",
-   "bytes": 2608,
-   "sha256": "99dfbab438719131a5e883fd0fb337c0998523b91aeb40da5af70233fdf9cb28"
+   "bytes": 8433,
+   "sha256": "7267b2fd01cc7ebf849fcfe7ec711e1935420a9f253cf81794879ff23bc56163"
   },
   {
    "path": "js/mech.js",
-   "bytes": 15342,
-   "sha256": "81ebf6499902f6a190a42ccf0099b666bac9e58b8db4ee0684492ed11fdb499a"
+   "bytes": 16698,
+   "sha256": "3ffdd8ab62ca107f5d0873ac178385d3748245734fcae0fb290bea9fd7d2810d"
   },
   {
    "path": "js/mix.js",
@@ -814,8 +814,8 @@
   },
   {
    "path": "js/simulation.js",
-   "bytes": 9475,
-   "sha256": "d5b7c3de25e24b45fd122628dd0889d38be733624efa5605f41a9f91d4f8bf2b"
+   "bytes": 9538,
+   "sha256": "ff97560c787f87f320923c7e4f6d82a4c725bdbb6aa4a1855e7c09942e94646c"
   },
   {
    "path": "js/sketch-controls.js",
@@ -914,8 +914,8 @@
   },
   {
    "path": "style.css",
-   "bytes": 86450,
-   "sha256": "62560f6cc1a04ede4707ee11126f7281e680d5537e6cd5861deb0b76fc9fa35a"
+   "bytes": 88854,
+   "sha256": "c420629e523d4cdd8e5cb15a79a1374f7d3bfcfef6019f9265183b0641fd31d8"
   },
   {
    "path": "sw.js",

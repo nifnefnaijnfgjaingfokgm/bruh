@@ -38,6 +38,15 @@ export async function simulationChecks(browser, base) {
           await p.reload();
           await p.waitForSelector('#simSubmit:enabled');
           assert.equal((await read()).deadline, initial.deadline);
+          const before=(await read()).draft;
+          await p.click('#mech details summary');
+          await p.click('#mech [aria-label="Edit arrow 1"]');
+          await p.click('#simSubmit');
+          assert.match(await p.innerText('.electron-state'),/Keep original/);
+          assert.deepEqual((await read()).draft,before);
+          assert.equal((await read()).index,0);
+          await p.click('#mech [data-back]');
+          assert.equal(await p.locator('#mech .good,#mech .bad').count(),0);
         }
       } else if (section === 'spectra') {
         for (const group of await p.locator('#ev-fields fieldset').all()) await group.locator('input').first().check();

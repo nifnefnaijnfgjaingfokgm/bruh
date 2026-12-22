@@ -1,6 +1,6 @@
 // One pending electron source shared by taps, keyboard controls and a pair
 // of native selectors. Nothing enters the answer until the second endpoint.
-export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect, remove, redraw, selection, locked }) {
+export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect, remove, redraw, selection, locked, viewer, editing, edit }) {
   const pane = document.createElement('div');
   pane.className = 'electron-controls';
   pane.innerHTML = `<div class="electron-state">
@@ -10,17 +10,31 @@ export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect
       <p class="note">Start at a lone pair or bond. End at an atom or bond. Numbers follow the atom list for this step.</p>
       <div class="electron-fields"><label>Electron source<select data-from></select></label>
         <label>Destination<select data-to></select></label></div>
+      <p data-pair hidden></p>
       <button type="button" data-add>Add arrow</button>
+      <button type="button" data-back hidden>Keep original</button>
       <ol aria-label="Your arrows"></ol>
     </details>
     <label class="electron-drag"><input type="checkbox"> Drag arrows by touch</label>`;
-  svg.after(pane);
+  svg.parentElement.append(pane);
+  const shortcut=document.createElement('button');
+  shortcut.type='button';
+  shortcut.className='arrow-shortcut';
+  shortcut.textContent='Choose arrows by name';
+  svg.before(shortcut);
+  const details=pane.querySelector('details');
   const find = s => pane.querySelector(s), say = find('[role=status]'), cancel = find('[data-cancel]');
   const from = find('[data-from]'), to = find('[data-to]'), add = find('[data-add]');
   const list = find('ol'), dragTouch = find('input');
   const help = 'Tap a lone pair or bond, then its destination.';
   const announce = s => { say.textContent = s; };
-  const reset = () => { select(null); redraw(); announce('Arrow canceled. '+help); };
+  const back=find('[data-back]'),pair=find('[data-pair]');
+  shortcut.onclick=()=>{details.open=true;from.focus();};
+  const reset=()=>{
+    const i=editing();
+    edit(null);select(null);redraw();
+    announce(i==null?'Arrow canceled. '+help:`Edit canceled. Arrow ${i+1} is unchanged.`);
+  };
   dragTouch.onchange = () => { svg.classList.toggle('touch-drag',dragTouch.checked); };
   from.add(new Option('Choose a source',''));
   to.add(new Option('Choose a destination',''));
@@ -41,16 +55,34 @@ export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect
     for (const field of [from,to]) field.add(new Option(describe(b.k),b.k));
   }
   let previous = '', gesture = null;
+  function selectionSummary(){
+    const current=editing();
+    back.hidden=current==null;
+    add.textContent=current==null?'Add arrow':'Replace arrow '+(current+1);
+    add.disabled=locked() || !from.value || !to.value;
+    pair.hidden=!from.value;
+    pair.textContent=from.value?(current==null?'':`Editing arrow ${current+1}. `)+
+      describe(from.value)+(to.value?' → '+describe(to.value):''):'';
+  }
+  function begin(i,[f,t]){
+    edit(i);details.open=true;
+    select(f);redraw();to.value=t;
+    selectionSummary();
+    announce(`Editing arrow ${i+1}. Change either endpoint, then replace the arrow or keep the original.`);
+    from.focus();
+  }
   function sync(drawn,marks) {
     const src = selection();
     const solved = locked();
     from.value = src || '';
     cancel.hidden = solved || !src;
     if (previous !== src) {
-      to.value = ''; previous = src;
+      if (editing()==null || !src) to.value='';
+      previous = src;
       announce(src ? `Selected ${describe(src)}. Choose an atom or bond.` : help);
     }
-    add.disabled = solved || !src || !to.value;
+    shortcut.hidden=solved;
+    selectionSummary();
     from.disabled = solved;
     to.disabled = solved || !src;
     dragTouch.parentElement.hidden = solved;
@@ -65,7 +97,11 @@ export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect
         btn.type = 'button'; btn.textContent = 'Remove';
         btn.setAttribute('aria-label',`Remove arrow ${i+1}`);
         btn.onclick = () => { remove(i); announce(`Arrow ${i+1} removed.`); from.focus(); };
-        li.append(btn);
+        const revise=document.createElement('button');
+        revise.type='button';revise.textContent='Edit';
+        revise.setAttribute('aria-label',`Edit arrow ${i+1}`);
+        revise.onclick=()=>begin(i,[f,t]);
+        li.append(btn,' ',revise);
       }
       list.append(li);
     });
@@ -81,21 +117,45 @@ export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect
     const msg = connect(f,t,keyboard);
     announce(msg);
   };
-  from.onchange = () => choose(from.value);
-  to.onchange = () => { add.disabled = !from.value || !to.value; };
-  add.onclick = () => { finish(from.value,to.value); if (!selection()) from.focus(); };
-  cancel.onclick = () => { const f = selection(); reset(); svg.querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true}); };
-  pane.onkeydown = e => {
-    if (e.key==='Escape' && selection()) { e.preventDefault(); e.stopPropagation(); cancel.click(); }
+  from.onchange = () => {
+    choose(from.value);
+    if (editing()!=null && to.value) announce('Proposed arrow '+(editing()+1)+'. '+describe(from.value)+' to '+describe(to.value)+'.');
   };
+  to.onchange = () => {
+    selectionSummary();
+    if(to.value){
+      viewer.reveal(svg.querySelector(`[data-tgt="${to.value}"]`));
+      announce('Proposed arrow. '+describe(from.value)+' to '+describe(to.value)+'.');
+    } else if(from.value)announce('Selected '+describe(from.value)+'. Choose an atom or bond.');
+  };
+  add.onclick = () => { finish(from.value,to.value); if (!selection()) from.focus(); };
+  back.onclick=()=>{reset();from.focus();};
+  cancel.onclick=()=>{
+    const f=selection(),named=details.open && !svg.contains(document.activeElement);
+    reset();
+    if(named)from.focus();
+    else svg.querySelector(`[data-k="${f}"]`)?.focus();
+  };
+  pane.onkeydown = e => {
+    if (e.key==='Escape' && (selection() || editing()!=null)) { e.preventDefault(); e.stopPropagation(); reset(); if(details.open)from.focus(); else find('summary').focus(); }
+  };
+  function activate(k){
+    if(selection())finish(selection(),k,true);
+    else { choose(k); svg.querySelector('[data-k]')?.focus(); }
+  }
+  // Some assistive technologies activate the role=button through a click
+  // without a pointer or a keydown. Pointer clicks are already handled below.
+  svg.addEventListener('click',e=>{
+    const k=e.target.closest?.('[data-k]')?.dataset.k;
+    if(!locked() && k && e.detail===0)activate(k);
+  });
   svg.addEventListener('keydown', e => {
     if (locked()) return;
     if (e.key==='Escape' && selection()) { e.preventDefault(); e.stopPropagation(); cancel.click(); return; }
     const k = e.target.closest?.('[data-k]')?.dataset.k;
     if (!k || !['Enter',' '].includes(e.key)) return;
     e.preventDefault(); e.stopPropagation();
-    if (selection()) finish(selection(),k,true);
-    else { choose(k); svg.querySelector('[data-k]')?.focus(); }
+    activate(k);
   });
   // SVG letterboxing can leave a margin inside the viewport. Use the actual
   // transform, then compare candidates in screen pixels to keep taps forgiving.
@@ -147,5 +207,10 @@ export function arrowInput(svg, { atoms, bonds, lpPos, describe, select, connect
   };
   svg.addEventListener('pointercancel',abort);
   svg.addEventListener('lostpointercapture',abort);
-  return { sync, announce };
+  function resume(){
+    details.open=true;
+    announce('Replace the arrow or choose Keep original before continuing.');
+    from.focus();
+  }
+  return { sync, announce, begin, resume };
 }

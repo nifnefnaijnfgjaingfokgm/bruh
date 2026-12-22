@@ -2,7 +2,8 @@
 const symbols = {
   mech: [
     ['dots','••','Two dots mark one lone pair.'],
-    ['ring','','The ring marks the starting point you chose.'],
+    ['ring','','The solid ring marks a chosen source or a hint.'],
+    ['inspect','','A dashed outline follows the atom you inspect. Select a bond in the inspector to visit its neighbor.'],
     ['preview','','A dotted arrow follows your pointer as you drag.'],
     ['solid','','An arrow starts solid. After Check, a solid arrow is correct.'],
     ['repair','2','A dashed arrow needs a change. Its number matches the arrow list.']

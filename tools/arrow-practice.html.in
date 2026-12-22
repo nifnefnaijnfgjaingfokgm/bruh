@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="notebook">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrow practice · Isomentor</title>
+<style>
+/* SITE_CSS */
+body{margin:0;color:var(--ink)}
+#sheet{max-width:1040px;margin:auto;overflow-wrap:anywhere;padding:1rem}
+#sheet .mast{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem 0 1rem}
+#sheet .mast b{font:700 1.42rem var(--head)}
+#sheet .mast span{color:var(--acc)}
+#sheet .pc-wrap{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:clamp(.75rem,2.7vw,1.6rem)}
+#sheet h1{font-size:clamp(1.5rem,3.5vw,2.1rem);margin:.35rem 0}
+#sheet .pc-scope{font-size:.9rem;color:var(--muted)}
+#pc-subject{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;align-items:center;margin-bottom:.55rem}
+#pc-kicker{font-size:.83rem;font-weight:750;letter-spacing:.065em;color:var(--acc);text-transform:uppercase}
+#pc-instruction{max-width:68ch;margin:.5rem 0 .8rem;font-size:1.04rem}
+#sheet :is(button,select,summary){min-height:44px}
+#sheet .mast button[aria-pressed=true]{color:var(--on-acc);background:var(--acc)}
+#sheet button{white-space:normal}
+#sheet #pc-choose{display:grid;grid-template-columns:minmax(0,1fr) minmax(9.2rem,auto);gap:.55rem;align-items:end}
+#pc-choose label{display:grid;gap:.25rem;font-size:.9rem;font-weight:600;min-width:0}
+#pc-choose select{width:100%;font-size:1rem;font-weight:500;min-width:0}
+#pc-progress{display:flex;gap:.3rem;margin:1rem 0;list-style:none;padding:0}
+#pc-progress li{flex:1;height:.37rem;background:var(--line);border-radius:6px}
+#pc-progress .past{background:var(--acc)}
+#pc-progress [aria-current]{background:var(--acc2)}
+#pc-feedback p{margin:.7rem 0}
+#pc-feedback:not(:empty){border-top:1px solid var(--line);margin-top:.9rem}
+#pc-options{gap:.4rem}
+#pc-note{font-size:.9rem;margin:.9rem auto;max-width:74ch;text-align:center;background:var(--card);border-radius:1rem;padding:.7rem 1rem}
+#sheet .pc-guide{font-size:.94rem;margin:.5rem 0 .75rem;padding:0;background:none;border:none}
+#sheet summary{color:var(--acc);padding:.55rem 0}
+#pc-help{max-width:70ch}
+#sheet .mech-view{margin-top:.45rem}
+#pc-advance{margin-top:.8rem}
+#pc-advance button{flex-shrink:1}
+#sheet .mv-inspect{font-size:1rem}
+#sheet .mv-inspect button{padding:.35rem}
+@media(max-width:600px){
+  #sheet{padding:.55rem}
+  #sheet #pc-choose{grid-template-columns:minmax(0,1fr)}
+  #sheet .mast{padding:.3rem 0 .65rem}
+  #sheet .mast button{font-size:.92rem}
+}
+</style>
+</head>
+<body>
+<main id="sheet">
+  <div class="mast">
+    <b>Iso<span>mentor</span> &nbsp; / &nbsp; Arrow practice</b>
+    <div class="row"><button id="pc-large" aria-pressed="false">Large text</button><button id="pc-dark" aria-pressed="false">Dark mode</button></div>
+  </div>
+  <div class="pc-wrap">
+    <div id="pc-choose">
+      <label>Mechanism<select id="pc-case"></select></label>
+      <label>View<select id="pc-step"></select></label>
+    </div>
+    <ol id="pc-progress" aria-hidden="true"></ol>
+    <div id="pc-subject"><b id="pc-kicker"></b><span class="pc-scope" id="pc-count"></span></div>
+    <h1 id="pc-title" tabindex="-1"></h1>
+    <p id="pc-instruction"></p>
+    <details class="pc-guide">
+      <summary>How to draw and correct an arrow</summary>
+      <p id="pc-help">Start at a lone pair or the center of a bond. Select the atom or bond that receives the pair. You can also use Tab and Enter, or open Choose by name. Press Escape to cancel a selection. Inspect atoms enlarges labels and lets you follow bonds. Fit restores the full diagram.</p>
+      <p>Check compares all the arrows for this step. Use Edit to correct one without disturbing the others. Keep original cancels the change. Hint marks a starting point. Reveal shows a worked solution.</p>
+    </details>
+    <div id="mech"></div>
+    <div class="row" id="pc-options">
+      <button class="pri" id="pc-check">Check arrows</button>
+      <button id="pc-hint">Hint</button>
+      <button id="pc-undo">Undo last arrow</button>
+      <button id="pc-clear">Clear arrows</button>
+      <button id="pc-reveal">Reveal</button>
+    </div>
+    <div id="pc-feedback" aria-live="polite"></div>
+    <div class="row" id="pc-advance" hidden><button class="pri" id="pc-next">Next step</button><button id="pc-restart">Try this step again</button></div>
+    <div id="pc-key"></div>
+    <details class="pc-guide"><summary>Reaction conditions</summary><p id="pc-conditions"></p></details>
+  </div>
+  <p id="pc-note">Offline practice · Changes last while this page is open. Reloading clears the session. Your website scores and review schedule stay separate.</p>
+  <noscript>Open this file in a browser with JavaScript enabled to practice.</noscript>
+</main>
+<script>
+'use strict';
+/* DIAGRAM_CODE */
+const ui=id=>document.getElementById('pc-'+id);
+const cards=new Map(),lastStep=new Map(),completed=new Set();
+const select=ui('case'),stepPick=ui('step'),feedback=ui('feedback');
+const diagrams=document.getElementById('mech');
+const make=(tag,text,cls='')=>{
+  const el=document.createElement(tag);el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+};
+function fill(){
+  const categories=new Map();
+  deck.all.forEach(m=>{
+    if(!categories.has(m.kind)){
+      const group=document.createElement('optgroup');
+      group.label=m.kind;select.append(group);categories.set(m.kind,group);
+    }
+    categories.get(m.kind).append(new Option(m.title,m.id));
+  });
+}
+function draw(focus=false){
+  const m=deck.all.find(x=>x.id===select.value),i=lastStep.get(m.id)||0,s=m.steps[i];
+  const end=m.steps.length-1,product=i===end,slot=m.id+'/'+i;
+  const record=cards.get(slot)||{arrows:[]};
+  cards.set(slot,record);
+  const notesFor=deck.notes[m.id];
+  const changeStep=(n,move=true)=>{lastStep.set(m.id,n);draw(move);};
+  const status=()=>{
+    const count=completed.size;
+    const total=deck.all.reduce((n,x)=>n+x.steps.length-1,0);
+    ui('count').textContent=count+' / '+total+' steps solved this session';
+    ui('progress').replaceChildren();
+    m.steps.forEach((_,j)=>{
+      const el=document.createElement('li');
+      if(j===i)el.setAttribute('aria-current','step');
+      else if(completed.has(m.id+'/'+j))el.className='past';
+      ui('progress').append(el);
+    });
+  };
+  stepPick.replaceChildren(...m.steps.map((_,j)=>new Option(j===end?'Product':'Step '+(j+1)+' of '+end,j)));
+  stepPick.value=String(i);
+  stepPick.onchange=()=>changeStep(Number(stepPick.value),false);
+  ui('kicker').textContent='Topic '+m.ch+' · '+m.kind;
+  ui('title').textContent=m.title;
+  ui('instruction').textContent=s.note+(product||/arrows?/i.test(s.note)?'':' Draw '+s.arrows.length+' arrow'+(s.arrows.length===1?'':'s')+'.');
+  ui('conditions').textContent=notesFor.conditions;
+  document.title=m.title+' · Isomentor';
+  ui('options').hidden=product||!!record.finished;
+  ui('advance').hidden=!ui('options').hidden;
+  ui('restart').textContent=product?'Return to step 1':'Try this step again';
+  ui('next').textContent=product?'Next mechanism →':i+1===end?'See product →':'Next step →';
+  ui('next').onclick=()=>{
+    if(!product)return changeStep(i+1);
+    select.selectedIndex=(select.selectedIndex+1)%select.options.length;
+    draw(true);
+  };
+  ui('restart').onclick=()=>{
+    if(product)return changeStep(0);
+    cards.delete(slot);draw(true);
+  };
+  ui('key').innerHTML=diagramKey('mech');
+  feedback.replaceChildren();
+  function finish(kind,move){
+    record.finished=kind;
+    if(kind==='solved')completed.add(slot);
+    ui('options').hidden=true;ui('advance').hidden=false;
+    feedback.replaceChildren(make('p',kind==='solved'?'Step solved':'Worked solution',kind==='solved'?'ok':'muted'),make('p',s.after));
+    status();
+    if(move)ui('next').focus();
+  }
+  const sim=createMech(diagrams,s,{initial:record.arrows,
+    onEdit(arrows){record.arrows=arrows;feedback.replaceChildren();},
+    onSolved(){finish('solved',!record.finished);}
+  });
+  if(product){
+    feedback.append(make('p',m.summary,'ok'));
+    if(notesFor.whynot)feedback.append(make('p',notesFor.whynot));
+  }else if(record.finished){
+    if(record.finished==='solved')sim.check();
+    else {sim.reveal();finish('revealed',false);}
+  }
+  ui('check').onclick=()=>{
+    if(sim.resumeEdit())return;
+    const result=sim.check();
+    if(!result.missing&&!result.wrong)return;
+    const detail=explainCheck(result,m,i,notesFor);
+    feedback.replaceChildren(make('p',detail.title,detail.bad.length?'no':'muted'));
+    detail.bad.forEach((reason,k)=>{
+      const row=make('p',reason+' '),number=detail.numbers[k];
+      const edit=make('button','Edit arrow '+number);
+      edit.onclick=()=>sim.edit(number-1);row.append(edit);feedback.append(row);
+    });
+    if(detail.next)feedback.append(make('p',detail.next));
+    feedback.scrollIntoView({block:'nearest'});
+  };
+  ui('undo').onclick=()=>sim.undo();
+  ui('clear').onclick=()=>sim.clear();
+  ui('hint').onclick=()=>{
+    if(sim.resumeEdit())return;
+    const name=sim.hint();
+    feedback.replaceChildren(make('p',name?'Start at '+name+'. Look for the ring.':'Check the arrows you have drawn.'));
+  };
+  ui('reveal').onclick=()=>{sim.reveal();finish('revealed',true);};
+  status();
+  if(focus)ui('title').focus();
+}
+fill();
+select.onchange=()=>draw();
+function toggle(id,apply){
+  ui(id).onclick=()=>{
+    const enabled=ui(id).getAttribute('aria-pressed')!=='true';
+    ui(id).setAttribute('aria-pressed',enabled);
+    apply(enabled);
+  };
+}
+toggle('large',on=>document.documentElement.style.fontSize=on?'135%':'');
+toggle('dark',on=>document.documentElement.dataset.theme=on?'fumehood':'notebook');
+draw();
+</script>
+</body>
+</html>

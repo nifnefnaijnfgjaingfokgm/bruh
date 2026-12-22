@@ -87,11 +87,12 @@ export async function mountSimulation(c, { draft, save, submit, shuffle, notes }
   const $ = sel => root.querySelector(sel);
   const go = $('#simSubmit'), skip = $('#simSkip'), status = $('#simStatus');
   skip.onclick = () => { if (confirm('Skip this question for zero points? You cannot return until the exam ends.')) submit(null); };
-  let collect;
+  let collect, resumeEdit;
   if (c.kind === 'evidence') collect=mountEvidence(root,c.x,{draft,save,shuffle});
   else if (c.kind === 'mech') {
     const step = c.m.steps[c.i];
     const sim = createMech($('#mech'), step, { initial: draft.arrows, onEdit(items) { draft.arrows = items; save(); } });
+    resumeEdit = sim.resumeEdit;
     $('#mundo').onclick = () => sim.undo(); $('#mclear').onclick = () => sim.clear();
     collect = () => {
       const arrows = draft.arrows || [];
@@ -140,7 +141,7 @@ export async function mountSimulation(c, { draft, save, submit, shuffle, notes }
   }
   go.disabled = false;
   go.onclick = async () => {
-    if (go.disabled) return;
+    if (go.disabled || resumeEdit?.()) return;
     go.disabled = skip.disabled = true;
     try {
       const response = await collect();

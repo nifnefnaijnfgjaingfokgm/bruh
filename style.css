@@ -189,7 +189,7 @@ h2::before{content:"⌬ ";color:var(--acc2);font-weight:400}
 .steps{display:flex;gap:.3rem;margin:.2rem 0 .7rem}
 .steps span{flex:1;height:6px;border-radius:3px;background:var(--line)}
 .steps span.done{background:var(--good)}.steps span.on{background:var(--acc2)}
-.mnote{font-size:1.05rem}
+.mnote{font-size:1.05rem;scroll-margin-block:6rem}
 svg.mech{width:100%;height:auto;max-height:340px;background:var(--bg);border:1px solid var(--line);border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
 svg.mech .bond{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}
 svg.mech .atom{font:600 19px/1 var(--head);fill:var(--ink)}
@@ -674,9 +674,6 @@ svg.mech .ksel{stroke:var(--acc);stroke-width:4;fill:color-mix(in srgb,var(--acc
 .electron-drag{display:block;padding:.35rem 0}
 @media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){.electron-drag{display:none}}
 @media(prefers-reduced-motion:reduce){svg.mech .hintring{animation:none}}
-.mech-view,.mech-view span{display:flex;justify-content:center;flex-wrap:wrap;gap:.35rem}
-.mech-view button{padding:.28rem .5rem;min-width:2.2rem;min-height:2.2rem;font-size:.92rem}
-.mech-view{margin-bottom:.35rem}
 .mech-view button:focus-visible,.electron-controls :focus-visible{scroll-margin-block:5rem}
 .watch-jump,#wquestion label{display:block;font-weight:600}
 .watch-jump select,#wsource{display:block;max-width:100%;width:100%;font-weight:400;margin:.2rem 0 .6rem}
@@ -1190,3 +1187,37 @@ main:has(#peak-lab){max-width:1190px}
   #peak-lab [aria-pressed=true]{outline:2px solid Highlight}
 }
 @media print{.mp-columns{display:block}.mp-columns>div{position:static!important}.mp-tools,.mp-advance,.mp-inspector button{display:none}.mp-chart,.mp-review{break-inside:avoid}}
+
+/* Full-structure fit, magnified atom details and named arrow editing */
+.mech-view{display:block;container-type:inline-size;margin:.3rem auto .5rem;max-width:100%;font-size:.94rem;overflow-wrap:anywhere}
+.mech-view :is(.mv-actions,.mv-pan,.mv-neighbors){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem}
+.mech-view :is(.mv-pan,.mv-neighbors:not(:empty)){margin-top:.4rem}
+.mech-view button,.electron-controls button,[data-edit-arrow],.arrow-shortcut{min-height:44px;min-width:44px;white-space:normal;line-height:1.3}
+.mech-view button{font-size:1rem;padding:.35rem .55rem}
+.mech-view output{min-width:3.25rem;text-align:center;font-variant-numeric:tabular-nums}
+@container(max-width:17rem){
+  .mech-view .mv-pan{gap:.23rem}
+  .mech-view .mv-pan button{padding:.2rem}
+  .mech-view .mv-pan output{order:-1;flex-basis:100%;font-size:.9rem}
+  .mech-view [data-viewer=inspect]{flex-basis:100%}
+}
+.mv-actions [aria-expanded=true]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.mv-inspect{background:var(--bg);border:1px solid var(--line);border-radius:.7rem;padding:.6rem;margin-top:.5rem}
+.mv-jump{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem;max-width:21rem;margin:auto}
+.mv-jump select,.electron-fields select{font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:1px solid var(--muted);border-radius:.45rem;padding:.2rem .35rem;min-height:44px;min-width:0;width:100%}
+.mv-info{max-width:42rem;text-align:center;margin:.55rem auto .2rem;font-size:1rem}
+.mv-neighbors button{font-size:.94rem}
+svg.mech .mv-ring{fill:color-mix(in srgb,var(--acc) 11%,transparent);stroke:var(--acc);stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+svg.mech .hit{scroll-margin-block:6rem}
+.arrow-shortcut:not(:focus){position:absolute;width:1px;height:1px;min-height:0;min-width:0;padding:0;clip-path:inset(50%);overflow:hidden;border:0}
+.arrow-shortcut:focus{display:block;margin:.3rem auto;scroll-margin-block:5rem}
+.electron-fields label{font-weight:650}
+.electron-fields select{font-weight:500}
+.electron-controls [data-pair]{padding:.5rem .65rem;border-inline-start:3px solid var(--acc);margin:.7rem 0;font-size:1rem}
+.electron-controls [data-back],.electron-controls [data-add]{margin:.15rem 0}
+.electron-controls ol button,[data-edit-arrow]{margin:.25rem 0;font-size:.94rem}
+.electron-controls summary{min-height:44px;padding:.5rem 0}
+.electron-controls .electron-state{flex-wrap:wrap}
+@media(forced-colors:active){
+  svg.mech .mv-ring,svg.mech .hintring,svg.mech .hit:focus-visible{stroke:Highlight}
+}
