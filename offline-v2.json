@@ -1,11 +1,11 @@
 {
  "format": 2,
- "version": "aabec9fedd3f6fe24bfe24d30fe266b15b3db2f8372cdfea0122f4dabf4cb2e0",
+ "version": "104723f64809525fec3c7629a5411a7f5ad9a61a91cd9b12d46adef9245e4795",
  "assets": [
   {
    "path": "./",
-   "bytes": 3373,
-   "sha256": "6e2013f7f288534b937405cca1713b24b10c8c157d75f4a168658725a1965f1d"
+   "bytes": 3478,
+   "sha256": "da5eba3e28d82cced531cad4b7c2e7c7726e45eea6a729c2824f962c2e0cdce6"
   },
   {
    "path": "data/aliases.json",
@@ -529,8 +529,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 3373,
-   "sha256": "6e2013f7f288534b937405cca1713b24b10c8c157d75f4a168658725a1965f1d"
+   "bytes": 3478,
+   "sha256": "da5eba3e28d82cced531cad4b7c2e7c7726e45eea6a729c2824f962c2e0cdce6"
   },
   {
    "path": "js/answer-key.js",
