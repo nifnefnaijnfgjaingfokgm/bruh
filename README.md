@@ -8,8 +8,9 @@ A free organic chemistry study site. The name is isomer + mentor. It was called 
 - **Molecules** links the atoms in a drawing to a rotatable model. Search the course collection or reopen a cached result locally. Choosing an online lookup sends the name or structure to PubChem and, when necessary, OPSIN or the NCI/CADD resolver.
 - **Practice** includes six branched-alkane naming examples and an untimed reagent game with optional course maps, topic filters and reverse questions for missed changes.
 - **Progress** stays in the browser (localStorage). No account. Section visit counts via GoatCounter are optional and off by default. See Settings and about. The learning summaries are computed locally.
+- **Feedback:** a form for ideas, problems and mistakes (`#/feedback`), linked from the footer and from every flag. It needs no account.
 
-The content has not yet been reviewed by a chemist. The site has Flag buttons that collect suspected mistakes locally.
+The content has not yet been reviewed by a chemist. Flag buttons save suspected mistakes in the browser, and the learner can then send them from the Feedback page.
 
 ## Run it
 
@@ -75,7 +76,7 @@ Everything here is free. Anything added later must keep data sources commerciall
 - **Insights** (`#/insights`): what your mistakes have in common, from an answer log kept in this browser (`js/log.js`, `js/insights.js`, `js/inspage.js`).
 - **Watch mode** for every mechanism (`#/mech/<id>/watch`): the arrows are drawn one at a time with a caption each, with pause, step, speed, larger captions, a text transcript and reduced motion. It asks you to try the mechanism first. Captions come from the arrows; a step's optional `say` list in `tools/build_mech.py` overrides one where needed.
 - **Today** on the home page: one suggested next step (a practice set, the top Insights weak spot, where you left off, the next topic, an untried mechanism).
-- **How content is checked:** every Flag link sits next to a note on what a machine checked for that kind of item (About → Accuracy). Flags record the page and your last answer, and can be sent as a prefilled GitHub issue.
+- **How content is checked:** every Flag link sits next to a note on what a machine checked for that kind of item (About → Accuracy). Flags can be sent from the Feedback page or as a prefilled GitHub issue.
 
 ## Features added (v6)
 
@@ -214,6 +215,10 @@ node tests/browser.mjs
 ```
 
 The generator combines the naming, spectra and builder data with `tools/model-sources.json`. Additional names and identifiers use the PubChem records listed by CID, cross-referenced with the [chemicals](https://github.com/CalebBell/chemicals) 1.5.2 identifier tables. The stereospecific entries for [sucrose](https://www.ebi.ac.uk/chebi/CHEBI%3A17992) and [(−)-menthol](https://www.ebi.ac.uk/chebi/CHEBI%3A15409) follow ChEBI. Five supplemental structures were entered from their formulas or names. The generator verifies identifiers against SMILES, keeps the heavy atom order, and checks specified stereochemistry after embedding. Each model is the lowest-energy converged MMFF94 result among up to six ETKDGv3 samples. This does not establish a global energy minimum. For unspecified stereochemistry, one possible arrangement is shown.
+
+## Feedback inbox
+
+`js/feedback.js` sends messages to the `feedback` collection in Firestore (Firebase project `fude-kanji`, shared with Zakodou). The owner reads them in the Firebase console; nobody can read them from a site. Each message holds the type, the text, the page, the version, the time and, if given, an email address. The page and version start with `isomentor`, which tells the sites apart; the version is the date this copy of the site was published. Firebase loads from Google only when someone presses Send. The Firestore rules allow only these fields, so don't add another without changing the rules first. A prefilled GitHub issue stays available as a second option.
 
 ## Copyright
 

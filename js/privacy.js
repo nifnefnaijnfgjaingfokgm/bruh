@@ -1,16 +1,17 @@
 import { esc } from './md.js';
 
 const REPO = 'https://github.com/nifnefnaijnfgjaingfokgm/bruh';
+export const issueUrl=(title,body)=>REPO+'/issues/new?'+new URLSearchParams({title,body,labels:'content'});
 export function reportDraft(flags) {
   const title=flags.length===1 ? 'Correction for '+flags[0].where : `Corrections for ${flags.length} items`;
   return {title:title.slice(0,120),body:flags.map(f=>f.where+(f.note?'\n'+f.note:'')).join('\n\n')};
 }
 export function reportPanel(flags) {
-  return `<p>Flags stay in this browser until you choose to share them. Review your wording for names, personal details and answers before sharing.</p>
+  return `<p>Flags stay in this browser until you choose to share them. <strong>Send</strong> opens the <a href="#/feedback">Feedback</a> page, which goes to the site’s owner and needs no account. <strong>Preview report</strong> is for GitHub. Review your wording for names, personal details and answers before sharing.</p>
     <div id="flags">${flags.length ? `<ol>${flags.map((f,i)=>`<li><strong>${esc(f.where)}</strong> · ${esc(f.at)}
       ${f.note?`<p>${esc(f.note)}</p>`:''}
-      <button data-report="${i}">Preview report</button></li>`).join('')}</ol>
-      <div class="row">${flags.length>1?'<button data-report="all">Preview all flags</button>':''}<button id="clearflags">Clear flags</button></div>`
+      <a class="btn" href="#/feedback" data-sendflag="${i}">Send</a> <button data-report="${i}">Preview report</button></li>`).join('')}</ol>
+      <div class="row">${flags.length>1?'<a class="btn" href="#/feedback" data-sendflag="all">Send all flags</a><button data-report="all">Preview all flags</button>':''}<button id="clearflags">Clear flags</button></div>`
     : '<p class="muted">No flags yet.</p>'}</div>
     <section id="report-draft" class="card" hidden>
       <h3>Review your report</h3>
@@ -30,8 +31,7 @@ export function bindReports(host,flags) {
   const link=$('#github-draft'), append=$('#include-answer'), result=$('#copy-result');
   const refresh=()=>{
     result.textContent='';
-    const params=new URLSearchParams({title:title.value,body:body.value,labels:'content'});
-    const url=REPO+'/issues/new?'+params;
+    const url=issueUrl(title.value,body.value);
     const empty=!title.value.trim()||!body.value.trim();
     link.hidden=empty || url.length>7800;
     if (link.hidden) link.removeAttribute('href'); else link.href=url;

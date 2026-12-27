@@ -3,6 +3,7 @@ await import('./store.test.js');
 await import('./log.test.js');
 await import('./insights.test.js');
 await import('./data.test.js');
+await import('./feedback.test.js');
 await import('./ids.test.js');
 await import('./spec.test.js');
 await import('./measured.test.js');

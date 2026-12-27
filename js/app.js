@@ -12,6 +12,7 @@ import { countVisit, bindConsent, consentPanel } from './visits.js';
 import * as Evidence from './evidence.js';
 import { reportPanel, bindReports, erasePanel, bindErase } from './privacy.js';
 import { bindOffline, offlineControls } from './offline.js';
+import * as Feedback from './feedback.js';
 import { simulationHTML, mountSimulation } from './simulation.js';
 import { keepReport, rankingNote, counterpart, firstInversion } from './answer-key.js';
 import { bindBackup, currentProfile, clearImportSnapshot } from './backup.js';
@@ -172,7 +173,7 @@ async function loadData(keys,reuse=false) {
   buildCards(); moveAliased(data.aliases); updateDue();
 }
 // These routes only read topic metadata, due IDs and saved attempt headers.
-const menuPages=new Set(['','learn','exams']);
+const menuPages=new Set(['','learn','exams','feedback']);
 // Standalone drills don't need the practice banks or the full study guide.
 const drillFiles=new Map([
   ['mech',['mechanisms','notes']], ['energy',['mechanisms','notes']],
@@ -1330,7 +1331,7 @@ pages.about = () => `<h1>About Isomentor</h1>
     <li><b>Contrast.</b> Text, links, buttons and focus outlines are tested against WCAG AA contrast in all seven themes. High contrast is one of the themes.</li>
     <li><b>Motion and color.</b> Animations follow your device’s reduced-motion setting (or the choice under Customize). A color-blind-safe palette for arrows and answers, with dashed wrong arrows, is under Chemistry display.</li>
     <li><b>Feedback.</b> Right-or-wrong messages are announced to screen readers.</li></ul>
-  <p>Known gaps: free rotation and repositioning a drawn atom use a pointer. The model also has keyboard controls for turning, axis views and zoom. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or open a GitHub issue and it will be fixed first.</p>
+  <p>Known gaps: free rotation and repositioning a drawn atom use a pointer. The model also has keyboard controls for turning, axis views and zoom. The atom list offers a keyboard route for changing connectivity and formal charges. If something gets in your way, flag it or <a href="#/feedback">send feedback</a> and it will be fixed first.</p>
   <p><a href="#/corrections">Answer key corrections and unscored retries</a></p>
   ${reportPanel(S.flags)}
   ${offlineControls}
@@ -1342,6 +1343,7 @@ pages.about = () => `<h1>About Isomentor</h1>
     <li><b>Online only</b> · additional molecule searches use PubChem, OPSIN or the NCI resolver after you choose an online lookup. External references and sending reports also need a connection.</li></ul></details>
   <h2>Your data</h2>
   <p>Progress is stored in this browser. To switch devices, export your progress here and import it on the other device.</p>
+  <p>If you send a message from the <a href="#/feedback">Feedback</a> page, it goes to Google Firebase, where only the site’s owner can read it. It contains your message, the page you came from, the site’s version and your email address if you add one. Nothing is sent to Firebase unless you press Send.</p>
   ${consentPanel()}
   <div class="row"><button id="export">Export progress</button><button id="pickBackup">Import progress</button><input type="file" id="import" accept="application/json" hidden>
     <button id="undoImport" hidden>Undo last import</button></div>
@@ -2948,7 +2950,7 @@ pages.insights.after = () => insMod?.after(insSite());
 
 // ---- flags and how content is checked ----
 // No chemist has reviewed the content, so each item says what a machine did check, and flags carry
-// enough (the page, your last answer) for a fix. Flags stay here until copied or reported on GitHub.
+// enough (the page, your last answer) for a fix. Flags stay here until sent from the Feedback page, copied or reported on GitHub.
 const CHECKS = {
   Spectra: 'Machine-checked: each name and structure give the same InChIKey (OPSIN and RDKit), integrations add up to the formula, splitting follows n+1 from the structure, every shift lies in its textbook region, about 25 familiar compounds land within 0.3 ppm of typical values, signal counts match classic answers, and puzzle drawings are compared by InChI. Model spectra are calculated from tables. The measured comparison uses eight Empa peak lists from MassBank with individual source records. The build verifies the records, peak counts and instrument settings. An independent chemistry review of the lesson is pending.',
   Mechanism: 'Machine-checked: every arrow starts and ends on a real atom, lone pair or bond, and the bonds the arrows make and break match the next picture.',
@@ -2980,18 +2982,26 @@ document.addEventListener('click', e => {
   const inp = w.querySelector('input'); inp.focus();
   const done = () => {
     S.flags.push({where:b.dataset.flag.slice(0,160),note:inp.value.trim().slice(0,300),at:new Date().toLocaleDateString('en-CA')});
-    save(); w.innerHTML = '<span class="muted">Flagged, thanks. Send it in from <a href="#/about/checks">About</a>.</span>';
+    save(); w.innerHTML = `<span class="muted">Flagged and saved in this browser. <a href="#/feedback" data-sendflag="${S.flags.length - 1}">Send it to the site’s owner</a> now, or later from <a href="#/about/checks">About</a>.</span>`;
   };
   w.querySelector('button').onclick = done;
   inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); done(); } };
 });
+// ---- feedback ----
+pages.feedback = () => Feedback.page(show).html;
+pages.feedback.after = () => Feedback.page(show).bind(app);
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-sendflag]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  Feedback.pick(a.dataset.sendflag === 'all' ? [...S.flags] : [S.flags[a.dataset.sendflag]].filter(Boolean));
+});
+
 // ---- router ----
 const notFound = () => `<h1>Not found</h1>${hySays("I'm good at hiding, but this page is even better at it.", 'peek', 80)}<p><a href="#/learn">Back to topics</a></p>`;
 let keyHandler = null;
 // ---- Finder: Ctrl+K (or ⌘K, or /) from any page jumps to a topic, mechanism, problem, ranking or page ----
 const PAGES = [['#/', 'Today'],['#/spec/measured','Model vs. measured · experimental mass spectra · isotopes · halogens · MassBank'],['#/corrections','Answer key corrections · errata and unscored retries'],['#/chains','Parent chain and numbering · name branched alkanes'],['#/changes','What changed? Resonance, equilibrium and rotation'],['#/spec/evidence','Spectral evidence · IR and NMR'],['#/workshop','Guided lessons'],['#/workshop/sheet','Printable worksheet'],...skills.map(s=>[skillRoute(s),s.title]), ['#/learn', 'Learn (topics)'], ['#/exams', 'Exams'], ['#/mix', 'Mixed practice'], ['#/path/7', 'Substitution and elimination: draw, compare, check'], ['#/review', 'Review cards (flashcards)'], ['#/practice', 'Practice (all drills)'], ['#/practice/set', 'Practice set or timed exam'], ['#/course', 'Course map'], ['#/plan', 'Study plan'], ['#/mock', 'Mock exams'], ['#/build', 'Build a molecule'], ['#/mech', 'Mechanisms'], ['#/rxn', 'Reactions'], ['#/rank', 'Rankings'], ['#/aromatic', 'Aromatic or not? (drill)'], ['#/mo', 'π MO builder (drill)'], ['#/energy', 'Energy diagrams (drill)'], ['#/chairs', 'Cyclohexane chair flip · axial and equatorial'], ['#/butane', 'Butane rotation · Newman projections, anti and gauche conformations'], ['#/roles', 'Reagent roles (drill)'], ['#/spec', 'Spectra: NMR, IR, mass spec, structure ID'], ['#/sugars', 'Sugars (drill)'], ['#/amino', 'Amino acids and peptides (drill)'], ['#/studio', 'Synthesis studio (route view)'], ['#/retro', 'Open retrosynthesis'], ['#/notebook', 'Synthesis notebook'],
   ['#/drawsugar', 'Draw sugars'], ['#/name', 'Naming drill'], ['#/draw', 'Drawing drill'], ['#/play', 'Play'], ['#/play/study', 'Untimed reagent practice by course or topic'], ['#/mol', 'Molecules'], ['#/reagents', 'Reagents'], ['#/ref', 'Quick reference'],
-  ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/about/checks', 'How content is checked']];
+  ['#/glossary', 'Glossary'], ['#/insights', 'Insights'], ['#/stats', 'Stats'], ['#/about', 'About'], ['#/feedback', 'Feedback · report a problem or suggest an idea'], ['#/about/checks', 'How content is checked']];
 let indexedCards, index, glossary;
 async function getIndex() {
   if (summary) await ensureCourse();
@@ -3103,6 +3113,7 @@ const trail=createTrail(app,{
   }
 });
 addEventListener('hashchange', event=>{
+  Feedback.track(event.oldURL);
   retryRun=null;
   if (!location.hash.startsWith('#/review')) session=null;
   if (!location.hash.startsWith('#/play/rush')) rush=rush?.over?rush:null;

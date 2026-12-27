@@ -3,10 +3,10 @@ export const SITE_CHECKS = {
   // Addresses the 18-item menu used, and the pages it led to. They must keep working, each under one of the five menu items.
   oldLinks: ['', 'review', 'practice', 'plan', 'mech', 'rxn', 'studio', 'rank', 'spec', 'name', 'draw', 'play', 'mol', 'reagents', 'ref', 'glossary', 'stats', 'about',
     'course', 'mock', 'insights', 'build', 'aromatic', 'mo', 'energy', 'roles', 'sugars', 'drawsugar', 'amino', 'retro', 'notebook', 'ch/7', 'search/acetal'],
-  pages: ['#/spec/measured', '#/spec/measured/1-1-dichloroethene', '#/corrections', '#/rank/retry/leavingg3', '#/chains', '#/play/study', '#/changes', '#/butane', '#/chairs', '#/mix', '#/mix/base', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/count/draw', '#/spec/ir', '#/spec/ms', '#/spec/sid', '#/spec/sid/butanal', '#/ch/14', '#/ch/15', '#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/path/7', '#/path/7/compare', '#/path/7/check', '#/path/7/back', '#/ch/12', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
+  pages: ['#/spec/measured', '#/spec/measured/1-1-dichloroethene', '#/corrections', '#/rank/retry/leavingg3', '#/chains', '#/play/study', '#/changes', '#/butane', '#/chairs', '#/mix', '#/mix/base', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/count/draw', '#/spec/ir', '#/spec/ms', '#/spec/sid', '#/spec/sid/butanal', '#/ch/14', '#/ch/15', '#/review', '#/ch/7', '#/reagents', '#/mech', '#/mech/sn2', '#/mech/sn2/watch', '#/about/checks', '#/path/7', '#/path/7/compare', '#/path/7/check', '#/path/7/back', '#/ch/12', '#/rank', '#/rank/Acidity', '#/rxn', '#/rxn/predict/hbr', '#/practice', '#/aromatic', '#/mo', '#/energy', '#/ch/16', '#/ch/18', '#/mech/snar/watch', '#/roles', '#/ch/19', '#/ch/20', '#/mech/acetal/watch', '#/rxn/predict/nitrgrig', '#/sugars', '#/amino', '#/ch/21', '#/ch/22', '#/ch/24', '#/ch/25', '#/mech/robinson/watch', '#/mech/glycoside', '#/rxn/predict/robinson1', '#/name', '#/draw', '#/mol', '#/play', '#/play/daily', '#/play/rush', '#/play/pka', '#/ref', '#/glossary', '#/stats', '#/about', '#/feedback', '#/course', '#/plan', '#/mock', '#/build', '#/about/checks', '#/studio', '#/studio/s_pbracet', '#/studio/s_pbracet/back', '#/studio/s_protect/why', '#/rxn/synth/s_dibromo', '#/retro', '#/retro/ro_hexanone3', '#/notebook', '#/notebook/all/print'],
   // Checked at a phone width (375 px) for sideways scrolling, and in every theme for errors.
-  narrow: ['#/spec/measured', '#/spec/measured/1-1-dichloroethene', '#/corrections/grading', '#/rank/retry/acidity10', '#/chains/5', '#/play/study', '#/changes', '#/workshop/stereo', '#/workshop/sheet', '#/studio/s_cishex/back', '#/spec/count/compare', '#/butane', '#/chairs', '#/mix', '#/drawsugar', '#/learn', '#/exams', '#/practice/set', '#/path/7', '#/path/7/compare', '#/path/7/back', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/ir', '#/spec/ms', '#/spec/sid/propiophenone', '#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
-  themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/spec/measured', '#/butane', '#/chairs', '#/mix', '#/path/7/compare', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about'] },
+  narrow: ['#/spec/measured', '#/spec/measured/1-1-dichloroethene', '#/corrections/grading', '#/rank/retry/acidity10', '#/chains/5', '#/play/study', '#/changes', '#/workshop/stereo', '#/workshop/sheet', '#/studio/s_cishex/back', '#/spec/count/compare', '#/butane', '#/chairs', '#/mix', '#/drawsugar', '#/learn', '#/exams', '#/practice/set', '#/path/7', '#/path/7/compare', '#/path/7/back', '#/spec', '#/spec/nmr', '#/spec/count', '#/spec/ir', '#/spec/ms', '#/spec/sid/propiophenone', '#/', '#/review', '#/practice', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/mech/sn2/watch', '#/rxn/predict/hbr', '#/rank/Acidity', '#/aromatic', '#/roles', '#/sugars', '#/amino', '#/mo', '#/energy', '#/mol', '#/stats', '#/about', '#/feedback', '#/ch/21', '#/studio', '#/studio/s_protect/fwd', '#/studio/s_protect/why', '#/retro/ro_butanone', '#/notebook'],
+  themes: { key: 'hydride-seek-theme', names: ['notebook', 'fumehood', 'litmus', 'chalkboard', 'blueprint', 'periodic', 'contrast'], pages: ['#/', '#/spec/measured', '#/butane', '#/chairs', '#/mix', '#/path/7/compare', '#/course', '#/plan', '#/mock', '#/build', '#/mech/sn2', '#/about', '#/feedback'] },
   // Clicks through the synthesis studio, the notebook and open retrosynthesis; returns what went wrong.
   interact: async page => {
     const bad = [], go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
@@ -58,6 +58,33 @@ export const SITE_CHECKS = {
   // Things to do on the new pages, with a real browser: make a study plan, start a mock exam, import a course map, build a molecule.
   flows: async (page, check) => {
     const go = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(500); };
+    // Feedback: a flag fills in the message, Firebase is asked for only on Send, and a failure keeps the text.
+    {
+      const asked = [], note = r => { if (!r.url().startsWith(new URL(page.url()).origin)) asked.push(r.url()); };
+      await go('#/ch/7');
+      page.on('request', note);
+      await page.locator('[data-flag]').first().click();
+      await page.fill('.flagwrap input', 'Feedback check'); await page.press('.flagwrap input', 'Enter');
+      await page.click('.flagwrap [data-sendflag]'); await page.waitForSelector('#fbx');
+      check(/: Feedback check$/.test(await page.inputValue('#fbx')) && (await page.textContent('.fbform')).includes('isomentor #/ch/7'), 'feedback: the flag and its page are filled in');
+      check(!asked.length, 'feedback: nothing is loaded from other sites before Send');
+      const size = page.viewportSize();
+      for (const [width, height] of [[375, 760], [1280, 800]]) {
+        await page.setViewportSize({ width, height });
+        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `feedback: fits a ${width} px screen`);
+      }
+      await page.setViewportSize(size);
+      await page.click('#fbf [type=submit]');
+      await page.waitForFunction(() => /couldn’t be sent/.test(document.querySelector('#fbm').textContent));
+      check(asked.length > 0 && asked.every(u => u.startsWith('https://www.gstatic.com/firebasejs/')), 'feedback: Send loads Firebase');
+      check(/: Feedback check$/.test(await page.inputValue('#fbx')), 'feedback: a failed send keeps the text');
+      page.off('request', note);
+      await page.click('.foot a[href="#/feedback"]'); await go('#/about');
+      check(await page.locator('#app [data-sendflag="0"]').count() === 1, 'feedback: the flag stays in the list under About');
+      await page.click('#clearflags');
+      await page.click('.foot a[href="#/feedback"]'); await page.waitForSelector('#fbx');
+      check(await page.inputValue('#fbx') === '', 'feedback: the footer link opens an empty form');
+    }
     // Every topic must open its own quiz, including topics with fewer than ten items.
     for (let n = 1; n <= 27; n++) {
       await page.evaluate(n => { location.hash = '#/ch/' + n; }, n);

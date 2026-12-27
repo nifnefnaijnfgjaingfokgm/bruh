@@ -1,7 +1,7 @@
 // Which menu item each page belongs to. Every page needs one (tests/site.mjs checks).
 const SECTION = Object.fromEntries(Object.entries({ '#/': ' review', '#/learn': 'learn ch path mol reagents ref glossary build search',
   '#/practice': 'practice workshop mix mech rxn studio retro notebook rank corrections spec name draw play aromatic mo energy changes chains butane chairs roles sugars drawsugar amino',
-  '#/exams': 'exams mock plan course results', '#/stats': 'stats insights about' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
+  '#/exams': 'exams mock plan course results', '#/stats': 'stats insights about feedback' }).flatMap(([h, names]) => names.split(' ').map(n => [n, h])));
 
 export function sectionFor(name,args=[],mock=false) {
   if (name==='review' && args[0]==='practice') return mock?'#/exams':'#/practice';
@@ -35,6 +35,7 @@ export function titleFor(name,args,{skills,PATHS,chapter,MECHS}) {
     ref: 'Quick reference',
     glossary: 'Glossary',
     about: 'About',
+    feedback: 'Feedback',
     practice: 'Practice',
     aromatic: 'Aromatic or not?',
     mo: 'π MO builder',
